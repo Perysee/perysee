@@ -1066,3 +1066,13 @@ button.metric-cell:hover {
         padding: 20px 16px;
     }
 }
+
+/* Inside a site the section labels come from the menu component: keep their trailing slash against the word. */
+.sidebar-nav [data-slot="label"] {
+    display: block;
+}
+/* The demonstration badge stays readable on the band. */
+.perysee-content > :is(.page-heading, .report-head):first-child .report-head-meta > [data-slot="base"] {
+    background: #ffffff;
+    color: #1d1d1f;
+}
