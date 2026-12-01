@@ -1,4 +1,5 @@
 import { alignByRank, previousLabel } from "./comparison.mjs";
+import { niceScale, tickEvery } from "./home/chart.mjs";
 export const metricLabels = {
     pageviews: "Pageviews",
     sessions: "Sessions started",
@@ -25,20 +26,27 @@ export function lineOption(
         border = "#1D1D1F24",
         background = "#FBFBFD",
         font = "Inter, sans-serif",
+        mono = "JetBrains Mono, monospace",
+        dim = text,
+        hair = border,
         comparison = null,
         markers = [],
     } = {},
 ) {
+    // The same four round steps as the home chart, high enough for the previous period too.
+    const highest = Math.max(0, ...series.map((point) => point[metric] ?? 0), ...(comparison ?? []).map((point) => point[metric] ?? 0));
+    const scale = niceScale(highest);
+    const label = { color: dim, fontFamily: mono, fontSize: 11 };
     const option = {
         animation: !reduced && !compact,
         animationDuration: 300,
         textStyle: { fontFamily: font, color: text },
         aria: { enabled: !compact },
         grid: {
-            left: compact ? 0 : 48,
-            right: compact ? 0 : 15,
-            top: compact ? 4 : 22,
-            bottom: compact ? 0 : 38,
+            left: compact ? 0 : 56,
+            right: compact ? 0 : 20,
+            top: compact ? 4 : 12,
+            bottom: compact ? 0 : 34,
         },
         tooltip: {
             show: !compact,
@@ -46,11 +54,15 @@ export function lineOption(
             renderMode: "richText",
             confine: true,
             backgroundColor: background,
-            borderColor: border,
+            borderWidth: 0,
+            shadowBlur: 32,
+            shadowOffsetY: 10,
+            shadowColor: "rgba(29, 29, 31, 0.16)",
+            padding: [10, 12],
             textStyle: { color: text, fontSize: 12 },
             axisPointer: {
                 type: "line",
-                lineStyle: { color: border, type: "solid" },
+                lineStyle: { color: text, width: 1, type: "solid" },
             },
         },
         xAxis: {
@@ -61,10 +73,10 @@ export function lineOption(
             axisLine: { show: false },
             axisTick: { show: false },
             axisLabel: {
-                color: text,
-                fontSize: 12,
+                ...label,
+                interval: tickEvery(series.length) - 1,
                 hideOverlap: true,
-                margin: 14,
+                margin: 12,
                 formatter: shortDate,
             },
         },
@@ -72,9 +84,11 @@ export function lineOption(
             type: "value",
             show: !compact,
             min: 0,
+            max: scale.max,
+            interval: scale.max / 4,
             minInterval: 1,
-            axisLabel: { color: text, fontSize: 12 },
-            splitLine: { lineStyle: { color: border, type: "solid" } },
+            axisLabel: { ...label, margin: 10 },
+            splitLine: { lineStyle: { color: hair, width: 1, type: "solid" } },
         },
         series: [
             {
@@ -84,11 +98,12 @@ export function lineOption(
                 connectNulls: false,
                 smooth: false,
                 showSymbol: series.length === 1,
-                symbolSize: 6,
-                lineStyle: { color: primary, width: compact ? 2 : 2.5 },
+                symbol: "circle",
+                symbolSize: 8,
+                lineStyle: { color: primary, width: compact ? 1.5 : 2, join: "round" },
                 itemStyle: { color: primary },
-                areaStyle: { color: area, opacity: 0.1 },
-                emphasis: { focus: "series" },
+                areaStyle: { color: area, opacity: 0.09 },
+                emphasis: { itemStyle: { borderColor: background, borderWidth: 2 } },
             },
         ],
     };
@@ -113,9 +128,9 @@ export function lineOption(
     const byRank = alignByRank(comparison);
     const when = previousLabel;
     option.aria.label = {
-        description: `${metricLabels[metric]} over time, with a dashed line with diamond markers for the previous period of the same length.${markerSentence && ` ${markerSentence}`}`,
+        description: `${metricLabels[metric]} over time, with a dashed line for the previous period of the same length.${markerSentence && ` ${markerSentence}`}`,
     };
-    option.legend = { show: !compact, top: 0, right: 0, textStyle: { color: text, fontSize: 12 } };
+    option.legend = { show: false };
     option.tooltip.formatter = (points) => {
         const index = points[0].dataIndex;
         const previous = byRank.get(index);
@@ -134,12 +149,11 @@ export function lineOption(
         data: series.map((_, index) => byRank.get(index)?.[metric] ?? null),
         connectNulls: false,
         smooth: false,
-        showSymbol: !compact,
-        symbol: "emptyDiamond",
-        symbolSize: 7,
-        lineStyle: { color: text, width: 1.5, type: "dashed", opacity: 0.55 },
-        itemStyle: { color: text, opacity: 0.7 },
-        emphasis: { focus: "series" },
+        showSymbol: false,
+        symbol: "circle",
+        symbolSize: 6,
+        lineStyle: { color: dim, width: 1, type: [4, 4] },
+        itemStyle: { color: dim },
     });
     return option;
 }

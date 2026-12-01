@@ -17,6 +17,7 @@ class WorkspaceController extends Controller
 {
     public function dashboard(Request $request, Reports $reports): Response
     {
+        $this->applyHomeDefaults($request);
         $sites = $request->user()->websites()->whereNull('deleting_at')->orderBy('name')->paginate(20);
         SiteActivity::annotate($sites); // installation check: last event and silent flag
         $summaries = [];
@@ -40,6 +41,19 @@ class WorkspaceController extends Controller
         }
 
         return Ui::render('dashboard', compact('sites', 'summaries', 'charts', 'sitePeriods', 'comparisons', 'attention'));
+    }
+
+    /** Home opens on thirty days compared with the previous ones; `compare=off` turns the comparison off. */
+    private function applyHomeDefaults(Request $request): void
+    {
+        if (! $request->hasAny(['period', 'from', 'to'])) {
+            $request->query->set('period', '30d');
+        }
+        if (! $request->has('compare')) {
+            $request->query->set('compare', 'previous');
+        } elseif ($request->query('compare') === 'off') {
+            $request->query->remove('compare');
+        }
     }
 
     public function pixels(): Response

@@ -37,8 +37,11 @@ export function niceScale(highest) {
     return { max: step * 4, ticks: [0, 1, 2, 3, 4].map((index) => step * index) };
 }
 
+// How many points share one date label.
+export const tickEvery = (count) => (count <= 7 ? 1 : count <= 24 ? 3 : Math.ceil(count / 8));
+
 export function xTicks(labels) {
-    const every = labels.length <= 7 ? 1 : labels.length <= 24 ? 3 : Math.ceil(labels.length / 8);
+    const every = tickEvery(labels.length);
     return labels.flatMap((label, index) =>
         index % every
             ? []

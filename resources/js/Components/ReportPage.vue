@@ -484,17 +484,12 @@ const lastConsolidation = computed(() =>
                                     }[current]
                         }}
                     </h2>
-                    <span class="text-xs text-muted flex items-center gap-2"
-                        ><i class="size-1.5 bg-primary rounded-full" />{{
-                            labels[metric]
-                        }}<span class="text-dimmed hidden sm:inline">{{
-                            isDimension
-                                ? "Daily"
-                                : period.granularity === "hour"
-                                  ? "Hourly"
-                                  : "Daily"
-                        }}</span></span
-                    >
+                    <p class="chart-legend">
+                        <span
+                            >{{ labels[metric].toLowerCase() }} ·
+                            {{ !isDimension && period.granularity === "hour" ? "hourly" : "daily" }}</span
+                        ><span v-if="comparison?.series?.length" class="is-previous">previous period</span>
+                    </p>
                 </div>
                 <TrafficChart
                     :series="series"
