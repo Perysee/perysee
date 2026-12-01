@@ -176,3 +176,10 @@ test("the home page offers the comparison with the previous period", async () =>
 test("sessions that cannot be measured say so", async () => {
     assert.match(await render(props()), /Unavailable/);
 });
+
+test("links and menus are marked with icons, never with characters drawn as arrows", async () => {
+    const html = await render(props());
+
+    assert.doesNotMatch(html, /↗|→/);
+    assert.doesNotMatch(html, />v<\/span>/);
+});
