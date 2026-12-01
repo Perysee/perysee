@@ -5,16 +5,10 @@ import DateRange from "./DateRange.vue";
 import AsciiBackdrop from "./Home/AsciiBackdrop.vue";
 import SiteCard from "./Home/SiteCard.vue";
 import { currentRange } from "../period-shift.mjs";
-import { figure } from "../home/metrics.mjs";
+import { busiestSite, figure } from "../home/metrics.mjs";
 const props = defineProps(["sites", "summaries", "charts", "period", "today", "sitePeriods", "comparisons", "attention"]);
 const page = usePage();
-// With three sites or more, the busiest one leads the page.
-const featured = computed(() => {
-    if (props.sites.data.length < 3) return null;
-    const pageviews = (site) => props.summaries[site.id].totals.pageviews ?? 0;
-    const [first, second] = [...props.sites.data].sort((a, b) => pageviews(b) - pageviews(a));
-    return pageviews(first) > pageviews(second) ? first : null;
-});
+const featured = computed(() => busiestSite(props.sites.data, props.summaries));
 const others = computed(() => props.sites.data.filter((site) => site.id !== featured.value?.id));
 // Totals of the sites on screen. With several pages they would be misleading, so they are shown for a single page only.
 const totals = computed(() => {

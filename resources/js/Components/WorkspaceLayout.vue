@@ -14,6 +14,7 @@ import NavLeading from "./NavLeading.vue";
 import { reportItems } from "../palette.mjs";
 import { applyColorMode } from "../color-mode.mjs";
 import { initials, siteAvatar } from "../site-avatar.mjs";
+import { busiestSite } from "../home/metrics.mjs";
 const page = usePage(),
     siteSearch = ref("");
 const p = computed(() => page.props);
@@ -78,8 +79,12 @@ const siteFlags = {
     waiting: { flag: "[..]", flagLabel: "Waiting for the first event" },
     silent: { flag: "[!!]", flagLabel: "No event for several days" },
 };
-// The sidebar square shows the favicon of a site, or the first letter of its name.
-const sidebarAvatar = (site) => ({ ...siteAvatar(site.favicon_url, site.name), text: initials(site.name).slice(0, 1) });
+// The sidebar square shows the first letter of a site, as designed; favicons stay on the other screens.
+const sidebarAvatar = (site) => ({ alt: site.name, text: initials(site.name).slice(0, 1) });
+// On Home, the square of the busiest site takes the accent, like its card.
+const busiest = computed(() =>
+    p.value.screen === "dashboard" && p.value.summaries ? busiestSite(p.value.sites.data, p.value.summaries)?.id : null,
+);
 const hasSite = computed(
     () => p.value.website?.id && p.value.screen !== "sites.index",
 );
@@ -133,6 +138,7 @@ const quickSites = computed(() => {
             avatar: sidebarAvatar(site),
             active: site.id === p.value.website?.id,
             ...siteFlags[site.state],
+            ...(site.id === busiest.value ? { class: "is-busiest" } : {}),
         })),
         ...(hidden
             ? [

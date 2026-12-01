@@ -31,17 +31,17 @@ const calendarMonth = shallowRef(
     parseDate(props.period.to).subtract({ months: 1 }),
 );
 const max = computed(() => parseDate(props.today));
+// The Home band opens on thirty days with the comparison on: an address without those parameters means both.
+// A public share page uses the band too, without comparison.
+const query = computed(() => new URL(page.url, "http://perysee.local").searchParams);
 const activePreset = computed(
-    () =>
-        new URL(page.url, "http://perysee.local").searchParams.get("period") ||
-        "",
+    () => query.value.get("period") || (props.band && props.comparable && !query.value.has("from") ? "30d" : ""),
 );
-const comparing = computed(
-    () =>
-        new URL(page.url, "http://perysee.local").searchParams.get(
-            "compare",
-        ) === "previous",
+const comparing = computed(() =>
+    props.band ? query.value.get("compare") !== "off" : query.value.get("compare") === "previous",
 );
+// On Home, choosing another period keeps the comparison switched off if it was.
+const kept = computed(() => (props.band && query.value.get("compare") === "off" ? { compare: "off" } : {}));
 const valid = computed(
     () =>
         range.value?.start &&
@@ -70,6 +70,7 @@ const navigate = (values) => {
     router.get(
         queryUrl(page.props.currentUrl, {
             ...reportFilters(page.url),
+            ...kept.value,
             ...values,
         }),
         {},
@@ -142,7 +143,7 @@ onBeforeUnmount(() => media?.removeEventListener("change", adapt));
             aria-label="Compare with the previous period"
             :aria-pressed="comparing"
             title="Compare with the previous period of the same length"
-            @click="navigate({ ...currentRange(page.url, period), compare: comparing ? null : 'previous' })"
+            @click="navigate({ ...currentRange(page.url, period), compare: comparing ? 'off' : 'previous' })"
         >
             Compare
         </button>

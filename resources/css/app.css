@@ -1076,3 +1076,23 @@ button.metric-cell:hover {
     background: #ffffff;
     color: #1d1d1f;
 }
+
+/* The legend of a report chart, as on the home chart: a solid stroke, a dashed one for the previous period. */
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font: 11px var(--font-mono);
+    color: var(--ui-text-dimmed);
+}
+.chart-legend span::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border-top: 2px solid var(--ui-primary);
+}
+.chart-legend .is-previous::before {
+    border-top: 1px dashed var(--ui-text-dimmed);
+}

@@ -181,3 +181,9 @@
 .share-band .pd-seg button,.share-band .pd-pick{height:30px;padding:0 13px;background:transparent;color:#fff;font-size:13px;font-weight:500}
 .share-band .pd-pick{height:36px;background:var(--segBg)}
 .share-band .pd-seg button[aria-pressed="true"],.share-band .pd-pick[aria-pressed="true"]{background:#fff;color:#1D1D1F}
+/* The chart of the leading site is as tall as its figures, and the card trends sit on the same line. */
+.pd-feat-body .pd-chart{display:flex;flex-direction:column}
+.pd-feat-body .pd-plot{flex:1;height:auto;min-height:244px}
+.pd-trend{display:flex;flex-direction:column;justify-content:flex-end}
+.sidebar-nav .is-busiest .square-avatar{background:var(--brand-action);color:#ffffff}
+.sidebar-nav .is-busiest .square-avatar *{color:#ffffff}

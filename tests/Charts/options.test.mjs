@@ -32,3 +32,29 @@ test("daily labels read as short dates on the axis and stay complete in the tool
     assert.equal(option.xAxis.axisLabel.formatter('00:00 CET'), '00:00 CET', 'hour labels are left alone');
     assert.deepEqual(option.xAxis.data, ['2026-11-03', '2026-11-04'], 'the data keeps the full date for the tooltip');
 });
+
+const month = Array.from({ length: 30 }, (_, index) => ({ label: `2026-11-${String(index + 1).padStart(2, '0')}`, pageviews: index === 3 ? 409 : 100 }));
+
+test('report charts are drawn like the home chart: four round steps, quiet mono labels, thin lines', () => {
+    const option = lineOption(month, 'pageviews', { mono: 'JetBrains Mono', dim: '#646466', hair: '#EFEFF1', text: '#1D1D1F' });
+
+    assert.equal(option.yAxis.max, 500);
+    assert.equal(option.yAxis.interval, 125);
+    assert.equal(option.yAxis.splitLine.lineStyle.color, '#EFEFF1');
+    for (const axis of [option.xAxis, option.yAxis]) {
+        assert.equal(axis.axisLabel.fontFamily, 'JetBrains Mono');
+        assert.equal(axis.axisLabel.fontSize, 11);
+        assert.equal(axis.axisLabel.color, '#646466');
+    }
+    assert.equal(option.xAxis.axisLabel.interval, 3, 'one date in four on a month');
+    assert.equal(option.series[0].lineStyle.width, 2);
+    assert.equal(option.series[0].areaStyle.opacity, 0.09);
+    assert.equal(option.tooltip.axisPointer.lineStyle.color, '#1D1D1F');
+});
+
+test('the vertical axis makes room for a higher previous period', () => {
+    const option = lineOption(month, 'pageviews', { comparison: month.map((point) => ({ ...point, pageviews: 900 })) });
+
+    assert.equal(option.yAxis.max, 1000);
+    assert.equal(option.legend.show, false, 'the panel heading carries the legend');
+});
