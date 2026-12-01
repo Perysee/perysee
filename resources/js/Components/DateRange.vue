@@ -169,7 +169,7 @@ onBeforeUnmount(() => media?.removeEventListener("change", adapt));
             :content="{ align: 'end', sideOffset: 8 }"
         >
             <button v-if="band" type="button" class="pd-pick" aria-label="Choose date range">
-                {{ dateLabel }} <span class="m" aria-hidden="true">v</span>
+                {{ dateLabel }} <UIcon name="i-tabler-chevron-down" class="pd-icon" aria-hidden="true" />
             </button>
             <UButton
                 v-else
