@@ -1,0 +1,25 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+
+const asset = (path) => new URL(`../../${path}`, import.meta.url);
+const css = readFileSync(asset('resources/css/brand.css'), 'utf8');
+
+test('the interface text and mono fonts are served by the instance itself', () => {
+    const sources = [...css.matchAll(/@font-face\{[^}]*font-family:"([^"]+)"[^}]*url\(([^)]+)\)/g)];
+
+    assert.deepEqual([...new Set(sources.map(([, family]) => family))].sort(), ['Inter', 'JetBrains Mono']);
+    for (const [, , path] of sources) {
+        assert.match(path, /^\/fonts\/[a-z-]+\.woff2$/);
+        assert.ok(existsSync(asset(`public${path}`)), `Missing font file: ${path}`);
+    }
+    assert.match(css, /--font-sans:"Inter",/);
+    assert.match(css, /--font-mono:"JetBrains Mono",/);
+    assert.doesNotMatch(css, /fonts\.(googleapis|gstatic)|Aspekta/);
+});
+
+test('each shipped font keeps its license', () => {
+    for (const name of ['Inter-LICENSE', 'JetBrainsMono-LICENSE']) {
+        assert.match(readFileSync(asset(`public/fonts/${name}`), 'utf8'), /SIL Open Font License/);
+    }
+});

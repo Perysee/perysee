@@ -3,7 +3,7 @@ export function sankeyOption(report, theme = {}) {
     const labels = new Map(report.nodes.map(node=>[node.name,node.label]));
     return {
         animation:!theme.reduced,animationDuration:350,
-        textStyle:{fontFamily:'Aspekta, system-ui, sans-serif',color:theme.text || '#1D1D1F'},
+        textStyle:{fontFamily:theme.font || 'Inter, sans-serif',color:theme.text || '#1D1D1F'},
         aria:{enabled:true,description:'Session flows through measured steps. Link widths show session counts. Exact counts are available in the table below.'},
         tooltip:{trigger:'item',renderMode:'richText',confine:true,backgroundColor:theme.background || '#FBFBFD',borderColor:theme.border,textStyle:{color:theme.text},formatter:params=>{
             const data=params.data;
