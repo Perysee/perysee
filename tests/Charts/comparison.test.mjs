@@ -88,7 +88,7 @@ test("the comparison line is dashed and aligned with the current period by index
     assert.equal(option.series.length, 2);
     assert.deepEqual(option.series[0].data, [4, 6, 8]);
     assert.deepEqual(option.series[1].data, [1, 2, null]);
-    assert.equal(option.series[1].lineStyle.type, "dashed");
+    assert.deepEqual(option.series[1].lineStyle.type, [4, 4]);
     assert.equal(option.series[1].name, "Previous period");
     assert.equal(option.series[1].areaStyle, undefined);
     assert.equal(option.series[0].areaStyle.color, "#0066CC");
@@ -101,7 +101,7 @@ test("the comparison line is dashed and aligned with the current period by index
     assert.match(text, /Previous period \(10-12\): 2/);
 });
 
-test("previous points are aligned by rank, with a distinct symbol and no hover-only date", () => {
+test("previous points are aligned by rank, told apart by their dashes, with no hover-only date", () => {
     const current = [
         { label: "00:00 CEST", pageviews: 1 },
         { label: "01:00 CEST", pageviews: 2 },
@@ -118,8 +118,9 @@ test("previous points are aligned by rank, with a distinct symbol and no hover-o
     const option = lineOption(current, "pageviews", { comparison: previous });
     assert.deepEqual(option.series[1].data, [9, null, 8, null, 7]);
     assert.equal(option.series[1].connectNulls, false);
-    assert.notEqual(option.series[1].symbol, option.series[0].symbol ?? "circle");
-    assert.equal(option.series[1].showSymbol, true);
+    assert.deepEqual(option.series[1].lineStyle.type, [4, 4]);
+    assert.notDeepEqual(option.series[1].lineStyle.type, option.series[0].lineStyle.type);
+    assert.equal(option.series[1].showSymbol, false);
     assert.match(option.aria.label.description, /previous period/);
     const text = option.tooltip.formatter([
         { dataIndex: 2, seriesName: "Pageviews", value: 3 },

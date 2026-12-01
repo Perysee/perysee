@@ -147,7 +147,24 @@ test("a comparison shows the change, or says why no percentage is given", async 
 
     assert.match(html, /pd-delta is-up[^>]*>\+25 %</);
     assert.match(html, /vs previous/);
-    assert.match(html, /The current period is not over yet/);
+});
+
+test("a period that includes today still shows its change, and says the day is not over", async () => {
+    const running = { percent_allowed: false, reason: "current_period" };
+    const comparisons = { 1: { totals: { pageviews: 800, sessions: null, custom_events: 40 }, series: [], reliability: { pageviews: running, sessions: { percent_allowed: false, reason: "unavailable" }, custom_events: running } } };
+    const html = await render(props({ comparisons }));
+
+    assert.match(html, /title="The current period is not over yet"[^>]*>(?:(?!<\/p>).)*\+25 %/s);
+    assert.doesNotMatch(html, /Previous: 800/);
+    assert.match(html, /Unavailable/);
+    assert.doesNotMatch(html, /Not measured in one of the periods/, "an unmeasured metric just says it is unavailable");
+});
+
+test("without anything to compare with, the reason is still given", async () => {
+    const running = { percent_allowed: false, reason: "current_period" };
+    const comparisons = { 1: { totals: { pageviews: 0, sessions: null, custom_events: 40 }, series: [], reliability: { pageviews: running, custom_events: running } } };
+
+    assert.match(await render(props({ comparisons })), /Previous: 0\. The current period is not over yet/);
 });
 
 test("the home page offers the comparison with the previous period", async () => {

@@ -62,7 +62,7 @@ class DashboardPresentationTest extends TestCase
             ['website_id' => $site->id, 'stat_date' => '2026-10-23', 'pageviews' => 5],
         ]);
         $this->actingAs($user)->get('/dashboard?from=2026-10-24&to=2026-10-24&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page->where('summaries.'.$site->id.'.totals.pageviews', 12)->where('comparisons.'.$site->id.'.totals.pageviews', 5));
-        $this->actingAs($user)->get('/dashboard?from=2026-10-24&to=2026-10-24')->assertOk()->assertInertia(fn (Assert $page) => $page->where('comparisons', []));
+        $this->actingAs($user)->get('/dashboard?from=2026-10-24&to=2026-10-24&compare=off')->assertOk()->assertInertia(fn (Assert $page) => $page->where('comparisons', []));
     }
 
     public function test_dashboard_comparison_carries_the_previous_series_for_the_charts(): void
@@ -94,5 +94,29 @@ class DashboardPresentationTest extends TestCase
         $this->actingAs($user)->get('/dashboard?from=2026-10-24&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
             ->where('comparisons.'.$site->id.'.totals', null)
             ->missing('comparisons.'.$site->id.'.series'));
+    }
+
+    public function test_home_opens_on_thirty_days_compared_with_the_previous_ones(): void
+    {
+        $user = User::factory()->create();
+        $site = Website::factory()->create(['timezone' => 'UTC']);
+        $site->members()->attach($user, ['role' => 'viewer']);
+
+        $this->actingAs($user)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->where('period.from', now('UTC')->subDays(29)->toDateString())
+            ->where('period.to', now('UTC')->toDateString())
+            ->has('comparisons.'.$site->id.'.series', 30));
+    }
+
+    public function test_home_keeps_the_period_asked_for_and_can_stop_comparing(): void
+    {
+        $user = User::factory()->create();
+        $site = Website::factory()->create(['timezone' => 'UTC']);
+        $site->members()->attach($user, ['role' => 'viewer']);
+
+        $this->actingAs($user)->get('/dashboard?period=7d&compare=off')->assertInertia(fn (Assert $page) => $page
+            ->where('period.from', now('UTC')->subDays(6)->toDateString())
+            ->where('comparisons', []));
+        $this->actingAs($user)->get('/dashboard?period=7d')->assertInertia(fn (Assert $page) => $page->has('comparisons.'.$site->id.'.series', 7));
     }
 }
