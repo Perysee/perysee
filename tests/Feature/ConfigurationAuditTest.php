@@ -210,7 +210,8 @@ class ConfigurationAuditTest extends TestCase
         $this->assertSame(1, $count('from "continuity_log"'), 'One read of the log.');
         $this->assertSame(1, $count('"user_two_factor"'), 'One read for all the administrators.');
         $this->assertSame(1, $count('"websites" where "is_demo"'), 'One read for all the sites, whatever their number.');
-        $this->assertLessThanOrEqual(13, count($statements), implode("\n", $statements));
+        // Thirteen for the audit and the shell, one for the consolidation date of the top bar.
+        $this->assertLessThanOrEqual(14, count($statements), implode("\n", $statements));
     }
 
     public function test_the_page_never_calls_out_of_the_server(): void

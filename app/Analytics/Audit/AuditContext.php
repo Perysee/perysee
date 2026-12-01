@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Analytics\Audit;
 
+use App\Analytics\AdminAttention;
 use App\Analytics\InstanceHealth;
 use App\Analytics\StorageBudget;
 use App\Support\InstanceSecurity;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * What the checks may read, and nothing else: no write, no event, no call out of the server. Each source is read at
  * most once per audit and shared by the checks that need it, so the cost is one query per table whatever the number
  * of checks: `analytics_state` (settings), `websites`, `users` and `continuity_log`. The scheduler check also uses
- * {@see InstanceHealth::attention()}, whose own cheap reads are made once.
+ * {@see InstanceHealth::attention()}, whose own cheap reads are made once, shared with the sidebar of the page.
  */
 final class AuditContext
 {
@@ -107,7 +108,7 @@ final class AuditContext
      */
     public function attention(): array
     {
-        return $this->memo['attention'] ??= $this->health->attention();
+        return $this->memo['attention'] ??= (new AdminAttention($this->health))->all($this->request);
     }
 
     /** @return array<string, mixed> The storage budget settings, see {@see StorageBudget::settings()}. */

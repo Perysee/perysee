@@ -38,22 +38,24 @@ const freshness = computed(() =>
 </script>
 <template>
     <UApp>
-        <div class="min-h-screen bg-default text-default">
-            <div class="border-b border-default bg-elevated/50">
+        <div class="share-shell min-h-screen text-default">
+            <div class="bg-default">
                 <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-sm text-muted">
                     <span class="flex items-center gap-2"><UIcon name="i-tabler-eye" aria-hidden="true" />Shared view, read-only</span>
                     <ColorModeButton />
                 </div>
             </div>
-            <main class="mx-auto max-w-5xl space-y-6 px-4 py-6">
-                <header class="flex flex-wrap items-end justify-between gap-4">
+            <div class="share-band">
+                <header class="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-4 px-4 py-6">
                     <div class="min-w-0">
                         <h1 class="break-words">{{ site.name }}</h1>
                         <p class="text-sm text-muted break-all">{{ site.domain }}</p>
                         <p v-if="freshness" class="text-sm text-muted">Last consolidated {{ freshness }} ({{ site.timezone }})</p>
                     </div>
-                    <DateRange :period="period" :today="today" :timezone="site.timezone" />
+                    <DateRange :period="period" :today="today" :timezone="site.timezone" band />
                 </header>
+            </div>
+            <main class="mx-auto max-w-5xl space-y-6 px-4 py-6">
                 <section v-if="report" class="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Totals">
                     <UCard v-for="item in totals" :key="item.key">
                         <p class="text-sm text-muted">{{ item.label }}</p>

@@ -8,7 +8,7 @@ const theme = {
     background: "#fff",
     muted: "#eee",
     subtle: "#eee",
-    font: "Aspekta",
+    font: "Inter",
 };
 const geo = {
     features: [

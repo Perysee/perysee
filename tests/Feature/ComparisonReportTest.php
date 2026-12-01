@@ -431,7 +431,8 @@ class ComparisonReportTest extends TestCase
         $queries = $this->queriesDuring(fn () => $this->get('/dashboard?from=2026-10-18&to=2026-10-24&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('comparisons.'.$site->id.'.totals.pageviews', 4)
             ->where('comparisons.'.$site->id.'.reliability.pageviews.percent_allowed', true)
-            ->missing('comparisons.'.$site->id.'.series')
+            ->has('comparisons.'.$site->id.'.series', 7)
+            ->missing('comparisons.'.$rebuilding->id.'.series')
             ->where('comparisons.'.$rebuilding->id.'.totals', null)
             ->where('comparisons.'.$rebuilding->id.'.reliability.pageviews.reason', 'rebuilding')));
         $previousReads = array_filter($queries, fn (array $query): bool => in_array('2026-10-11', $query['bindings'], true) && str_contains($query['sql'], 'stats_daily'));

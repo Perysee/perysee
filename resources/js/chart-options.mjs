@@ -24,7 +24,7 @@ export function lineOption(
         text = "#1D1D1F",
         border = "#1D1D1F24",
         background = "#FBFBFD",
-        font = "Aspekta, sans-serif",
+        font = "Inter, sans-serif",
         comparison = null,
         markers = [],
     } = {},
