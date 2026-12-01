@@ -34,3 +34,10 @@ test("page titles carry the instance name", () => {
     assert.equal(pageTitle("", "Acme Analytics"), "Acme Analytics");
     assert.equal(pageTitle("Dashboard", undefined), "Dashboard · Perysee");
 });
+
+test("a screen whose title sits inside a settings wrapper gets the same band as the others", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("../../resources/css/app.css", import.meta.url), "utf8");
+
+    assert.match(css, /\.perysee-content > \.settings-page:first-child > \.page-heading:first-child/);
+});
