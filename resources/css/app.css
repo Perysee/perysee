@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 @import "./brand.css";
+@import "./home.css";
 @source '../js/**/*.vue';
 @source '../../.nuxt-ui/**';
 html {
@@ -39,7 +40,7 @@ summary {
 .perysee-content {
     max-width: 1480px;
     margin: auto;
-    padding: 36px 40px 64px;
+    padding: 24px 32px 44px;
 }
 .perysee-brand {
     display: flex;
@@ -64,18 +65,16 @@ summary {
     justify-content: space-between;
     align-items: center;
     gap: 12px 24px;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--ui-border);
+    margin-bottom: 20px;
 }
 .page-heading h1 {
     min-width: 0;
     overflow-wrap: break-word;
-    font-size: 24px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    line-height: 32px;
-    margin: 0 0 2px;
+    font-size: 32px;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    margin: 0 0 4px;
     color: var(--ui-text-highlighted);
 }
 /* Settings: one column of titled sections and plain lists, no card around each. */
@@ -88,20 +87,24 @@ summary {
 }
 .settings-section-head {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+    align-items: center;
     gap: 16px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--ui-border);
+    padding-bottom: 12px;
 }
 .settings-section-head h2 {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--ui-text-highlighted);
+    font: 600 12px var(--font-mono);
+    letter-spacing: 0.02em;
+    color: var(--brand-accent);
 }
 .settings-section-head span {
-    font-size: 13px;
+    order: 1;
+    font: 12px var(--font-mono);
     color: var(--ui-text-dimmed);
+}
+.settings-section-head::after {
+    content: "";
+    flex: 1;
+    border-top: 1px dashed var(--brand-line);
 }
 .settings-rows > li {
     display: flex;
@@ -131,12 +134,11 @@ summary {
     justify-content: space-between;
     gap: 12px;
     min-height: 48px;
-    padding: 8px 20px;
-    border-bottom: 1px solid var(--ui-border);
+    padding: 12px 20px 4px;
 }
 .panel-heading h2 {
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--ui-text-highlighted);
     display: flex;
     align-items: center;
@@ -148,36 +150,36 @@ summary {
 .metric-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
 }
 .metric-cell {
-    padding: 18px 20px 16px;
+    padding: 14px 16px 16px;
     text-align: left;
     min-width: 0;
+    background: var(--ui-bg-muted);
     border-bottom: 2px solid transparent;
-}
-.metric-cell + .metric-cell {
-    border-left: 1px solid var(--ui-border-muted);
 }
 .metric-cell[aria-pressed="true"] {
     border-bottom-color: var(--ui-primary);
 }
 button.metric-cell:hover {
-    background: var(--ui-bg-muted);
+    background: var(--ui-bg-accented);
 }
 .metric-label {
-    font-size: 13px;
-    color: var(--ui-text-muted);
+    font: 11px var(--font-mono);
+    color: var(--ui-text-dimmed);
     display: flex;
     gap: 8px;
     align-items: center;
 }
 .metric-value {
     display: block;
-    font-size: 30px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-    margin-top: 4px;
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-top: 6px;
     font-variant-numeric: tabular-nums;
     color: var(--ui-text-highlighted);
 }
@@ -198,10 +200,6 @@ button.metric-cell:hover {
     min-width: 0;
     background: var(--ui-bg-panel);
     border: 1px solid var(--ui-border);
-}
-.report-panel.site-card {
-    display: flex;
-    flex-direction: column;
 }
 .source-logo {
     width: 20px;
@@ -291,10 +289,8 @@ button.metric-cell:hover {
 }
 .code-block {
     background: var(--ui-bg-muted);
-    border: 1px solid var(--ui-border);
     padding: 18px;
-    font-size: 12px;
-    line-height: 1.7;
+    font: 12px/1.7 var(--font-mono);
     overflow: auto;
     white-space: pre;
 }
@@ -429,69 +425,213 @@ button.metric-cell:hover {
     white-space: nowrap;
     color: var(--ui-text-dimmed);
 }
-.sidebar-footer {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    width: 100%;
-}
-/* On a phone the sidebar is a drawer; Nuxt UI hides its toggle from lg up. */
-.mobile-nav-toggle {
-    margin: -8px 0 8px -8px;
-}
+/* Shell, as drawn: the workspace sits under the chrome, told apart by tone, with mono labels and glyphs. */
 .sidebar-search {
     display: flex;
     align-items: center;
-    gap: 12px;
-    width: 100%;
-    border: 1px solid var(--ui-border);
-    background: var(--ui-bg);
-    color: var(--ui-text);
-    transition:
-        background-color 0.15s,
-        border-color 0.15s;
-}
-.sidebar-search {
     gap: 8px;
-    height: 32px;
-    margin: 8px 0 24px;
-    padding: 0 12px;
+    width: 100%;
+    height: 36px;
+    padding: 0 8px 0 10px;
+    background: var(--ui-bg-workspace);
+    color: var(--ui-text-dimmed);
     font-size: 13px;
-    color: var(--ui-text-muted);
 }
-.sidebar-search:hover {
-    background: var(--ui-bg-muted);
-    border-color: var(--ui-border-accented);
+.sidebar-search i {
+    font: 600 12px var(--font-mono);
+    color: var(--brand-accent);
 }
-.sidebar-search:focus-visible {
+.sidebar-keys {
+    display: inline-flex;
+    gap: 2px;
+    margin-left: auto;
+}
+.sidebar-keys kbd {
+    background: var(--ui-bg-panel);
+    box-shadow: var(--brand-shadow-panel);
+    font: 11px var(--font-mono);
+    --tw-ring-shadow: 0 0 #0000;
+}
+.sidebar-search:focus-visible,
+.sidebar-account:focus-visible,
+.topbar-ghost:focus-visible {
     outline: 2px solid var(--ui-primary);
     outline-offset: 2px;
 }
 .sidebar-label {
-    margin: 16px 0 8px;
-    padding: 0 10px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--ui-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 8px 8px;
+    font: 600 11px var(--font-mono);
+    color: var(--ui-text-dimmed);
+}
+.sidebar-label h2 {
+    font: inherit;
+}
+.sidebar-add {
+    padding: 0 4px;
+    font: 600 14px var(--font-mono);
+    color: var(--brand-accent);
 }
 .sidebar-nav [data-slot="label"] {
-    padding: 16px 10px 8px;
-    font-size: 12px;
-    font-weight: 500;
+    padding: 24px 8px 8px;
+    font: 600 11px var(--font-mono);
     line-height: 16px;
+    color: var(--ui-text-dimmed);
+    text-transform: lowercase;
+}
+.sidebar-nav [data-slot="label"]::after {
+    content: "/";
+}
+.sidebar-nav [data-slot="link"] {
+    gap: 10px;
+    height: 34px;
+    padding: 0 8px;
+    font-size: 14px;
+    font-weight: 400;
     color: var(--ui-text-muted);
 }
-.sidebar-nav li:first-child [data-slot="label"] {
-    padding-top: 0;
+.sidebar-nav [data-slot="link"]::before {
+    inset: 0;
 }
-.sidebar-sites {
-    padding-top: 24px;
-    margin-top: 24px;
-    border-top: 1px solid var(--ui-border);
+.sidebar-nav [data-slot="link"]:hover::before {
+    background: var(--ui-bg-workspace);
 }
 .perysee-nav [aria-current="page"] {
-    background: var(--ui-bg-muted);
-    box-shadow: inset 2px 0 0 var(--ui-primary);
+    font-weight: 500;
+    color: var(--ui-text-highlighted);
+}
+.sidebar-nav [aria-current="page"]::before,
+.sidebar-nav [aria-current="page"]:hover::before {
+    background: var(--ui-bg-accented);
+}
+.nav-glyph {
+    flex: none;
+    width: 22px;
+    font: 600 11px var(--font-mono);
+    font-style: normal;
+    color: var(--brand-accent);
+    text-align: center;
+    white-space: pre;
+}
+.nav-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0 3px;
+    color: var(--brand-accent);
+}
+.square-avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 0;
+    background: var(--ui-bg-accented);
+    font: 600 11px var(--font-mono);
+    color: var(--ui-text-muted);
+}
+.square-avatar img {
+    border-radius: 0;
+}
+.sidebar-nav [aria-current="page"] .square-avatar {
+    background: var(--brand-action);
+    color: #ffffff;
+}
+.nav-flag {
+    margin-left: auto;
+}
+.nav-flag em {
+    font: 600 10px var(--font-mono);
+    font-style: normal;
+    color: var(--ui-warning);
+}
+.sidebar-account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 8px;
+    background: var(--ui-bg-workspace);
+    font-size: 14px;
+    text-align: left;
+}
+.sidebar-account-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sidebar-account-more {
+    margin-left: auto;
+    font: 12px var(--font-mono);
+    color: var(--ui-text-dimmed);
+}
+.perysee-topbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 32px;
+    background: var(--ui-bg);
+    font-size: 13px;
+    color: var(--ui-text-dimmed);
+}
+.topbar-crumb {
+    display: flex;
+    min-width: 0;
+    gap: 4px;
+    white-space: nowrap;
+}
+.topbar-crumb b {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    color: var(--ui-text);
+}
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+.topbar-fresh {
+    margin-right: 10px;
+    font: 11px var(--font-mono);
+}
+.topbar-fresh::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: var(--ui-success);
+}
+.topbar-ghost {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    background: var(--ui-bg-workspace);
+    font: 500 11px var(--font-mono);
+    color: var(--ui-text-muted);
+    transition: background-color 0.12s;
+}
+.topbar-ghost:hover {
+    background: var(--ui-bg-accented);
+    color: var(--ui-text);
+}
+@media (max-width: 1023px) {
+    .perysee-topbar {
+        padding: 0 16px;
+    }
+    .topbar-fresh {
+        display: none;
+    }
 }
 .map-toolbar {
     display: flex;
@@ -733,56 +873,6 @@ button.metric-cell:hover {
     font-weight: 500;
 }
 
-.site-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--ui-border);
-}
-.site-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-    margin-top: 2px;
-    font-size: 12px;
-    color: var(--ui-text-muted);
-}
-.site-status.is-pending {
-    color: var(--ui-warning);
-}
-.site-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-    font-size: 12px;
-    line-height: 20px;
-    color: var(--ui-text-muted);
-}
-.site-trend {
-    margin-top: auto;
-    padding-top: 8px;
-}
-.site-trend .chart-mini {
-    height: 96px;
-}
-.report-panel.is-featured {
-    grid-column: 1 / -1;
-}
-.report-panel.is-featured .site-trend .chart-mini {
-    height: 168px;
-}
-.report-panel.is-featured .metric-value {
-    font-size: 32px;
-}
-@media (max-width: 1279px) {
-    .report-panel.is-featured {
-        grid-column: auto;
-    }
-}
 .metric-comparison {
     display: flex;
     flex-direction: column;
@@ -818,29 +908,11 @@ button.metric-cell:hover {
         display: none;
     }
 }
-.site-trend.is-quiet {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 96px;
-    border-bottom: 1px solid var(--ui-border-muted);
-}
-.site-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 16px;
-    padding: 12px 24px;
-    border-top: 1px solid var(--ui-border);
-}
 /* Report header: the title and every control on one row, the facts about the data underneath. */
 .report-head {
     display: grid;
-    gap: 10px;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--ui-border);
+    gap: 12px;
+    margin-bottom: 20px;
 }
 .report-head-row {
     display: flex;
@@ -852,31 +924,18 @@ button.metric-cell:hover {
 .report-head h1 {
     min-width: 0;
     overflow-wrap: break-word;
-    font-size: 24px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    line-height: 32px;
+    font-size: 32px;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
     color: var(--ui-text-highlighted);
-}
-/* The brand's pixel stair marks the title of every screen. */
-.report-head h1::before,
-.page-heading h1::before {
-    content: "";
-    display: inline-block;
-    width: 0.55em;
-    height: 0.55em;
-    margin-right: 0.4em;
-    vertical-align: 0.04em;
-    background: var(--ui-primary);
-    clip-path: polygon(0 100%, 0 66.67%, 33.33% 66.67%, 33.33% 33.33%, 66.67% 33.33%, 66.67% 0, 100% 0, 100% 100%);
 }
 .report-head-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 16px;
-    font-size: 13px;
-    line-height: 20px;
+    font: 12px/20px var(--font-mono);
     color: var(--ui-text-muted);
 }
 .report-head-meta:empty {
@@ -917,23 +976,93 @@ button.metric-cell:hover {
     }
 }
 
-/* Dark mode refinements: three readable levels (sidebar and top bar, page, cards) and borders that stay visible. */
-.dark {
-    --ui-bg-workspace: #08080A;
-    --ui-bg-panel: #141416;
-    --ui-border: #36363C;
-    --ui-border-muted: #26262B;
-}
-/* Dark fills are neutral greys: an accent tint looks muddy on near black and breaks with a white label accent. */
 :root {
     --brand-chart-area: var(--ui-primary);
 }
-.dark {
-    --brand-chart-area: var(--ui-text-highlighted);
-}
-.dark .perysee-nav [aria-current="page"] {
-    background: var(--ui-bg-accented);
-}
 .dark [role="dialog"] [role="option"][data-highlighted] {
     background: var(--ui-bg-accented);
+}
+
+/* The sidebar mark is smaller than the one on the sign in screen, as drawn. */
+.perysee-sidebar .perysee-brand {
+    gap: 9px;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+}
+.perysee-sidebar .perysee-brand img {
+    height: 20px;
+}
+.perysee-shell {
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+/* A screen that starts with its title gets the blue band of the home page, compact and without the backdrop.
+   Everything inside reads in white; module screens that use these classes follow. */
+.perysee-content > :is(.page-heading, .report-head):first-child {
+    --ui-text: #ffffff;
+    --ui-text-highlighted: #ffffff;
+    --ui-text-muted: rgb(255 255 255 / 0.92);
+    --ui-text-dimmed: rgb(255 255 255 / 0.92);
+    margin: -24px -32px 24px;
+    padding: 26px 32px 24px;
+    background: var(--brand-hero);
+    color: #ffffff;
+}
+.perysee-content > :is(.page-heading, .report-head):first-child :is(p, .text-muted, .text-dimmed, .text-default) {
+    color: var(--ui-text-muted);
+}
+/* Controls on the band, as on the home page: translucent, white when pressed or primary. */
+.perysee-content > :is(.page-heading, .report-head):first-child :is(button, a)[data-slot="base"] {
+    background: rgb(255 255 255 / 0.16);
+    color: #ffffff;
+    --tw-ring-shadow: 0 0 #0000;
+}
+.perysee-content > :is(.page-heading, .report-head):first-child :is(button, a)[data-slot="base"]:hover {
+    background: rgb(255 255 255 / 0.26);
+}
+.perysee-content > :is(.page-heading, .report-head):first-child :is(button, a)[data-slot="base"] * {
+    color: inherit;
+}
+.perysee-content > :is(.page-heading, .report-head):first-child :is(.brand-solid, [aria-pressed="true"])[data-slot="base"] {
+    background: #ffffff;
+    color: #1d1d1f;
+}
+.perysee-content > :is(.page-heading, .report-head):first-child :is(button, a):focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+.brand-table thead th {
+    font: 600 11px var(--font-mono);
+    color: var(--ui-text-dimmed);
+}
+/* Share pages and the sign in screen: one panel on the workspace tone. */
+.auth-shell,
+.share-shell {
+    background: var(--ui-bg-workspace);
+}
+.auth-card [data-slot="root"] {
+    box-shadow: var(--brand-shadow-panel);
+}
+.share-band {
+    --ui-text: #ffffff;
+    --ui-text-highlighted: #ffffff;
+    --ui-text-muted: rgb(255 255 255 / 0.92);
+    background: var(--brand-hero);
+    color: #ffffff;
+}
+.share-band h1 {
+    font-size: 32px;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+}
+@media (max-width: 1023px) {
+    .perysee-content {
+        padding: 20px 16px 40px;
+    }
+    .perysee-content > :is(.page-heading, .report-head):first-child {
+        margin: -20px -16px 20px;
+        padding: 20px 16px;
+    }
 }

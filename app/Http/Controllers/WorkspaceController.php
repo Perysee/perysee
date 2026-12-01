@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\AdminAttention;
 use App\Analytics\Diagnostics\SiteActivity;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\Reports;
@@ -28,13 +29,11 @@ class WorkspaceController extends Controller
             $summaries[$site->id] = $reports->overview($site, $period);
             $charts[$site->id] = $reports->series($site, $period);
             if ($period['compare'] === 'previous') {
-                $comparisons[$site->id] = array_diff_key($reports->comparison($site, $period, $summaries[$site->id], totalsOnly: true), ['series' => 1]);
+                $comparisons[$site->id] = $reports->comparison($site, $period, $summaries[$site->id], totalsOnly: true, withSeries: true);
             }
         }
 
-        $attention = $request->user()->is_admin
-            ? array_map(fn (array $item): array => $item + ['link' => route('health', [], false)], app(InstanceHealth::class)->attention())
-            : [];
+        $attention = array_map(fn (array $item): array => $item + ['link' => route('health', [], false)], app(AdminAttention::class)->for($request));
 
         if ($attention !== []) {
             app(SchedulerWatch::class)->pageLoaded($attention);

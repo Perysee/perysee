@@ -5,11 +5,12 @@ namespace App\Analytics\Diagnostics;
 use App\Models\Website;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tells, for the sites of one page of a list, when each last received an event and whether it went quiet.
- * One grouped read for the whole page, whatever the number of sites (at most one page).
+ * Tells, for a list of sites, when each last received an event and whether it went quiet.
+ * One grouped read for the whole list, whatever the number of sites (a page, or the sidebar).
  */
 class SiteActivity
 {
@@ -17,15 +18,55 @@ class SiteActivity
     public static function annotate(LengthAwarePaginator $sites): void
     {
         $items = collect($sites->items());
-        $last = $items->isEmpty() ? collect() : DB::table('events')->whereIn('website_id', $items->pluck('id'))->groupBy('website_id')->selectRaw('website_id, max(received_at) as last_at')->pluck('last_at', 'website_id');
-        $limit = now('UTC')->subDays(max(1, (int) config('perysee.silent_site_days', 3)));
+        $last = self::lastEvents($items);
         foreach ($items as $site) {
             /** @var Website $site */
             $at = $last[$site->id] ?? null;
-            $site->setAttribute('last_event_at', $at ? Carbon::parse($at, 'UTC')->toIso8601String() : null);
-            // Quiet only after having been heard: a site never measured is "waiting", which has its own prompt.
-            $site->setAttribute('silent', ($at !== null && Carbon::parse($at, 'UTC')->lt($limit)) || ($at === null && $site->first_collected_at !== null));
+            $site->setAttribute('last_event_at', $at?->toIso8601String());
+            $site->setAttribute('silent', self::isSilent($site, $at));
             $site->setAttribute('verify_url', route('sites.verify', $site, false));
         }
+    }
+
+    /**
+     * What the sidebar flags: a site that was never heard, or one that went quiet. Demonstration data is never waiting.
+     *
+     * @param  Collection<int, Website>  $sites
+     * @return array<int, 'waiting'|'silent'|null>
+     */
+    public static function states(Collection $sites): array
+    {
+        $last = self::lastEvents($sites);
+
+        return $sites->mapWithKeys(fn (Website $site): array => [$site->id => match (true) {
+            self::isSilent($site, $last[$site->id] ?? null) => 'silent',
+            $site->first_collected_at === null && ! $site->is_demo && ! isset($last[$site->id]) => 'waiting',
+            default => null,
+        }])->all();
+    }
+
+    /** Quiet only after having been heard: a site never measured is "waiting", which has its own prompt. */
+    private static function isSilent(Website $site, ?Carbon $lastEventAt): bool
+    {
+        if ($lastEventAt === null) {
+            return $site->first_collected_at !== null;
+        }
+
+        return $lastEventAt->lt(now('UTC')->subDays(max(1, (int) config('perysee.silent_site_days', 3))));
+    }
+
+    /**
+     * @param  Collection<int, Website>  $sites
+     * @return Collection<int, Carbon>
+     */
+    private static function lastEvents(Collection $sites): Collection
+    {
+        if ($sites->isEmpty()) {
+            return collect();
+        }
+
+        return DB::table('events')->whereIn('website_id', $sites->pluck('id'))->groupBy('website_id')
+            ->selectRaw('website_id, max(received_at) as last_at')->pluck('last_at', 'website_id')
+            ->map(fn (string $at): Carbon => Carbon::parse($at, 'UTC'));
     }
 }

@@ -32,6 +32,6 @@ const custom = computed(() => renamed.value || !!page.props.branding.logo);
                 alt=""
         /></template>
         <span v-if="renamed">{{ page.props.branding.name }}</span
-        ><span v-else-if="!custom">perysee<span class="text-primary">.</span></span></Link
+        ><span v-else-if="!custom">Perysee</span></Link
     >
 </template>

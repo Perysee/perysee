@@ -9,9 +9,11 @@ import { groupedItems, limitSites } from "../navigation.mjs";
 import BrandLogo from "./BrandLogo.vue";
 import ColorModeButton from "./ColorModeButton.vue";
 import CommandPalette from "./CommandPalette.vue";
+import NavFlag from "./NavFlag.vue";
+import NavLeading from "./NavLeading.vue";
 import { reportItems } from "../palette.mjs";
 import { applyColorMode } from "../color-mode.mjs";
-import { siteAvatar } from "../site-avatar.mjs";
+import { initials, siteAvatar } from "../site-avatar.mjs";
 const page = usePage(),
     siteSearch = ref("");
 const p = computed(() => page.props);
@@ -56,8 +58,28 @@ const title = computed(
             install: "Install Perysee",
         })[p.value.screen] ||
         p.value.title ||
+        p.value.branding?.name ||
         "Perysee",
 );
+// "consolidated Nov 9, 09:17", on the instance's own clock; nothing before the first consolidation.
+const consolidated = computed(() =>
+    p.value.consolidatedAt
+        ? new Intl.DateTimeFormat("en-US", {
+              timeZone: p.value.instanceTimezone || "UTC",
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              hourCycle: "h23",
+          }).format(new Date(p.value.consolidatedAt))
+        : null,
+);
+const siteFlags = {
+    waiting: { flag: "[..]", flagLabel: "Waiting for the first event" },
+    silent: { flag: "[!!]", flagLabel: "No event for several days" },
+};
+// The sidebar square shows the favicon of a site, or the first letter of its name.
+const sidebarAvatar = (site) => ({ ...siteAvatar(site.favicon_url, site.name), text: initials(site.name).slice(0, 1) });
 const hasSite = computed(
     () => p.value.website?.id && p.value.screen !== "sites.index",
 );
@@ -72,6 +94,7 @@ const moduleItems = (zone) =>
 const homeItem = computed(() => ({
     label: "Home",
     icon: "i-tabler-home",
+    glyph: "~/",
     to: p.value.links.dashboard,
     active: p.value.screen === "dashboard",
 }));
@@ -80,6 +103,7 @@ const workspaceNav = computed(() => [
     {
         label: "All sites",
         icon: "i-tabler-world",
+        glyph: "[]",
         to: p.value.links["sites.index"],
         active: p.value.screen === "sites.index",
     },
@@ -106,8 +130,9 @@ const quickSites = computed(() => {
         ...visible.map((site) => ({
             label: site.name,
             to: site.url,
-            avatar: siteAvatar(site.favicon_url, site.name),
+            avatar: sidebarAvatar(site),
             active: site.id === p.value.website?.id,
+            ...siteFlags[site.state],
         })),
         ...(hidden
             ? [
@@ -134,9 +159,10 @@ const nav = computed(() => {
         for (const key of ["from", "to", "period"])
             if (params.has(key)) dates.set(key, params.get(key));
         const moduleEntries = moduleItems("site");
-        return [homeItem.value, ...groupedItems(({ key, label, icon, keywords }) => ({
+        return [homeItem.value, ...groupedItems(({ key, label, icon, glyph, keywords }) => ({
             label,
             icon,
+            glyph,
             keywords,
             to:
                 queryUrl(p.value.siteLinks[key === "overview" ? "show" : key], key === "realtime" ? {} : {...values, ...Object.fromEntries(dates)}),
@@ -151,7 +177,7 @@ const configNav = computed(() =>
     hasSite.value
         ? [
               {
-                  label: "Tracking setup",
+                  label: "Tracking setup", glyph: "</>",
                   icon: "i-tabler-code",
                   to: p.value.siteLinks.tracking,
                   active: ["sites.tracking", "sites.verify"].includes(p.value.screen),
@@ -159,7 +185,7 @@ const configNav = computed(() =>
               ...(p.value.canShare
                   ? [
                         {
-                            label: "Sharing",
+                            label: "Sharing", glyph: "<<",
                             icon: "i-tabler-share",
                             to: p.value.siteLinks.sharing,
                             active: p.value.screen === "sites.sharing",
@@ -169,7 +195,7 @@ const configNav = computed(() =>
               ...(p.value.canManageApiTokens
                   ? [
                         {
-                            label: "API access",
+                            label: "API access", glyph: "$_",
                             icon: "i-tabler-key",
                             to: p.value.siteLinks["api-tokens"],
                             active: p.value.screen === "sites.api-tokens",
@@ -177,7 +203,7 @@ const configNav = computed(() =>
                     ]
                   : []),
               {
-                  label: "Team",
+                  label: "Team", glyph: "::",
                   icon: "i-tabler-users",
                   to: p.value.siteLinks.team,
                   active: p.value.screen === "sites.team",
@@ -185,7 +211,7 @@ const configNav = computed(() =>
               ...(p.value.canUpdate
                   ? [
                         {
-                            label: "Site settings",
+                            label: "Site settings", glyph: "{}",
                             icon: "i-tabler-settings",
                             to: p.value.siteLinks.edit,
                             active: p.value.screen === "sites.form",
@@ -199,35 +225,37 @@ const configNav = computed(() =>
                         {
                             label: "Instance health",
                             icon: "i-tabler-activity",
+                            glyph: "+-",
+                            ...(p.value.adminAttention ? { flag: "[!]", flagLabel: "Needs attention" } : {}),
                             to: p.value.links.health,
                             active: p.value.screen === "health",
                         },
                         {
-                            label: "Configuration audit",
+                            label: "Configuration audit", glyph: "=?",
                             icon: "i-tabler-checklist",
                             to: p.value.links["health.audit"],
                             active: p.value.screen === "health.audit",
                         },
                         {
-                            label: "Instance settings",
+                            label: "Instance settings", glyph: "{}",
                             icon: "i-tabler-settings",
                             to: p.value.links.settings,
                             active: p.value.screen === "settings",
                         },
                         {
-                            label: "Mail",
+                            label: "Mail", glyph: "@",
                             icon: "i-tabler-mail",
                             to: p.value.links["settings.mail"],
                             active: p.value.screen === "settings.mail",
                         },
                         {
-                            label: "Security",
+                            label: "Security", glyph: "#!",
                             icon: "i-tabler-shield-lock",
                             to: p.value.links["settings.security"],
                             active: p.value.screen === "settings.security",
                         },
                         {
-                            label: "Modules",
+                            label: "Modules", glyph: "[+]",
                             icon: "i-tabler-puzzle",
                             to: p.value.links.modules,
                             active: p.value.screen === "modules",
@@ -236,7 +264,7 @@ const configNav = computed(() =>
                     ]
                   : []),
               {
-                  label: "Documentation",
+                  label: "Documentation", glyph: "->",
                   icon: "i-tabler-book-2",
                   to: p.value.docsUrl,
                   external: true,
@@ -468,10 +496,10 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()));
                 :max-size="232"
                 class="perysee-sidebar"
                 :ui="{
-                    root: 'border-e border-default bg-default',
+                    root: 'border-0 bg-default',
                     header: 'h-16 px-6 border-0',
-                    body: 'px-4 py-3 gap-0',
-                    footer: 'border-t border-default px-4 py-3',
+                    body: 'px-4 pt-1 pb-4 gap-0',
+                    footer: 'px-4 pt-0 pb-4 border-0',
                     content: 'max-w-xs',
                 }"
                 aria-label="Main navigation"
@@ -512,50 +540,38 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()));
                         aria-keyshortcuts="Meta+K Control+K"
                         @click="paletteOpen = true"
                     >
-                        <UIcon
-                            name="i-tabler-search"
-                            class="size-4 shrink-0"
-                            aria-hidden="true"
-                        />
+                        <i aria-hidden="true">/</i>
                         <span>Search</span>
-                        <span class="ml-auto inline-flex gap-0.5"
+                        <span class="sidebar-keys"
                             ><UKbd value="meta" /><UKbd value="K"
                         /></span>
                     </button>
-                    <p
-                        v-if="!hasSite"
-                        class="text-xs font-medium text-muted px-2 mb-2"
-                    >
-                        Workspace
-                    </p>
+                    <p v-if="!hasSite" class="sidebar-label">workspace/</p>
                     <UNavigationMenu
                         :items="nav"
                         orientation="vertical"
-                        color="primary"
+                        color="neutral"
                         variant="pill"
-                        :ui="{ link: 'py-1.5 text-sm' }"
                         class="sidebar-nav"
-                    />
+                    >
+                        <template #item-leading="{ item }"><NavLeading :item="item" /></template>
+                        <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
+                    </UNavigationMenu>
                     <section v-if="!hasSite" class="sidebar-sites">
-                        <div
-                            class="flex items-center justify-between px-2 mb-2"
-                        >
-                            <h2 class="text-xs font-medium text-muted">
-                                Your sites
-                            </h2>
+                        <div class="sidebar-label">
+                            <h2>your sites/</h2>
                             <UButton
                                 :to="p.links['sites.create']"
-                                icon="i-tabler-plus"
-                                size="xs"
+                                label="+"
                                 color="neutral"
-                                variant="ghost"
+                                variant="link"
+                                class="sidebar-add"
                                 aria-label="Add site"
                             />
                         </div>
                         <UInput
                             v-if="p.navigation.length > 5"
                             v-model="siteSearch"
-                            icon="i-tabler-search"
                             placeholder="Find a site"
                             aria-label="Find a site"
                             size="sm"
@@ -564,8 +580,12 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()));
                         /><UNavigationMenu
                             :items="quickSites"
                             orientation="vertical"
-                            :ui="{ link: 'py-1.5 text-sm' }"
-                        />
+                            color="neutral"
+                            class="sidebar-nav"
+                        >
+                            <template #item-leading="{ item }"><NavLeading :item="item" /></template>
+                            <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
+                        </UNavigationMenu>
                         <p
                             v-if="!quickSites.length"
                             class="text-xs text-muted px-2"
@@ -582,50 +602,38 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()));
                         />
                     </section>
                     <template v-if="hasSite && siteModules.length">
-                        <p class="sidebar-label">Workspace</p>
+                        <p class="sidebar-label">workspace/</p>
                         <UNavigationMenu
                             :items="siteModules"
                             orientation="vertical"
-                            :ui="{ link: 'py-1.5 text-sm' }"
+                            color="neutral"
+                            class="sidebar-nav"
                         />
                     </template>
                     <p class="sidebar-label">
-                        {{ hasSite ? "Configuration" : "Manage" }}
+                        {{ hasSite ? "configuration/" : "manage/" }}
                     </p>
                     <UNavigationMenu
                         :items="configNav"
                         orientation="vertical"
-                        :ui="{ link: 'py-1.5 text-sm' }"
-                    />
+                        color="neutral"
+                        class="sidebar-nav"
+                    >
+                        <template #item-leading="{ item }"><NavLeading :item="item" /></template>
+                        <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
+                    </UNavigationMenu>
                 </div>
                 <template #footer>
-                    <div class="sidebar-footer">
                     <UDropdownMenu
                         :items="accountMenu"
                         :content="{ side: 'top', align: 'start' }"
-                        class="min-w-0 flex-1"
                     >
-                        <UButton
-                            color="neutral"
-                            variant="ghost"
-                            icon="i-tabler-user"
-                            :label="p.auth.name"
-                            aria-label="Account menu"
-                            class="w-full"
-                            :ui="{ label: 'truncate' }"
-                        />
+                        <button type="button" class="sidebar-account" aria-label="Account menu">
+                            <span class="square-avatar" aria-hidden="true">{{ initials(p.auth.name).slice(0, 1) }}</span>
+                            <span class="sidebar-account-name">{{ p.auth.name }}</span>
+                            <span class="sidebar-account-more" aria-hidden="true">::</span>
+                        </button>
                     </UDropdownMenu>
-                    <ColorModeButton />
-                    <UButton
-                        color="neutral"
-                        variant="ghost"
-                        icon="i-tabler-book-2"
-                        :to="p.docsUrl"
-                        target="_blank"
-                        rel="noopener"
-                        aria-label="Documentation"
-                    />
-                    </div>
                 </template>
             </UDashboardSidebar>
             <UDashboardPanel
@@ -633,6 +641,24 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()));
                 class="perysee-workspace"
                 :ui="{ root: 'min-h-0 h-full lg:not-last:border-e-0' }"
             >
+                <header class="perysee-topbar">
+                    <UDashboardSidebarToggle
+                        color="neutral"
+                        variant="ghost"
+                        aria-label="Open navigation"
+                    />
+                    <p class="topbar-crumb">
+                        <span>{{ p.branding.name }}</span>
+                        <span aria-hidden="true">/</span>
+                        <b>{{ title }}</b>
+                    </p>
+                    <div class="topbar-actions">
+                        <span v-if="consolidated" class="topbar-fresh">consolidated {{ consolidated }}</span>
+                        <ColorModeButton />
+                        <a v-if="p.repositoryUrl" class="topbar-ghost" :href="p.repositoryUrl" target="_blank" rel="noopener">github</a>
+                        <a v-if="p.docsUrl" class="topbar-ghost" :href="p.docsUrl" target="_blank" rel="noopener">docs</a>
+                    </div>
+                </header>
                 <main
                     id="main"
                     scroll-region
@@ -640,13 +666,7 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()));
                     :class="{ 'is-navigating': busy }"
                     :aria-busy="busy"
                 >
-                    <div class="perysee-content">
-                        <UDashboardSidebarToggle
-                            color="neutral"
-                            variant="ghost"
-                            aria-label="Open navigation"
-                            class="mobile-nav-toggle"
-                        />
+                    <div class="perysee-content" :class="{ 'is-home': p.screen === 'dashboard' }">
                         <slot />
                     </div>
                 </main>

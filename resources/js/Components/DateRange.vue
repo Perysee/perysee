@@ -17,6 +17,8 @@ const props = defineProps({
     today: { type: String, required: true },
     timezone: { type: String, default: "UTC" },
     comparable: Boolean,
+    // The segmented look of the Home band.
+    band: Boolean,
 });
 const page = usePage(),
     open = ref(false),
@@ -103,8 +105,23 @@ onMounted(() => {
 onBeforeUnmount(() => media?.removeEventListener("change", adapt));
 </script>
 <template>
-    <div class="flex flex-wrap items-center gap-2">
-        <UButtonGroup class="hidden sm:flex"
+    <div :class="band ? 'pd-range' : 'flex flex-wrap items-center gap-2'">
+        <div v-if="band" class="pd-seg" role="group" aria-label="Period">
+            <button
+                v-for="preset in [
+                    { key: 'today', label: 'Today' },
+                    { key: '7d', label: '7 days' },
+                    { key: '30d', label: '30 days' },
+                ]"
+                :key="preset.key"
+                type="button"
+                :aria-pressed="activePreset === preset.key"
+                @click="navigate({ period: preset.key })"
+            >
+                {{ preset.label }}
+            </button>
+        </div>
+        <UButtonGroup v-else class="hidden sm:flex"
             ><UButton
                 v-for="preset in [
                     { key: 'today', label: 'Today' },
@@ -118,8 +135,19 @@ onBeforeUnmount(() => media?.removeEventListener("change", adapt));
                 size="sm"
                 @click="navigate({ period: preset.key })"
         /></UButtonGroup>
+        <button
+            v-if="comparable && band"
+            type="button"
+            class="pd-pick"
+            aria-label="Compare with the previous period"
+            :aria-pressed="comparing"
+            title="Compare with the previous period of the same length"
+            @click="navigate({ ...currentRange(page.url, period), compare: comparing ? null : 'previous' })"
+        >
+            Compare
+        </button>
         <UButton
-            v-if="comparable"
+            v-else-if="comparable"
             icon="i-tabler-arrows-diff"
             :label="small ? undefined : 'Compare'"
             aria-label="Compare with the previous period"
@@ -139,7 +167,11 @@ onBeforeUnmount(() => media?.removeEventListener("change", adapt));
             v-model:open="open"
             :content="{ align: 'end', sideOffset: 8 }"
         >
+            <button v-if="band" type="button" class="pd-pick" aria-label="Choose date range">
+                {{ dateLabel }} <span class="m" aria-hidden="true">v</span>
+            </button>
             <UButton
+                v-else
                 color="neutral"
                 variant="outline"
                 icon="i-tabler-calendar"

@@ -64,7 +64,7 @@ class SilentSiteIndicatorTest extends TestCase
         $this->actingAs($user)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('sites.data.0.silent', true));
     }
 
-    public function test_a_page_of_twenty_sites_costs_one_grouped_query(): void
+    public function test_a_page_of_twenty_sites_costs_one_grouped_query_for_the_list_and_one_for_the_sidebar(): void
     {
         $user = User::factory()->create();
         foreach (range(1, 20) as $i) {
@@ -77,7 +77,8 @@ class SilentSiteIndicatorTest extends TestCase
         });
         $this->get('/sites')->assertOk();
 
-        $this->assertCount(1, array_filter($queries, fn (string $sql): bool => str_contains($sql, 'max(received_at)')), implode(' | ', $queries));
+        // One grouped read for the page of the list, one for the flags of the sidebar.
+        $this->assertCount(2, array_filter($queries, fn (string $sql): bool => str_contains($sql, 'max(received_at)')), implode(' | ', $queries));
         $this->assertCount(0, array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from "events"') && ! str_contains($sql, 'max(')));
     }
 
