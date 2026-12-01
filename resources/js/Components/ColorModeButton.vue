@@ -20,7 +20,8 @@ onBeforeUnmount(() => window.removeEventListener("perysee:color-mode", sync));
     <UButton
         color="neutral"
         variant="ghost"
-        :icon="dark ? 'i-tabler-sun' : 'i-tabler-moon'"
+        :label="dark ? 'light' : 'dark'"
+        class="topbar-ghost"
         :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'"
         :aria-pressed="dark"
         @click="toggle"

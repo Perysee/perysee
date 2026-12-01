@@ -61,8 +61,12 @@ test("the menu lists API access for an owner, as a path and not an external link
 
 test("the menu hides API access from anyone who cannot manage tokens", async () => {
     const html = await render(props({ canManageApiTokens: false }));
+    // The top bar names the current screen; the menu itself must not offer it.
+    const sidebar = html.slice(0, html.indexOf("perysee-topbar"));
 
-    assert.doesNotMatch(html, /API access/);
+    assert.ok(sidebar.includes("perysee-sidebar"));
+    assert.doesNotMatch(sidebar, /API access/);
+    assert.doesNotMatch(html, /href="[^"]*api-tokens"/);
 });
 
 test("the page shows a new token once, with a copy button, and lists tokens without any secret", async () => {

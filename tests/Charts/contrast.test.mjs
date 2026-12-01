@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const theme = JSON.parse(readFileSync(new URL('../../resources/js/brand-theme.json', import.meta.url)));
 function rgb(value, tokens) {
-    if (value.startsWith('var(')) return rgb(tokens[value.slice(4, -1)], tokens);
+    if (/^var\([^()]+\)$/.test(value)) return rgb(tokens[value.slice(4, -1)], tokens);
     if (value.startsWith('#')) return value.slice(1).match(/../g).slice(0, 3).map(v => parseInt(v, 16));
-    const [, first, percent, second] = value.match(/^color-mix\(in srgb, (#[\da-f]+) ([\d.]+)%, (#[\da-f]+)\)$/i) || [];
+    const [, first, percent, second] = value.match(/^color-mix\(in srgb, (#[\da-f]+|var\(--[\w-]+\)) ([\d.]+)%, (#[\da-f]+)\)$/i) || [];
     assert.ok(first, `Unsupported color: ${value}`);
     const weight = Number(percent) / 100;
     return rgb(first, tokens).map((c, i) => c * weight + rgb(second, tokens)[i] * (1 - weight));
@@ -91,3 +91,29 @@ for (const mode of ['light', 'dark']) {
         }
     });
 }
+
+for (const mode of ['light', 'dark']) {
+    const tokens = theme.style.tokens[mode];
+    test(`${mode} band, accent labels and warning notices stay readable`, () => {
+        for (const key of ['--brand-hero', '--brand-accent', '--brand-warn-bg', '--brand-art', '--brand-band-deep', '--brand-line', '--brand-shadow-up']) {
+            assert.ok(tokens[key], `Missing brand role: ${key}`);
+        }
+        check('#FFFFFF', tokens['--brand-hero'], tokens, 4.5, 'Band label');
+        for (const surface of ['--ui-bg', '--ui-bg-panel', '--ui-bg-muted']) {
+            check(tokens['--brand-accent'], tokens[surface], tokens, 4.5, `Section label on ${surface}`);
+        }
+        check(tokens['--ui-warning'], tokens['--brand-warn-bg'], tokens, 4.5, 'Warning notice');
+    });
+    test(`${mode} band and accent follow the action color, so a white label recolors them`, () => {
+        if (mode === 'light') assert.equal(tokens['--brand-hero'], 'var(--brand-action)');
+        assert.match(tokens['--brand-accent'], mode === 'light' ? /var\(--brand-action-hover\)/ : /var\(--ui-primary\)/);
+    });
+}
+
+test('dark surfaces are navy, as in the mockups', () => {
+    const tokens = theme.style.tokens.dark;
+    for (const key of ['--ui-bg', '--ui-bg-workspace', '--ui-bg-panel', '--ui-bg-muted', '--ui-bg-accented']) {
+        const [red, , blue] = rgb(tokens[key], tokens);
+        assert.ok(blue > red, `${key} should lean blue`);
+    }
+});

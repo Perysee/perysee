@@ -10,7 +10,7 @@ use Inertia\Response;
 class Ui
 {
     /** Properties the application shares with every page. A page that sends one of them would replace it for the whole interface. */
-    private const SHARED = ['links', 'auth', 'branding', 'modules', 'assets', 'navigation', 'flash', 'currentUrl', 'docsUrl', 'errors'];
+    private const SHARED = ['links', 'auth', 'branding', 'modules', 'assets', 'navigation', 'consolidatedAt', 'instanceTimezone', 'adminAttention', 'flash', 'currentUrl', 'docsUrl', 'errors'];
 
     public static function render(string $screen, array $data = []): Response
     {

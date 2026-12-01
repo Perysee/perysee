@@ -52,16 +52,15 @@ test("the page is called Home and sums the activity of the sites it lists", asyn
 
     assert.match(html, /<h1>Home<\/h1>/);
     assert.doesNotMatch(html, />Dashboard</);
-    assert.match(html, /3 sites/);
-    assert.match(html, /1,000<\/strong>\s*pageviews/);
-    assert.match(html, /50<\/strong>\s*custom events/);
+    assert.match(html, /<b[^>]*>3<\/b><span[^>]*>sites<\/span>/);
+    assert.match(html, /<b[^>]*>1,000<\/b><span[^>]*>pageviews<\/span>/);
+    assert.match(html, /<b[^>]*>50<\/b><span[^>]*>custom events<\/span>/);
 });
 
 test("a single site is not pluralised", async () => {
     const html = await render(props({ sites: { data: [site(1, "Busy")], total: 1, last_page: 1, current_page: 1, per_page: 20 } }));
 
-    assert.match(html, /1 site\b/);
-    assert.doesNotMatch(html, /1 sites/);
+    assert.match(html, /<b[^>]*>1<\/b><span[^>]*>site<\/span>/);
 });
 
 test("an administrator is told when the scheduler is silent, with the way to the health page", async () => {
@@ -105,4 +104,58 @@ test("without any site the page offers to add the first one", async () => {
 
     assert.match(html, /Add your first site/);
     assert.doesNotMatch(html, /pageviews/);
+});
+
+test("activity totals of one page of a longer list are not shown as the instance totals", async () => {
+    const html = await render(props({ sites: { data: [site(1, "Busy")], total: 30, last_page: 2, current_page: 1, per_page: 20 } }));
+
+    assert.match(html, /<b[^>]*>30<\/b><span[^>]*>sites<\/span>/);
+    assert.doesNotMatch(html, />pageviews<\/span>/);
+});
+
+test("the busiest of three sites leads the page, before the other sites", async () => {
+    const html = await render(props());
+
+    assert.match(html, /BUSIEST SITE.*Busy.*YOUR SITES.*2 more.*Quiet.*Fresh/s);
+    assert.match(html, /Activity over time/);
+});
+
+test("with fewer than three sites, or a tie, no site is singled out", async () => {
+    const two = await render(props({ sites: { data: [site(1, "Busy"), site(2, "Quiet")], total: 2, last_page: 1, current_page: 1, per_page: 20 } }));
+    const tie = await render(props({ summaries: { 1: summary(5, 1, 0), 2: summary(5, 1, 0), 3: summary(0, 0, 0) } }));
+
+    for (const html of [two, tie]) assert.doesNotMatch(html, /BUSIEST SITE|Activity over time/);
+});
+
+const status = (html, name) => html.match(new RegExp(`>${name}</a>.*?pd-status[^>]*>([^<]*)<`, "s"))[1];
+
+test("each site says whether its figures are consolidated, pending, or still empty", async () => {
+    const html = await render(props({ summaries: { 1: summary(1000, null, 50), 2: summary(0, 0, 0, true), 3: summary(0, 0, 0) } }));
+
+    assert.equal(status(html, "Busy"), "Consolidated");
+    assert.equal(status(html, "Quiet"), "Pending");
+    assert.equal(status(html, "Fresh"), "No data");
+});
+
+const reliable = { percent_allowed: true, reason: null };
+
+test("a comparison shows the change, or says why no percentage is given", async () => {
+    const comparisons = {
+        1: { totals: { pageviews: 800, sessions: null, custom_events: 40 }, series: [], reliability: { pageviews: reliable, sessions: { percent_allowed: false, reason: "unavailable" }, custom_events: { percent_allowed: false, reason: "current_period" } } },
+    };
+    const html = await render(props({ comparisons }));
+
+    assert.match(html, /pd-delta is-up[^>]*>\+25 %</);
+    assert.match(html, /vs previous/);
+    assert.match(html, /The current period is not over yet/);
+});
+
+test("the home page offers the comparison with the previous period", async () => {
+    const html = await render(props());
+
+    assert.match(html, /aria-label="Compare with the previous period"[^>]*>/);
+});
+
+test("sessions that cannot be measured say so", async () => {
+    assert.match(await render(props()), /Unavailable/);
 });

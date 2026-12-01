@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Analytics\AdminAttention;
+use App\Analytics\Diagnostics\SiteActivity;
+use App\Analytics\InstanceHealth;
+use App\Models\User;
 use App\Models\Website;
 use App\Modules\ModuleExtensions;
 use App\Modules\ModuleLoader;
@@ -40,7 +44,10 @@ class HandleInertiaRequests extends Middleware
             'currentUrl' => $request->getBaseUrl().$request->getPathInfo(),
             'assets' => ['logo' => asset('logo.svg'), 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
             'auth' => $user ? [...$user->only(['id', 'name', 'email']), 'is_admin' => (bool) $user->is_admin] : null,
-            'navigation' => fn () => $user ? $user->websites()->whereNull('deleting_at')->orderBy('name')->limit(50)->get()->map(fn ($site) => ['id' => $site->id, 'name' => $site->name, 'domain' => $site->domain, 'url' => route('sites.show', $site, false), 'favicon_url' => route('sites.favicon', $site, false)])->all() : [],
+            'navigation' => fn () => $user ? $this->navigation($user) : [],
+            'consolidatedAt' => fn () => $user ? app(InstanceHealth::class)->get('aggregate_success') : null,
+            'instanceTimezone' => config('app.timezone'),
+            'adminAttention' => fn () => app(AdminAttention::class)->for($request) !== [],
             'links' => Ui::relativize($links),
             'branding' => fn () => app(ModuleExtensions::class)->branding($this->currentSite($request)),
             'modules' => fn () => $user ? [
@@ -54,6 +61,15 @@ class HandleInertiaRequests extends Middleware
             'repositoryUrl' => rtrim(config('perysee.repository_url'), '/'),
             'flash' => ['status' => fn () => $request->session()->get('status'), 'error' => fn () => $request->session()->get('error')],
         ];
+    }
+
+    /** @return list<array{id: int, name: string, domain: string, url: string, favicon_url: string, state: ?string}> */
+    private function navigation(User $user): array
+    {
+        $sites = $user->websites()->whereNull('deleting_at')->orderBy('name')->limit(50)->get();
+        $states = SiteActivity::states($sites->toBase());
+
+        return $sites->map(fn (Website $site): array => ['id' => $site->id, 'name' => $site->name, 'domain' => $site->domain, 'url' => route('sites.show', $site, false), 'favicon_url' => route('sites.favicon', $site, false), 'state' => $states[$site->id]])->values()->all();
     }
 
     private function currentSite(Request $request): ?Website

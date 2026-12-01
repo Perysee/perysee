@@ -15,7 +15,7 @@ test('chart keeps integer metrics without smoothing or changing totals', () => {
     assert.equal(option.tooltip.renderMode,'richText');
 });
 
-for (const [mode, background, text] of [['light', '#FBFBFD', '#1D1D1F'], ['dark', '#0E0E10', '#F5F5F7']]) {
+for (const [mode, background, text] of [['light', '#FBFBFD', '#1D1D1F'], ['dark', '#080E18', '#F2F2F4']]) {
     test(`chart tooltips and labels follow the ${mode} theme`, () => {
         const option = lineOption([{label:'Today',pageviews:8}], 'pageviews', {background, text});
         assert.equal(option.tooltip.backgroundColor, background);

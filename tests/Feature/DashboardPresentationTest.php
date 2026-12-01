@@ -64,4 +64,35 @@ class DashboardPresentationTest extends TestCase
         $this->actingAs($user)->get('/dashboard?from=2026-10-24&to=2026-10-24&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page->where('summaries.'.$site->id.'.totals.pageviews', 12)->where('comparisons.'.$site->id.'.totals.pageviews', 5));
         $this->actingAs($user)->get('/dashboard?from=2026-10-24&to=2026-10-24')->assertOk()->assertInertia(fn (Assert $page) => $page->where('comparisons', []));
     }
+
+    public function test_dashboard_comparison_carries_the_previous_series_for_the_charts(): void
+    {
+        $user = User::factory()->create();
+        $site = Website::factory()->create();
+        $site->members()->attach($user, ['role' => 'viewer']);
+        DB::table('stats_daily')->insert([
+            ['website_id' => $site->id, 'stat_date' => '2026-10-24', 'pageviews' => 12],
+            ['website_id' => $site->id, 'stat_date' => '2026-10-23', 'pageviews' => 9],
+            ['website_id' => $site->id, 'stat_date' => '2026-10-22', 'pageviews' => 7],
+            ['website_id' => $site->id, 'stat_date' => '2026-10-21', 'pageviews' => 5],
+        ]);
+
+        $this->actingAs($user)->get('/dashboard?from=2026-10-23&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
+            ->has('comparisons.'.$site->id.'.series', 2)
+            ->where('comparisons.'.$site->id.'.series.0.pageviews', 5)
+            ->where('comparisons.'.$site->id.'.series.0.rank', 0)
+            ->where('comparisons.'.$site->id.'.series.1.pageviews', 7));
+    }
+
+    public function test_dashboard_gives_no_previous_series_while_a_site_is_being_consolidated(): void
+    {
+        $user = User::factory()->create();
+        $site = Website::factory()->create();
+        $site->members()->attach($user, ['role' => 'viewer']);
+        DB::table('events')->insert(['website_id' => $site->id, 'received_at' => '2026-10-24 10:00:00', 'event_type' => 1, 'path' => '/', 'consent_given' => true]);
+
+        $this->actingAs($user)->get('/dashboard?from=2026-10-24&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
+            ->where('comparisons.'.$site->id.'.totals', null)
+            ->missing('comparisons.'.$site->id.'.series'));
+    }
 }

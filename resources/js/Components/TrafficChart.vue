@@ -61,7 +61,7 @@ const options = () => {
         background: color("--ui-bg"),
         muted: color("--ui-bg-accented"),
         subtle: color("--brand-subtle"),
-        font: "Aspekta, sans-serif",
+        font: style.getPropertyValue("--font-sans").trim() || "Inter, sans-serif",
         compact: props.compact,
         reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
     };
