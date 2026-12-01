@@ -187,3 +187,7 @@
 .pd-trend{display:flex;flex-direction:column;justify-content:flex-end}
 .sidebar-nav .is-busiest .square-avatar{background:var(--brand-action);color:#ffffff}
 .sidebar-nav .is-busiest .square-avatar *{color:#ffffff}
+.pd-icon{flex:none;width:16px;height:16px}
+.pd-foot a{display:inline-flex;align-items:center;gap:4px}
+.pd-pick{display:inline-flex;align-items:center;gap:8px}
+.share-band .pd-pick{display:inline-flex;align-items:center;gap:8px}

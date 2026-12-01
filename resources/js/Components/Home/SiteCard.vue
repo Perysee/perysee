@@ -38,7 +38,7 @@ const drawable = computed(
             </div>
             <div class="pd-card-side">
                 <span class="pd-status" :class="status.tone">{{ status.label }}</span>
-                <Link v-if="featured" class="pd-btn pd-btn--s pd-btn--l" :href="report">Open report <span aria-hidden="true">↗</span></Link>
+                <Link v-if="featured" class="pd-btn pd-btn--s pd-btn--l" :href="report">Open report <UIcon name="i-tabler-arrow-up-right" class="pd-icon" aria-hidden="true" /></Link>
             </div>
         </header>
         <div v-if="featured" class="pd-feat-body">
@@ -52,7 +52,7 @@ const drawable = computed(
             <SiteState v-else :site="site" :summary="summary" />
             <footer class="pd-foot">
                 <span>{{ period.from }} – {{ period.to }} · {{ site.timezone }}</span>
-                <Link :href="report">Open report <span aria-hidden="true">↗</span></Link>
+                <Link :href="report">Open report <UIcon name="i-tabler-arrow-up-right" class="pd-icon" aria-hidden="true" /></Link>
             </footer>
         </template>
     </article>

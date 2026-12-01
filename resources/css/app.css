@@ -999,7 +999,7 @@ button.metric-cell:hover {
 
 /* A screen that starts with its title gets the blue band of the home page, compact and without the backdrop.
    Everything inside reads in white; module screens that use these classes follow. */
-.perysee-content > :is(.page-heading, .report-head):first-child {
+:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) {
     --ui-text: #ffffff;
     --ui-text-highlighted: #ffffff;
     --ui-text-muted: rgb(255 255 255 / 0.92);
@@ -1009,26 +1009,26 @@ button.metric-cell:hover {
     background: var(--brand-hero);
     color: #ffffff;
 }
-.perysee-content > :is(.page-heading, .report-head):first-child :is(p, .text-muted, .text-dimmed, .text-default) {
+:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(p, .text-muted, .text-dimmed, .text-default) {
     color: var(--ui-text-muted);
 }
 /* Controls on the band, as on the home page: translucent, white when pressed or primary. */
-.perysee-content > :is(.page-heading, .report-head):first-child :is(button, a)[data-slot="base"] {
+:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(button, a)[data-slot="base"] {
     background: rgb(255 255 255 / 0.16);
     color: #ffffff;
     --tw-ring-shadow: 0 0 #0000;
 }
-.perysee-content > :is(.page-heading, .report-head):first-child :is(button, a)[data-slot="base"]:hover {
+:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(button, a)[data-slot="base"]:hover {
     background: rgb(255 255 255 / 0.26);
 }
-.perysee-content > :is(.page-heading, .report-head):first-child :is(button, a)[data-slot="base"] * {
+:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(button, a)[data-slot="base"] * {
     color: inherit;
 }
-.perysee-content > :is(.page-heading, .report-head):first-child :is(.brand-solid, [aria-pressed="true"])[data-slot="base"] {
+:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(.brand-solid, [aria-pressed="true"])[data-slot="base"] {
     background: #ffffff;
     color: #1d1d1f;
 }
-.perysee-content > :is(.page-heading, .report-head):first-child :is(button, a):focus-visible {
+:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(button, a):focus-visible {
     outline: 2px solid #ffffff;
     outline-offset: 2px;
 }
@@ -1061,7 +1061,7 @@ button.metric-cell:hover {
     .perysee-content {
         padding: 20px 16px 40px;
     }
-    .perysee-content > :is(.page-heading, .report-head):first-child {
+    :is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) {
         margin: -20px -16px 20px;
         padding: 20px 16px;
     }
@@ -1072,7 +1072,7 @@ button.metric-cell:hover {
     display: block;
 }
 /* The demonstration badge stays readable on the band. */
-.perysee-content > :is(.page-heading, .report-head):first-child .report-head-meta > [data-slot="base"] {
+:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) .report-head-meta > [data-slot="base"] {
     background: #ffffff;
     color: #1d1d1f;
 }
