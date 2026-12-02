@@ -1,34 +1,28 @@
 <script setup>
 import { computed } from "vue";
 import { usePage, router, Link } from "@inertiajs/vue3";
-import DateRange from "./DateRange.vue";
-import AsciiBackdrop from "./Home/AsciiBackdrop.vue";
 import SiteCard from "./Home/SiteCard.vue";
 import { currentRange } from "../period-shift.mjs";
-import { busiestSite, figure } from "../home/metrics.mjs";
-const props = defineProps(["sites", "summaries", "charts", "period", "today", "sitePeriods", "comparisons", "attention"]);
+import { figure } from "../home/metrics.mjs";
+import { rangeLabel } from "../home/site-home.mjs";
+const props = defineProps(["sites", "summaries", "charts", "period", "today", "sitePeriods", "comparisons", "attention", "now"]);
 const page = usePage();
-const featured = computed(() => busiestSite(props.sites.data, props.summaries));
-const others = computed(() => props.sites.data.filter((site) => site.id !== featured.value?.id));
 // Totals of the sites on screen. With several pages they would be misleading, so they are shown for a single page only.
-const totals = computed(() => {
-    const sum = (key) => props.sites.data.reduce((total, site) => total + (props.summaries[site.id]?.totals[key] ?? 0), 0);
-    return [
-        { value: props.sites.total, label: props.sites.total === 1 ? "site" : "sites" },
-        ...(props.sites.data.length && props.sites.last_page === 1
-            ? [
-                  { value: sum("pageviews"), label: "pageviews" },
-                  { value: sum("custom_events"), label: "custom events" },
-              ]
-            : []),
-    ];
-});
+const sum = (key) => props.sites.data.reduce((total, site) => total + (props.summaries[site.id]?.totals[key] ?? 0), 0);
+const single = computed(() => props.sites.data.length > 0 && props.sites.last_page === 1);
+// "consolidated Nov 9, 09:17", on the instance's own clock; nothing before the first consolidation.
+const consolidated = computed(() =>
+    page.props.consolidatedAt
+        ? new Intl.DateTimeFormat("en-US", { timeZone: page.props.instanceTimezone || "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(page.props.consolidatedAt))
+        : null,
+);
 const card = (site) => ({
     site,
     summary: props.summaries[site.id],
     comparison: props.comparisons?.[site.id] ?? null,
     series: props.charts[site.id],
     period: props.sitePeriods[site.id],
+    now: props.now,
 });
 const visit = (number) => {
     const range = currentRange(page.url, props.period);
@@ -37,50 +31,40 @@ const visit = (number) => {
 };
 </script>
 <template>
-    <div class="pd">
-        <section class="pd-band">
-            <AsciiBackdrop />
-            <div class="pd-band-in">
-                <div class="pd-band-head">
-                    <div>
-                        <p class="pd-kicker">consolidated activity · each site in its own timezone</p>
-                        <h1>Home</h1>
-                    </div>
-                    <Link class="pd-btn pd-btn--w" :href="page.props.links['sites.create']"><span class="m" aria-hidden="true">+</span>Add site</Link>
-                </div>
-                <ul class="pd-totals">
-                    <li v-for="total in totals" :key="total.label"><b>{{ figure(total.value) }}</b><span>{{ total.label }}</span></li>
-                </ul>
+    <div class="pd st-page">
+        <header class="st-head">
+            <div>
+                <h1>Sites</h1>
+                <p class="st-sub">
+                    <b>{{ figure(sites.total) }}</b> {{ sites.total === 1 ? "site" : "sites" }}<template v-if="single">
+                        · <b>{{ figure(sum("pageviews")) }}</b> pageviews · <b>{{ figure(sum("custom_events")) }}</b> custom events · {{ rangeLabel(period, today) }}</template
+                    ><template v-if="consolidated"> · consolidated {{ consolidated }}</template>
+                </p>
             </div>
-            <DateRange v-if="sites.data.length" :period="period" :today="today" comparable band />
-        </section>
-        <div class="pd-body">
-            <div v-for="item in attention ?? []" :key="item.code" class="pd-alert" role="status">
-                <span aria-hidden="true">[!]</span><b>Something needs your attention</b><span>{{ item.message }}</span>
-                <Link :href="item.link">Instance health</Link>
-            </div>
-            <div v-if="sites.data.length" class="pd-sites">
-                <template v-if="featured">
-                    <div class="pd-label">
-                        <span>BUSIEST SITE</span><i aria-hidden="true" /><em>{{ sitePeriods[featured.id].from }} – {{ sitePeriods[featured.id].to }} · {{ featured.timezone }}</em>
-                    </div>
-                    <SiteCard v-bind="card(featured)" featured />
-                    <div class="pd-label"><span>YOUR SITES</span><i aria-hidden="true" /><em>{{ others.length }} more</em></div>
-                </template>
-                <div class="pd-grid">
-                    <SiteCard v-for="site in others" :key="site.id" v-bind="card(site)" />
-                </div>
-            </div>
-            <UEmpty
-                v-else
-                title="Your first insight starts with a site"
-                description="Add your website and connect Lueur."
-                icon="i-tabler-chart-line"
-                :actions="[{ label: 'Add your first site', to: page.props.links['sites.create'] }]"
-            />
-            <div v-if="sites.last_page > 1" class="pd-pages">
-                <UPagination :page="sites.current_page" :total="sites.total" :items-per-page="sites.per_page" @update:page="visit" />
-            </div>
+            <Link class="st-addbtn" :href="page.props.links['sites.create']"><UIcon name="i-tabler-plus" class="st-plus" aria-hidden="true" />Add site</Link>
+        </header>
+        <div v-for="item in attention ?? []" :key="item.code" class="pd-alert" role="status">
+            <UIcon name="i-tabler-alert-triangle" class="pd-icon" aria-hidden="true" /><b>Something needs your attention</b
+            ><span>{{ item.message }}</span>
+            <Link :href="item.link">Instance health</Link>
+        </div>
+        <div v-if="sites.data.length" class="st-grid">
+            <SiteCard v-for="(site, index) in sites.data" :key="site.id" v-bind="card(site)" :tone="index" />
+            <Link class="st-card st-empty" :href="page.props.links['sites.create']">
+                <b>Add a site</b>
+                <p>One script tag. Measuring starts at the first pageview.</p>
+                <span><UIcon name="i-tabler-plus" class="st-plus" aria-hidden="true" />Add site</span>
+            </Link>
+        </div>
+        <UEmpty
+            v-else
+            title="Your first insight starts with a site"
+            description="Add your website and connect Lueur."
+            icon="i-tabler-chart-line"
+            :actions="[{ label: 'Add your first site', to: page.props.links['sites.create'] }]"
+        />
+        <div v-if="sites.last_page > 1" class="pd-pages">
+            <UPagination :page="sites.current_page" :total="sites.total" :items-per-page="sites.per_page" @update:page="visit" />
         </div>
     </div>
 </template>

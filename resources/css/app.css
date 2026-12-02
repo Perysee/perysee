@@ -26,21 +26,14 @@ summary {
     cursor: pointer;
 }
 .perysee-shell {
+    min-height: 100vh;
     background: var(--ui-bg-workspace);
-}
-.perysee-workspace {
-    flex: 1 1 0%;
-    background: var(--ui-bg-workspace);
-}
-.perysee-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
 }
 .perysee-content {
-    max-width: 1480px;
-    margin: auto;
-    padding: 24px 32px 44px;
+    padding: 12px 24px 44px;
+}
+.perysee-content.is-home {
+    padding-bottom: 24px;
 }
 .perysee-brand {
     display: flex;
@@ -70,10 +63,10 @@ summary {
 .page-heading h1 {
     min-width: 0;
     overflow-wrap: break-word;
-    font-size: 32px;
-    font-weight: 500;
-    letter-spacing: -0.035em;
-    line-height: 1.1;
+    font-size: 40px;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 44px;
     margin: 0 0 4px;
     color: var(--ui-text-highlighted);
 }
@@ -133,12 +126,16 @@ summary {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    min-height: 48px;
-    padding: 12px 20px 4px;
+    min-height: 64px;
+    padding: 0 24px;
+}
+.panel-note {
+    font-size: 13px;
+    color: var(--ui-text-muted);
 }
 .panel-heading h2 {
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 16px;
+    font-weight: 600;
     color: var(--ui-text-highlighted);
     display: flex;
     align-items: center;
@@ -212,34 +209,17 @@ button.metric-cell:hover {
 .source-logo-mono {
     background: #fff;
 }
-/* Share bars: a 20 px rectangle in the chart blue behind the label. The label is drawn twice: the copy in the
-   bar's ink is clipped to the bar, so the words stay readable on the blue and off it. */
+/* The share of each value is a thin bar in its own column, on a track of the page tone. */
 .breakdown-label {
-    --bar-ink: var(--ui-text-inverted);
-    --bar-edge: calc(100% * var(--bar-width-ratio, 0));
-    position: relative;
     display: block;
     min-width: 0;
-    isolation: isolate;
     color: var(--ui-text-highlighted);
-}
-.breakdown-label::before {
-    content: "";
-    position: absolute;
-    top: 7px;
-    bottom: 7px;
-    left: 0;
-    width: var(--bar-edge);
-    background: var(--ui-primary);
-    z-index: -1;
-    pointer-events: none;
 }
 .bar-content {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
-    padding: 7px 8px;
     line-height: 20px;
 }
 .bar-content > span {
@@ -247,15 +227,15 @@ button.metric-cell:hover {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.bar-content.is-ink {
-    position: absolute;
-    inset: 0;
-    color: var(--bar-ink);
-    clip-path: inset(0 calc(100% - var(--bar-edge)) 0 0);
-    pointer-events: none;
+.share-bar {
+    display: block;
+    height: 6px;
+    background: var(--ui-bg-accented);
 }
-.bar-content.is-ink svg {
-    color: inherit;
+.share-bar i {
+    display: block;
+    height: 100%;
+    background: var(--ui-primary);
 }
 .breakdown-label:hover .bar-content > span,
 .breakdown-label:focus-visible .bar-content > span {
@@ -330,12 +310,12 @@ button.metric-cell:hover {
 }
 @media (max-width: 1023px) {
     .perysee-content {
-        padding: 28px 24px 50px;
+        padding: 12px 24px 44px;
     }
 }
 @media (max-width: 640px) {
     .perysee-content {
-        padding: 24px 16px 40px;
+        padding: 12px 16px 40px;
     }
     .page-heading h1 {
         font-size: 24px;
@@ -384,253 +364,268 @@ button.metric-cell:hover {
     }
 }
 
-/* The current site heads the sidebar: name, domain and a selector to change site. */
+/* Shell, as drawn in the mockup: one top bar on two rows, the only chrome. The page keeps its own tone. */
+.perysee-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--ui-bg-workspace);
+}
+.topbar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 64px;
+    padding: 0 24px;
+}
+.topbar-slash {
+    margin: 0 2px 0 6px;
+    font-size: 20px;
+    font-weight: 300;
+    color: var(--ui-border);
+}
+.topbar-spacer {
+    flex: 1 1 0%;
+}
 .site-switch {
     display: flex;
     align-items: center;
-    gap: 10px;
-    width: 100%;
-    margin-bottom: 8px;
-    padding: 8px;
-    border: 1px solid var(--ui-border);
-    background: var(--ui-bg-elevated);
+    gap: 8px;
+    height: 36px;
+    min-width: 0;
+    padding: 0 10px 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ui-text-highlighted);
     text-align: left;
-    transition: border-color 0.15s;
 }
 .site-switch:hover {
-    border-color: var(--ui-border-accented);
+    background: var(--ui-bg-accented);
 }
-.site-switch:focus-visible {
-    outline: 2px solid var(--ui-primary);
-    outline-offset: 2px;
+.site-av {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: var(--brand-action);
+    font-size: 11px;
+    font-weight: 600;
+    color: #ffffff;
 }
 .site-switch-text {
-    display: grid;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
     min-width: 0;
-    flex: 1;
-    line-height: 1.25;
 }
 .site-switch-text strong {
     overflow: hidden;
-    font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--ui-text-highlighted);
 }
 .site-switch-text small {
     overflow: hidden;
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ui-text-dimmed);
 }
-/* Shell, as drawn: the workspace sits under the chrome, told apart by tone, with mono labels and glyphs. */
-.sidebar-search {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    height: 36px;
-    padding: 0 8px 0 10px;
-    background: var(--ui-bg-workspace);
-    color: var(--ui-text-dimmed);
-    font-size: 13px;
-}
-.sidebar-search i {
-    font: 600 12px var(--font-mono);
-    color: var(--brand-accent);
-}
-.sidebar-keys {
-    display: inline-flex;
-    gap: 2px;
-    margin-left: auto;
-}
-.sidebar-keys kbd {
-    background: var(--ui-bg-panel);
-    box-shadow: var(--brand-shadow-panel);
-    font: 11px var(--font-mono);
-    --tw-ring-shadow: 0 0 #0000;
-}
-.sidebar-search:focus-visible,
-.sidebar-account:focus-visible,
-.topbar-ghost:focus-visible {
-    outline: 2px solid var(--ui-primary);
-    outline-offset: 2px;
-}
-.sidebar-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 24px 8px 8px;
-    font: 600 11px var(--font-mono);
+.site-caret {
+    flex: none;
+    width: 12px;
+    height: 12px;
     color: var(--ui-text-dimmed);
 }
-.sidebar-label h2 {
-    font: inherit;
-}
-.sidebar-add {
-    padding: 0 4px;
-    font: 600 14px var(--font-mono);
-    color: var(--brand-accent);
-}
-.sidebar-nav [data-slot="label"] {
-    padding: 24px 8px 8px;
-    font: 600 11px var(--font-mono);
-    line-height: 16px;
-    color: var(--ui-text-dimmed);
-    text-transform: lowercase;
-}
-.sidebar-nav [data-slot="label"]::after {
-    content: "/";
-}
-.sidebar-nav [data-slot="link"] {
-    gap: 10px;
-    height: 34px;
-    padding: 0 8px;
+.workspace-name {
+    padding: 0 10px;
     font-size: 14px;
-    font-weight: 400;
-    color: var(--ui-text-muted);
-}
-.sidebar-nav [data-slot="link"]::before {
-    inset: 0;
-}
-.sidebar-nav [data-slot="link"]:hover::before {
-    background: var(--ui-bg-workspace);
-}
-.perysee-nav [aria-current="page"] {
     font-weight: 500;
     color: var(--ui-text-highlighted);
 }
-.sidebar-nav [aria-current="page"]::before,
-.sidebar-nav [aria-current="page"]:hover::before {
+.topbar-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 8px 0 12px;
     background: var(--ui-bg-accented);
+    font-size: 13px;
+    color: var(--ui-text-dimmed);
 }
-.nav-glyph {
-    flex: none;
-    width: 22px;
-    font: 600 11px var(--font-mono);
-    font-style: normal;
-    color: var(--brand-accent);
-    text-align: center;
-    white-space: pre;
+.topbar-search-icon {
+    display: none;
+    width: 18px;
+    height: 18px;
 }
-.nav-icon {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    margin: 0 3px;
-    color: var(--brand-accent);
+.topbar-kbd {
+    padding: 2px 6px;
+    background: var(--ui-bg-panel);
+    font: inherit;
+    font-size: 11px;
 }
-.square-avatar {
+.health-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px;
+    background: var(--brand-warn-bg);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--ui-warning);
+}
+.health-badge i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.account-avatar {
+    display: flex;
     flex: none;
-    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
     background: var(--ui-bg-accented);
-    font: 600 11px var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
     color: var(--ui-text-muted);
 }
-.square-avatar img {
-    border-radius: 0;
+.account-avatar[data-state="open"] {
+    box-shadow: 0 0 0 2px var(--ui-primary);
 }
-.sidebar-nav [aria-current="page"] .square-avatar {
-    background: var(--brand-action);
-    color: #ffffff;
+.topbar-search:focus-visible,
+.account-avatar:focus-visible,
+.section-link:focus-visible,
+.site-switch:focus-visible,
+.health-badge:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
 }
-.nav-flag {
-    margin-left: auto;
+.perysee-sections {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    height: 44px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--ui-border);
+}
+.section-link {
+    position: relative;
+    display: flex;
+    flex: none;
+    height: 44px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--ui-text-muted);
+}
+.section-link:hover,
+.section-link[data-state="open"],
+.section-link.is-active {
+    color: var(--ui-text-highlighted);
+}
+.section-link.is-active::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    bottom: -1px;
+    left: 12px;
+    height: 2px;
+    background: var(--ui-primary);
+}
+.section-caret {
+    width: 11px;
+    height: 11px;
+    opacity: 0.7;
+}
+.live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ui-success);
+}
+.period-seg {
+    display: flex;
+    align-self: center;
+    padding: 3px;
+    background: var(--ui-bg-accented);
+}
+.period-seg button {
+    height: 28px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ui-text-muted);
+}
+.period-seg button[aria-pressed="true"] {
+    background: var(--ui-bg-panel);
+    color: var(--ui-text-highlighted);
+    box-shadow: var(--brand-shadow-panel);
 }
 .nav-flag em {
     font: 600 10px var(--font-mono);
     font-style: normal;
     color: var(--ui-warning);
 }
-.sidebar-account {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 10px 8px;
-    background: var(--ui-bg-workspace);
-    font-size: 14px;
-    text-align: left;
+/* The menus: a panel on a hairline, entries that tint on hover; the current one reads in the accent colour. */
+.brand-menu {
+    background: var(--ui-bg-panel);
+    box-shadow: var(--brand-shadow-up);
 }
-.sidebar-account-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.brand-menu .is-warn [data-slot="itemLabel"],
+.brand-menu .is-warn [data-slot="itemLeadingIcon"] {
+    color: var(--ui-warning);
 }
-.sidebar-account-more {
-    margin-left: auto;
-    font: 12px var(--font-mono);
-    color: var(--ui-text-dimmed);
-}
-.perysee-topbar {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 32px;
-    background: var(--ui-bg);
-    font-size: 13px;
-    color: var(--ui-text-dimmed);
-}
-.topbar-crumb {
-    display: flex;
-    min-width: 0;
-    gap: 4px;
-    white-space: nowrap;
-}
-.topbar-crumb b {
-    overflow: hidden;
-    font-weight: 500;
-    text-overflow: ellipsis;
-    color: var(--ui-text);
-}
-.topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-}
-.topbar-fresh {
-    margin-right: 10px;
-    font: 11px var(--font-mono);
-}
-.topbar-fresh::before {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 7px;
-    border-radius: 50%;
-    background: var(--ui-success);
-}
-.topbar-ghost {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 10px;
-    background: var(--ui-bg-workspace);
-    font: 500 11px var(--font-mono);
-    color: var(--ui-text-muted);
-    transition: background-color 0.12s;
-}
-.topbar-ghost:hover {
-    background: var(--ui-bg-accented);
-    color: var(--ui-text);
+.brand-menu .is-current [data-slot="itemLabel"],
+.brand-menu .is-current [data-slot="itemLeadingIcon"] {
+    color: var(--ui-primary);
 }
 @media (max-width: 1023px) {
-    .perysee-topbar {
+    .topbar-row {
+        gap: 8px;
         padding: 0 16px;
     }
-    .topbar-fresh {
+    .topbar-search-text,
+    .topbar-kbd {
         display: none;
+    }
+    .topbar-search {
+        padding: 0 9px;
+    }
+    .topbar-search-icon {
+        display: block;
+    }
+    .perysee-sections {
+        padding: 0 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .perysee-sections::-webkit-scrollbar {
+        display: none;
+    }
+    .section-link.is-active::after {
+        bottom: 0;
+    }
+}
+@media (max-width: 639px) {
+    .health-badge span,
+    .perysee-topbar .perysee-brand span,
+    .site-switch-text small {
+        display: none;
+    }
+    .health-badge {
+        padding: 0 12px;
     }
 }
 .map-toolbar {
@@ -924,10 +919,10 @@ button.metric-cell:hover {
 .report-head h1 {
     min-width: 0;
     overflow-wrap: break-word;
-    font-size: 32px;
-    font-weight: 500;
-    letter-spacing: -0.035em;
-    line-height: 1.1;
+    font-size: 40px;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 44px;
     color: var(--ui-text-highlighted);
 }
 .report-head-meta {
@@ -983,13 +978,13 @@ button.metric-cell:hover {
     background: var(--ui-bg-accented);
 }
 
-/* The sidebar mark is smaller than the one on the sign in screen, as drawn. */
-.perysee-sidebar .perysee-brand {
+/* The top bar mark is smaller than the one on the sign in screen, as drawn. */
+.perysee-topbar .perysee-brand {
     gap: 9px;
     font-size: 18px;
     letter-spacing: -0.01em;
 }
-.perysee-sidebar .perysee-brand img {
+.perysee-topbar .perysee-brand img {
     height: 20px;
 }
 .perysee-shell {
@@ -997,41 +992,6 @@ button.metric-cell:hover {
     line-height: 1.45;
 }
 
-/* A screen that starts with its title gets the blue band of the home page, compact and without the backdrop.
-   Everything inside reads in white; module screens that use these classes follow. */
-:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) {
-    --ui-text: #ffffff;
-    --ui-text-highlighted: #ffffff;
-    --ui-text-muted: rgb(255 255 255 / 0.92);
-    --ui-text-dimmed: rgb(255 255 255 / 0.92);
-    margin: -24px -32px 24px;
-    padding: 26px 32px 24px;
-    background: var(--brand-hero);
-    color: #ffffff;
-}
-:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(p, .text-muted, .text-dimmed, .text-default) {
-    color: var(--ui-text-muted);
-}
-/* Controls on the band, as on the home page: translucent, white when pressed or primary. */
-:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(button, a)[data-slot="base"] {
-    background: rgb(255 255 255 / 0.16);
-    color: #ffffff;
-    --tw-ring-shadow: 0 0 #0000;
-}
-:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(button, a)[data-slot="base"]:hover {
-    background: rgb(255 255 255 / 0.26);
-}
-:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(button, a)[data-slot="base"] * {
-    color: inherit;
-}
-:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(.brand-solid, [aria-pressed="true"])[data-slot="base"] {
-    background: #ffffff;
-    color: #1d1d1f;
-}
-:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) :is(button, a):focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
-}
 .brand-table thead th {
     font: 600 11px var(--font-mono);
     color: var(--ui-text-dimmed);
@@ -1044,38 +1004,12 @@ button.metric-cell:hover {
 .auth-card [data-slot="root"] {
     box-shadow: var(--brand-shadow-panel);
 }
-.share-band {
-    --ui-text: #ffffff;
-    --ui-text-highlighted: #ffffff;
-    --ui-text-muted: rgb(255 255 255 / 0.92);
-    background: var(--brand-hero);
-    color: #ffffff;
-}
-.share-band h1 {
-    font-size: 32px;
-    font-weight: 500;
-    letter-spacing: -0.035em;
-    line-height: 1.1;
-}
 @media (max-width: 1023px) {
     .perysee-content {
-        padding: 20px 16px 40px;
+        padding: 12px 16px 40px;
     }
-    :is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) {
-        margin: -20px -16px 20px;
-        padding: 20px 16px;
     }
-}
 
-/* Inside a site the section labels come from the menu component: keep their trailing slash against the word. */
-.sidebar-nav [data-slot="label"] {
-    display: block;
-}
-/* The demonstration badge stays readable on the band. */
-:is(.perysee-content > :is(.page-heading, .report-head):first-child, .perysee-content > .settings-page:first-child > .page-heading:first-child) .report-head-meta > [data-slot="base"] {
-    background: #ffffff;
-    color: #1d1d1f;
-}
 
 /* The legend of a report chart, as on the home chart: a solid stroke, a dashed one for the previous period. */
 .chart-legend {
@@ -1095,4 +1029,23 @@ button.metric-cell:hover {
 }
 .chart-legend .is-previous::before {
     border-top: 1px dashed var(--ui-text-dimmed);
+}
+
+/* The point of the logo closes every page title. */
+.perysee-content h1::after {
+    content: ".";
+    color: var(--ui-primary);
+}
+.share-shell h1::after {
+    content: ".";
+    color: var(--ui-primary);
+}
+.share-shell h1 {
+    font-size: 40px;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 44px;
+}
+.topbar-kbd {
+    font-family: var(--font-mono);
 }

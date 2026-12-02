@@ -78,8 +78,8 @@ class SharedShellPropsTest extends TestCase
 
     public function test_only_administrators_are_told_that_the_instance_needs_attention(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/sites')->assertInertia(fn (Assert $page) => $page->where('adminAttention', true));
-        $this->actingAs(User::factory()->create())->get('/sites')->assertInertia(fn (Assert $page) => $page->where('adminAttention', false));
+        $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/sites')->assertInertia(fn (Assert $page) => $page->where('adminAttention', true)->where('adminIssues', 1));
+        $this->actingAs(User::factory()->create())->get('/sites')->assertInertia(fn (Assert $page) => $page->where('adminAttention', false)->where('adminIssues', 0));
 
         app(InstanceHealth::class)->put('heartbeat', now('UTC')->toIso8601String());
 

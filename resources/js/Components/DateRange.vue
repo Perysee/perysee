@@ -106,8 +106,8 @@ onMounted(() => {
 onBeforeUnmount(() => media?.removeEventListener("change", adapt));
 </script>
 <template>
-    <div :class="band ? 'pd-range' : 'flex flex-wrap items-center gap-2'">
-        <div v-if="band" class="pd-seg" role="group" aria-label="Period">
+    <div class="pd-range">
+        <div class="pd-seg" role="group" aria-label="Period">
             <button
                 v-for="preset in [
                     { key: 'today', label: 'Today' },
@@ -122,64 +122,24 @@ onBeforeUnmount(() => media?.removeEventListener("change", adapt));
                 {{ preset.label }}
             </button>
         </div>
-        <UButtonGroup v-else class="hidden sm:flex"
-            ><UButton
-                v-for="preset in [
-                    { key: 'today', label: 'Today' },
-                    { key: '7d', label: '7 days' },
-                    { key: '30d', label: '30 days' },
-                ]"
-                :key="preset.key"
-                :label="preset.label"
-                color="neutral"
-                :variant="activePreset === preset.key ? 'solid' : 'outline'"
-                size="sm"
-                @click="navigate({ period: preset.key })"
-        /></UButtonGroup>
         <button
-            v-if="comparable && band"
+            v-if="comparable"
             type="button"
-            class="pd-pick"
+            class="pd-pick pd-compare"
             aria-label="Compare with the previous period"
             :aria-pressed="comparing"
             title="Compare with the previous period of the same length"
-            @click="navigate({ ...currentRange(page.url, period), compare: comparing ? 'off' : 'previous' })"
+            @click="navigate({ ...currentRange(page.url, period), compare: band ? (comparing ? 'off' : 'previous') : comparing ? null : 'previous' })"
         >
-            Compare
+            <span class="pd-switch" aria-hidden="true" />Compare
         </button>
-        <UButton
-            v-else-if="comparable"
-            icon="i-tabler-arrows-diff"
-            :label="small ? undefined : 'Compare'"
-            aria-label="Compare with the previous period"
-            color="neutral"
-            :variant="comparing ? 'subtle' : 'outline'"
-            size="sm"
-            :aria-pressed="comparing"
-            title="Compare with the previous period of the same length"
-            @click="
-                navigate({
-                    ...currentRange(page.url, period),
-                    compare: comparing ? null : 'previous',
-                })
-            "
-        />
         <UPopover
             v-model:open="open"
             :content="{ align: 'end', sideOffset: 8 }"
         >
-            <button v-if="band" type="button" class="pd-pick" aria-label="Choose date range">
-                {{ dateLabel }} <UIcon name="i-tabler-chevron-down" class="pd-icon" aria-hidden="true" />
+            <button type="button" class="pd-pick" aria-label="Choose date range">
+                <UIcon name="i-tabler-calendar" class="pd-icon" aria-hidden="true" />{{ dateLabel }}
             </button>
-            <UButton
-                v-else
-                color="neutral"
-                variant="outline"
-                icon="i-tabler-calendar"
-                trailing-icon="i-tabler-chevron-down"
-                :label="dateLabel"
-                aria-label="Choose date range"
-            />
             <template #content>
                 <div
                     class="p-4 max-w-[calc(100vw-24px)] max-h-[var(--reka-popover-content-available-height)] overflow-y-auto"

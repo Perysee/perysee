@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areaPath, linePath, niceScale, xTicks } from '../../resources/js/home/chart.mjs';
-import { scene } from '../../resources/js/home/ascii-dome.mjs';
+import { areaPath, linePath, niceScale, smoothArea, smoothLine, xTicks } from '../../resources/js/home/chart.mjs';
 
 test('a line spreads the points over the width, with zero on the baseline', () => {
     assert.equal(linePath([0, 5, 10], 300, 90, 10), 'M0.0 90.0L150.0 45.0L300.0 0.0');
@@ -32,10 +31,30 @@ test('date labels are thinned so they never collide', () => {
     assert.deepEqual(xTicks(hours).slice(0, 2), [{ at: 0, label: '00:00' }, { at: 3 / 23, label: '03:00' }]);
 });
 
-test('the backdrop is a fixed grid of characters, the same for the same frame', () => {
-    const lines = scene(0, 320, 34).split('\n');
-    assert.equal(lines.length, 34);
-    assert.ok(lines.every((line) => line.length === 320));
-    assert.equal(scene(3, 80, 10), scene(3, 80, 10));
-    assert.notEqual(scene(0, 320, 34), scene(40, 320, 34));
+test('a smooth line is a chain of curves through every point, never leaving the chart', () => {
+    const path = smoothLine([0, 8, 2, 10, 0], 400, 100, 10);
+
+    assert.match(path, /^M0\.0 100\.0(C[\d. ]+){4}$/);
+    assert.ok(!path.includes('NaN'));
+    const numbers = path.match(/-?\d+\.\d/g).map(Number);
+    const ys = numbers.filter((_, index) => index % 2 === 1);
+    assert.ok(ys.every((y) => y >= 0 && y <= 100), 'a monotone curve does not overshoot the baseline or the top');
+});
+
+test('a smooth line through a single point or nothing is as plain as the straight one', () => {
+    assert.equal(smoothLine([], 300, 90, 10), '');
+    assert.equal(smoothLine([5], 300, 90, 10), 'M150.0 45.0h0.1');
+});
+
+test('a smooth line stops at a missing value and starts again after it', () => {
+    const path = smoothLine([1, 2, null, 3, 4], 400, 100, 10);
+
+    assert.equal((path.match(/M/g) ?? []).length, 2);
+});
+
+test('the smooth area closes under the curve on the baseline', () => {
+    const area = smoothArea([0, 10, 5], 200, 100, 10);
+
+    assert.match(area, /^M0\.0 100\.0L0\.0 100\.0C/);
+    assert.match(area, /L200\.0 100\.0Z$/);
 });

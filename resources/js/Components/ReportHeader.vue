@@ -27,6 +27,7 @@ const items = computed(() => props.meta.filter(Boolean));
             <span v-for="item in items" :key="item">{{ item }}</span>
             <slot name="meta" />
         </p>
+        <p v-if="$slots.summary" class="report-summary"><slot name="summary" /></p>
         <slot name="below" />
     </header>
 </template>

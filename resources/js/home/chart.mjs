@@ -51,3 +51,67 @@ export function xTicks(labels) {
               }],
     );
 }
+
+const coordinates = (values, width, height, max) =>
+    values.map((value, index) =>
+        value === null || value === undefined
+            ? null
+            : [values.length === 1 ? width / 2 : (index / (values.length - 1)) * width, height - (value / max) * height],
+    );
+
+// Control points of a monotone cubic through the points (Fritsch-Carlson): a smooth curve that never overshoots a
+// peak or dips under the baseline.
+function curve(run) {
+    const count = run.length;
+    const slopes = run.slice(1).map(([x, y], index) => (y - run[index][1]) / (x - run[index][0]));
+    const tangents = run.map((_, index) => {
+        if (index === 0) return slopes[0];
+        if (index === count - 1) return slopes[count - 2];
+        return slopes[index - 1] * slopes[index] <= 0 ? 0 : (slopes[index - 1] + slopes[index]) / 2;
+    });
+    slopes.forEach((slope, index) => {
+        if (slope === 0) {
+            tangents[index] = 0;
+            tangents[index + 1] = 0;
+            return;
+        }
+        const a = tangents[index] / slope;
+        const b = tangents[index + 1] / slope;
+        const size = Math.hypot(a, b);
+        if (size > 3) {
+            tangents[index] = (3 * a * slope) / size;
+            tangents[index + 1] = (3 * b * slope) / size;
+        }
+    });
+    return run.slice(1).map(([x, y], index) => {
+        const [x0, y0] = run[index];
+        const third = (x - x0) / 3;
+        return `C${(x0 + third).toFixed(1)} ${(y0 + tangents[index] * third).toFixed(1)} ${(x - third).toFixed(1)} ${(y - tangents[index + 1] * third).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    });
+}
+
+// The line of the Home charts as drawn in the mockup: smooth, broken at a missing value.
+export function smoothLine(values, width, height, max) {
+    if (values.length === 1) return linePath(values, width, height, max);
+    let path = "";
+    let run = [];
+    const flush = () => {
+        if (run.length === 1) path += `M${run[0][0].toFixed(1)} ${run[0][1].toFixed(1)}h0.1`;
+        if (run.length > 1) path += `M${run[0][0].toFixed(1)} ${run[0][1].toFixed(1)}${curve(run).join("")}`;
+        run = [];
+    };
+    for (const spot of coordinates(values, width, height, max)) {
+        if (spot === null) flush();
+        else run.push(spot);
+    }
+    flush();
+    return path;
+}
+
+// The same curve closed on the baseline, for the soft fill under it.
+export function smoothArea(values, width, height, max) {
+    const known = values.map((value) => value ?? 0);
+    if (known.length < 2) return "";
+    const spots = coordinates(known, width, height, max);
+    return `M0.0 ${height.toFixed(1)}L${spots[0][0].toFixed(1)} ${spots[0][1].toFixed(1)}${curve(spots).join("")}L${width.toFixed(1)} ${height.toFixed(1)}Z`;
+}

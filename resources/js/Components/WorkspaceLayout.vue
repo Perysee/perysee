@@ -1,20 +1,20 @@
 <script setup>
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
-import { Head, router, usePage } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { useToast, defineShortcuts } from "@nuxt/ui/composables";
 import { queryUrl, reportFilters } from "../interface-query.mjs";
 import { createBusyTracker, httpErrorToast, networkErrorToast } from "../navigation-feedback.mjs";
 import { remember, restore } from "../period-memory.mjs";
-import { groupedItems, limitSites } from "../navigation.mjs";
+import { accountItems, initialsOf, liveEntry, manageItems, settingsItems, siteMenus, workspaceName } from "../top-nav.mjs";
 import BrandLogo from "./BrandLogo.vue";
 import ColorModeButton from "./ColorModeButton.vue";
 import CommandPalette from "./CommandPalette.vue";
 import NavFlag from "./NavFlag.vue";
-import NavLeading from "./NavLeading.vue";
+import SectionMenu from "./SectionMenu.vue";
+import { menuUi } from "../menu-ui.mjs";
 import { reportItems } from "../palette.mjs";
 import { applyColorMode } from "../color-mode.mjs";
 import { initials, siteAvatar } from "../site-avatar.mjs";
-import { busiestSite } from "../home/metrics.mjs";
 const page = usePage(),
     siteSearch = ref("");
 const p = computed(() => page.props);
@@ -23,6 +23,7 @@ const title = computed(
         ({
             "sites.index": "Sites",
             "sites.form": p.value.website?.id ? "Site settings" : "Add site",
+            "sites.home": p.value.website?.name || "Home",
             "sites.show": p.value.section
                 ? {
                       pages: "Pages",
@@ -62,29 +63,10 @@ const title = computed(
         p.value.branding?.name ||
         "Perysee",
 );
-// "consolidated Nov 9, 09:17", on the instance's own clock; nothing before the first consolidation.
-const consolidated = computed(() =>
-    p.value.consolidatedAt
-        ? new Intl.DateTimeFormat("en-US", {
-              timeZone: p.value.instanceTimezone || "UTC",
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-              hourCycle: "h23",
-          }).format(new Date(p.value.consolidatedAt))
-        : null,
-);
 const siteFlags = {
     waiting: { flag: "[..]", flagLabel: "Waiting for the first event" },
     silent: { flag: "[!!]", flagLabel: "No event for several days" },
 };
-// The sidebar square shows the first letter of a site, as designed; favicons stay on the other screens.
-const sidebarAvatar = (site) => ({ alt: site.name, text: initials(site.name).slice(0, 1) });
-// On Home, the square of the busiest site takes the accent, like its card.
-const busiest = computed(() =>
-    p.value.screen === "dashboard" && p.value.summaries ? busiestSite(p.value.sites.data, p.value.summaries)?.id : null,
-);
 const hasSite = computed(
     () => p.value.website?.id && p.value.screen !== "sites.index",
 );
@@ -95,245 +77,98 @@ const moduleItems = (zone) =>
         to: item.url,
         active: p.value.currentUrl === item.url,
     }));
-// The way back to the home page, offered everywhere, inside a site included.
-const homeItem = computed(() => ({
-    label: "Home",
-    icon: "i-tabler-home",
-    glyph: "~/",
-    to: p.value.links.dashboard,
-    active: p.value.screen === "dashboard",
-}));
-const workspaceNav = computed(() => [
-    homeItem.value,
-    {
-        label: "All sites",
-        icon: "i-tabler-world",
-        glyph: "[]",
-        to: p.value.links["sites.index"],
-        active: p.value.screen === "sites.index",
-    },
-    ...moduleItems("workspace"),
-]);
-const siteModules = computed(() =>
-    (p.value.modules?.menu ?? []).map((item) => ({
+const siteModules = computed(() => [
+    ...(p.value.modules?.menu ?? []).map((item) => ({
         label: item.label,
         icon: item.icon,
         to: item.url,
         active: p.value.currentUrl === item.url,
     })),
-);
-const matchingSites = computed(() =>
-    p.value.navigation.filter((site) =>
-        (site.name + " " + site.domain)
-            .toLowerCase()
-            .includes(siteSearch.value.toLowerCase()),
-    ),
-);
-const quickSites = computed(() => {
-    const { visible, hidden } = limitSites(matchingSites.value, 8);
-    return [
-        ...visible.map((site) => ({
-            label: site.name,
-            to: site.url,
-            avatar: sidebarAvatar(site),
-            active: site.id === p.value.website?.id,
-            ...siteFlags[site.state],
-            ...(site.id === busiest.value ? { class: "is-busiest" } : {}),
-        })),
-        ...(hidden
-            ? [
-                  {
-                      label: `View all ${matchingSites.value.length} sites`,
-                      to: p.value.links["sites.index"],
-                      icon: "i-tabler-arrow-right",
-                  },
-              ]
-            : []),
-    ];
+    ...moduleItems("site"),
+]);
+// The period and filters chosen on a report follow the person to the next one.
+const sectionParams = computed(() => {
+    const values = { ...reportFilters(page.url) };
+    delete values.value;
+    delete values.dimension;
+    const params = new URL(page.url, location.origin).searchParams;
+    for (const key of ["from", "to", "period"]) if (params.has(key)) values[key] = params.get(key);
+    return values;
 });
-const openFirstSite = () => {
-    const first = matchingSites.value[0];
-    if (first) router.visit(first.url);
+const sectionHref = (key) =>
+    queryUrl(p.value.siteLinks[key], key === "realtime" ? {} : sectionParams.value);
+const sectionActive = (key) =>
+    key === "events" && p.value.screen === "event.properties"
+        ? true
+        : key === "goals"
+          ? ["goals", "goal.report"].includes(p.value.screen)
+          : key === "funnels"
+            ? ["funnels", "funnel.report"].includes(p.value.screen)
+            : key === "journeys"
+              ? p.value.screen === "journeys"
+              : p.value.screen === "sites.show" && (p.value.section || "overview") === key;
+const siteHome = computed(() =>
+    hasSite.value ? { label: "Home", to: p.value.siteLinks.show, active: p.value.screen === "sites.home" } : null,
+);
+// The home of a site carries its period in the second row: seven or thirty days, the comparison kept as it is.
+const homePeriod = computed(() => {
+    const params = new URLSearchParams((page.url ?? "").split("?")[1] ?? "");
+    return params.get("period") || (params.has("from") ? "" : "30d");
+});
+const setHomePeriod = (period) => {
+    const params = new URLSearchParams((page.url ?? "").split("?")[1] ?? "");
+    const query = { period };
+    if (params.get("compare") === "off") query.compare = "off";
+    router.get(page.url.split("?")[0], query, { preserveScroll: true, preserveState: true });
 };
-const nav = computed(() => {
-    if (hasSite.value) {
-        const values = {...reportFilters(page.url)};
-        delete values.value;
-        delete values.dimension;
-        const dates = new URLSearchParams();
-        const params = new URL(page.url, location.origin).searchParams;
-        for (const key of ["from", "to", "period"])
-            if (params.has(key)) dates.set(key, params.get(key));
-        const moduleEntries = moduleItems("site");
-        return [homeItem.value, ...groupedItems(({ key, label, icon, glyph, keywords }) => ({
-            label,
-            icon,
-            glyph,
-            keywords,
-            to:
-                queryUrl(p.value.siteLinks[key === "overview" ? "show" : key], key === "realtime" ? {} : {...values, ...Object.fromEntries(dates)}),
-            active: key === "events" && p.value.screen === "event.properties" ? true : key === "goals" ? ["goals","goal.report"].includes(p.value.screen) : key === "funnels" ? ["funnels","funnel.report"].includes(p.value.screen) : key === "journeys" ? p.value.screen === "journeys" : p.value.screen === "sites.show" && (p.value.section || "overview") === key,
-        })),
-        ...(moduleEntries.length ? [{ label: "Modules", type: "label" }, ...moduleEntries] : []),
-        ];
-    }
-    return workspaceNav.value;
-});
-const configNav = computed(() =>
+const menus = computed(() => (hasSite.value ? siteMenus({ href: sectionHref, active: sectionActive }) : []));
+const live = computed(() => (hasSite.value ? liveEntry({ href: sectionHref, active: sectionActive }) : null));
+const manage = computed(() =>
     hasSite.value
-        ? [
-              {
-                  label: "Tracking setup", glyph: "</>",
-                  icon: "i-tabler-code",
-                  to: p.value.siteLinks.tracking,
-                  active: ["sites.tracking", "sites.verify"].includes(p.value.screen),
-              },
-              ...(p.value.canShare
-                  ? [
-                        {
-                            label: "Sharing", glyph: "<<",
-                            icon: "i-tabler-share",
-                            to: p.value.siteLinks.sharing,
-                            active: p.value.screen === "sites.sharing",
-                        },
-                    ]
-                  : []),
-              ...(p.value.canManageApiTokens
-                  ? [
-                        {
-                            label: "API access", glyph: "$_",
-                            icon: "i-tabler-key",
-                            to: p.value.siteLinks["api-tokens"],
-                            active: p.value.screen === "sites.api-tokens",
-                        },
-                    ]
-                  : []),
-              {
-                  label: "Team", glyph: "::",
-                  icon: "i-tabler-users",
-                  to: p.value.siteLinks.team,
-                  active: p.value.screen === "sites.team",
-              },
-              ...(p.value.canUpdate
-                  ? [
-                        {
-                            label: "Site settings", glyph: "{}",
-                            icon: "i-tabler-settings",
-                            to: p.value.siteLinks.edit,
-                            active: p.value.screen === "sites.form",
-                        },
-                    ]
-                  : []),
-          ]
-        : [
-              ...(p.value.auth?.is_admin
-                  ? [
-                        {
-                            label: "Instance health",
-                            icon: "i-tabler-activity",
-                            glyph: "+-",
-                            ...(p.value.adminAttention ? { flag: "[!]", flagLabel: "Needs attention" } : {}),
-                            to: p.value.links.health,
-                            active: p.value.screen === "health",
-                        },
-                        {
-                            label: "Configuration audit", glyph: "=?",
-                            icon: "i-tabler-checklist",
-                            to: p.value.links["health.audit"],
-                            active: p.value.screen === "health.audit",
-                        },
-                        {
-                            label: "Instance settings", glyph: "{}",
-                            icon: "i-tabler-settings",
-                            to: p.value.links.settings,
-                            active: p.value.screen === "settings",
-                        },
-                        {
-                            label: "Mail", glyph: "@",
-                            icon: "i-tabler-mail",
-                            to: p.value.links["settings.mail"],
-                            active: p.value.screen === "settings.mail",
-                        },
-                        {
-                            label: "Security", glyph: "#!",
-                            icon: "i-tabler-shield-lock",
-                            to: p.value.links["settings.security"],
-                            active: p.value.screen === "settings.security",
-                        },
-                        {
-                            label: "Modules", glyph: "[+]",
-                            icon: "i-tabler-puzzle",
-                            to: p.value.links.modules,
-                            active: p.value.screen === "modules",
-                        },
-                        ...moduleItems("admin"),
-                    ]
-                  : []),
-              {
-                  label: "Documentation", glyph: "->",
-                  icon: "i-tabler-book-2",
-                  to: p.value.docsUrl,
-                  external: true,
-              },
-          ],
+        ? manageItems({
+              siteLinks: p.value.siteLinks,
+              screen: p.value.screen,
+              canShare: p.value.canShare,
+              canManageApiTokens: p.value.canManageApiTokens,
+              canUpdate: p.value.canUpdate,
+          })
+        : [],
 );
+const settings = computed(() =>
+    p.value.auth?.is_admin
+        ? settingsItems({ links: p.value.links, screen: p.value.screen, attention: !!p.value.adminAttention })
+        : [],
+);
+// Outside a site the second row lists the workspace: its sites, its modules, and the administration for admins.
+const workspaceLinks = computed(() => [
+    { label: "Sites", to: p.value.links.dashboard, active: p.value.screen === "dashboard" },
+    { label: "All sites", to: p.value.links["sites.index"], active: p.value.screen === "sites.index" },
+    ...moduleItems("workspace"),
+    ...(p.value.auth?.is_admin
+        ? [{ label: "Modules", to: p.value.links.modules, active: p.value.screen === "modules" }, ...moduleItems("admin")]
+        : []),
+]);
+// What the command palette offers for the open site: every report, then the pages that manage it.
+const siteEntries = computed(() => [
+    ...menus.value.flatMap((menu) => menu.items),
+    ...(live.value ? [live.value] : []),
+    ...(siteHome.value ? [siteHome.value] : []),
+    ...manage.value,
+]);
 const siteMenu = computed(() => [
+    [
+        { label: "Home", to: p.value.links.dashboard, icon: "i-tabler-home" },
+        { label: "All sites", to: p.value.links["sites.index"], icon: "i-tabler-world" },
+    ],
     p.value.navigation.map((site) => ({
         label: site.name,
         to: site.url,
         avatar: siteAvatar(site.favicon_url, site.name),
+        active: site.id === p.value.website?.id,
+        ...siteFlags[site.state],
     })),
-    [
-        {
-            label: "Home",
-            to: p.value.links.dashboard,
-            icon: "i-tabler-home",
-        },
-        {
-            label: "All sites",
-            to: p.value.links["sites.index"],
-            icon: "i-tabler-world",
-        },
-    ],
 ]);
-const accountMenu = computed(() => [
-    [{ label: p.value.auth?.email, type: "label" }],
-    [
-        {
-            label: "Password",
-            to: p.value.links["password.edit"],
-            icon: "i-tabler-key",
-        },
-        {
-            label: "Security",
-            to: p.value.links["account.security"],
-            icon: "i-tabler-shield-lock",
-        },
-        ...(p.value.auth?.is_admin
-            ? [
-                  {
-                      label: "Instance health",
-                      to: p.value.links.health,
-                      icon: "i-tabler-activity",
-                  },
-              ]
-            : []),
-    ],
-    [
-        {
-            label: "Source code",
-            icon: "i-tabler-brand-github",
-            to: p.value.repositoryUrl,
-            target: "_blank",
-        },
-        {
-            label: "Sign out",
-            icon: "i-tabler-logout",
-            onSelect: () => router.post(p.value.links.logout),
-        },
-    ],
-]);
-const paletteOpen = ref(false);
+const dark = ref(false);
 const toggleColorMode = () => {
     let storage = null;
     try {
@@ -343,7 +178,22 @@ const toggleColorMode = () => {
     }
     applyColorMode(!document.documentElement.classList.contains("dark"), document.documentElement, storage);
     window.dispatchEvent(new Event("perysee:color-mode"));
+    dark.value = document.documentElement.classList.contains("dark");
 };
+const syncColorMode = () => (dark.value = document.documentElement.classList.contains("dark"));
+const accountMenu = computed(() =>
+    accountItems({
+        auth: p.value.auth,
+        links: p.value.links,
+        docsUrl: p.value.docsUrl,
+        repositoryUrl: p.value.repositoryUrl,
+        attention: !!p.value.adminAttention,
+        dark: dark.value,
+        onTheme: toggleColorMode,
+        onSignOut: () => router.post(p.value.links.logout),
+    }),
+);
+const paletteOpen = ref(false);
 const hasFilterBar = computed(
     () => hasSite.value && p.value.screen === "sites.show" && p.value.section !== "realtime",
 );
@@ -357,7 +207,7 @@ const paletteGroups = computed(() => {
         brands: p.value.assets?.brands,
     });
     return [
-        { id: "sections", label: "This site", items: hasSite.value ? nav.value.filter((item) => item.type !== "label").map((item) => (item.active ? { ...item, suffix: "Current" } : item)) : [] },
+        { id: "sections", label: "This site", items: siteEntries.value.map((item) => (item.active ? { ...item, suffix: "Current" } : item)) },
         { id: "period", label: "Period", items: report.period },
         { id: "filters", label: "AI sources and browsers", items: report.filters },
         {
@@ -455,8 +305,15 @@ const stops = [
         toast.add(networkErrorToast());
     }),
 ];
-onMounted(syncPeriod);
-onBeforeUnmount(() => stops.forEach((stop) => stop()));
+onMounted(() => {
+    syncPeriod();
+    syncColorMode();
+    window.addEventListener("perysee:color-mode", syncColorMode);
+});
+onBeforeUnmount(() => {
+    stops.forEach((stop) => stop());
+    window.removeEventListener("perysee:color-mode", syncColorMode);
+});
 </script>
 <template>
     <UApp>
@@ -490,193 +347,103 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()));
                 Your data. Your infrastructure.
             </p>
         </div>
-        <UDashboardGroup
-            v-else
-            unit="px"
-            :persistent="false"
-            class="perysee-shell"
-        >
-            <UDashboardSidebar
-                :default-size="232"
-                :min-size="232"
-                :max-size="232"
-                class="perysee-sidebar"
-                :ui="{
-                    root: 'border-0 bg-default',
-                    header: 'h-16 px-6 border-0',
-                    body: 'px-4 pt-1 pb-4 gap-0',
-                    footer: 'px-4 pt-0 pb-4 border-0',
-                    content: 'max-w-xs',
-                }"
-                aria-label="Main navigation"
-            >
-                <template #header><BrandLogo /></template>
-                <div class="perysee-nav">
+        <div v-else class="perysee-shell">
+            <header class="perysee-topbar">
+                <div class="topbar-row">
+                    <BrandLogo />
+                    <span class="topbar-slash" aria-hidden="true">/</span>
                     <UDropdownMenu
                         v-if="hasSite"
                         :items="siteMenu"
-                        :content="{ align: 'start' }"
-                        :ui="{ content: 'w-(--reka-dropdown-menu-trigger-width) min-w-56' }"
+                        :content="{ align: 'start', sideOffset: 6 }"
+                        :ui="menuUi"
                     >
-                        <button
-                            type="button"
-                            class="site-switch"
-                            :aria-label="`Switch site, current: ${p.website.name}`"
-                        >
-                            <UAvatar
-                                v-bind="siteAvatar(p.siteLinks.favicon, p.website.name)"
-                                size="xs"
-                                class="shrink-0"
-                            />
+                        <button type="button" class="site-switch" :aria-label="`Switch site, current: ${p.website.name}`">
+                            <span class="site-av" aria-hidden="true">{{ p.website.name.charAt(0).toUpperCase() }}</span>
                             <span class="site-switch-text"
                                 ><strong>{{ p.website.name }}</strong
                                 ><small>{{ p.website.domain }}</small></span
                             >
-                            <UIcon
-                                name="i-tabler-selector"
-                                class="size-4 shrink-0 text-dimmed"
-                                aria-hidden="true"
-                            />
+                            <UIcon name="i-tabler-chevron-down" class="site-caret" aria-hidden="true" />
                         </button>
+                        <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
                     </UDropdownMenu>
+                    <span v-else class="workspace-name">{{ workspaceName(p.auth.name) }}</span>
+                    <span class="topbar-spacer" />
                     <button
                         type="button"
-                        class="sidebar-search"
+                        class="topbar-search"
                         aria-haspopup="dialog"
                         aria-keyshortcuts="Meta+K Control+K"
                         @click="paletteOpen = true"
                     >
-                        <i aria-hidden="true">/</i>
-                        <span>Search</span>
-                        <span class="sidebar-keys"
-                            ><UKbd value="meta" /><UKbd value="K"
-                        /></span>
+                        <UIcon name="i-tabler-search" class="topbar-search-icon" aria-hidden="true" />
+                        <span class="topbar-search-text">Search or jump to</span>
+                        <kbd class="topbar-kbd">⌘K</kbd>
                     </button>
-                    <p v-if="!hasSite" class="sidebar-label">workspace/</p>
-                    <UNavigationMenu
-                        :items="nav"
-                        orientation="vertical"
-                        color="neutral"
-                        variant="pill"
-                        class="sidebar-nav"
-                    >
-                        <template #item-leading="{ item }"><NavLeading :item="item" /></template>
-                        <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
-                    </UNavigationMenu>
-                    <section v-if="!hasSite" class="sidebar-sites">
-                        <div class="sidebar-label">
-                            <h2>your sites/</h2>
-                            <UButton
-                                :to="p.links['sites.create']"
-                                label="+"
-                                color="neutral"
-                                variant="link"
-                                class="sidebar-add"
-                                aria-label="Add site"
-                            />
-                        </div>
-                        <UInput
-                            v-if="p.navigation.length > 5"
-                            v-model="siteSearch"
-                            placeholder="Find a site"
-                            aria-label="Find a site"
-                            size="sm"
-                            class="w-full mb-2"
-                            @keydown.enter="openFirstSite"
-                        /><UNavigationMenu
-                            :items="quickSites"
-                            orientation="vertical"
-                            color="neutral"
-                            class="sidebar-nav"
-                        >
-                            <template #item-leading="{ item }"><NavLeading :item="item" /></template>
-                            <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
-                        </UNavigationMenu>
-                        <p
-                            v-if="!quickSites.length"
-                            class="text-xs text-muted px-2"
-                        >
-                            No matching sites.
-                        </p>
-                        <UButton
-                            v-if="p.navigation.length > 8"
-                            :to="p.links['sites.index']"
-                            label="View all sites"
-                            size="xs"
-                            variant="link"
-                            color="neutral"
-                        />
-                    </section>
-                    <template v-if="hasSite && siteModules.length">
-                        <p class="sidebar-label">workspace/</p>
-                        <UNavigationMenu
-                            :items="siteModules"
-                            orientation="vertical"
-                            color="neutral"
-                            class="sidebar-nav"
-                        />
-                    </template>
-                    <p class="sidebar-label">
-                        {{ hasSite ? "configuration/" : "manage/" }}
-                    </p>
-                    <UNavigationMenu
-                        :items="configNav"
-                        orientation="vertical"
-                        color="neutral"
-                        class="sidebar-nav"
-                    >
-                        <template #item-leading="{ item }"><NavLeading :item="item" /></template>
-                        <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
-                    </UNavigationMenu>
-                </div>
-                <template #footer>
-                    <UDropdownMenu
-                        :items="accountMenu"
-                        :content="{ side: 'top', align: 'start' }"
-                    >
-                        <button type="button" class="sidebar-account" aria-label="Account menu">
-                            <span class="square-avatar" aria-hidden="true">{{ initials(p.auth.name).slice(0, 1) }}</span>
-                            <span class="sidebar-account-name">{{ p.auth.name }}</span>
-                            <span class="sidebar-account-more" aria-hidden="true">::</span>
+                    <Link v-if="p.auth.is_admin && p.adminAttention" :href="p.links.health" class="health-badge">
+                        <i aria-hidden="true" /><span>{{ p.adminIssues }} {{ p.adminIssues === 1 ? "issue" : "issues" }}</span>
+                    </Link>
+                    <UDropdownMenu :items="accountMenu" :content="{ align: 'end', sideOffset: 6 }" :ui="menuUi">
+                        <button type="button" class="account-avatar" aria-label="Account menu">
+                            {{ initialsOf(p.auth.name) }}
                         </button>
                     </UDropdownMenu>
-                </template>
-            </UDashboardSidebar>
-            <UDashboardPanel
-                id="workspace"
-                class="perysee-workspace"
-                :ui="{ root: 'min-h-0 h-full lg:not-last:border-e-0' }"
-            >
-                <header class="perysee-topbar">
-                    <UDashboardSidebarToggle
-                        color="neutral"
-                        variant="ghost"
-                        aria-label="Open navigation"
-                    />
-                    <p class="topbar-crumb">
-                        <span>{{ p.branding.name }}</span>
-                        <span aria-hidden="true">/</span>
-                        <b>{{ title }}</b>
-                    </p>
-                    <div class="topbar-actions">
-                        <span v-if="consolidated" class="topbar-fresh">consolidated {{ consolidated }}</span>
-                        <ColorModeButton />
-                        <a v-if="p.repositoryUrl" class="topbar-ghost" :href="p.repositoryUrl" target="_blank" rel="noopener">github</a>
-                        <a v-if="p.docsUrl" class="topbar-ghost" :href="p.docsUrl" target="_blank" rel="noopener">docs</a>
-                    </div>
-                </header>
-                <main
-                    id="main"
-                    scroll-region
-                    class="perysee-scroll"
-                    :class="{ 'is-navigating': busy }"
-                    :aria-busy="busy"
-                >
-                    <div class="perysee-content" :class="{ 'is-home': p.screen === 'dashboard' }">
-                        <slot />
-                    </div>
-                </main>
-            </UDashboardPanel>
-        </UDashboardGroup>
+                </div>
+                <nav class="perysee-sections" aria-label="Main navigation">
+                    <template v-if="hasSite">
+                        <Link
+                            :href="siteHome.to"
+                            class="section-link"
+                            :class="{ 'is-active': siteHome.active }"
+                            :aria-current="siteHome.active ? 'page' : undefined"
+                            ><span>{{ siteHome.label }}</span></Link
+                        >
+                        <SectionMenu v-for="menu in menus" :key="menu.key" :label="menu.label" :items="menu.items" :active="menu.active" />
+                        <Link
+                            :href="live.to"
+                            class="section-link"
+                            :class="{ 'is-active': live.active }"
+                            :aria-current="live.active ? 'page' : undefined"
+                            ><span>{{ live.label }}</span
+                            ><i class="live-dot" aria-hidden="true"
+                        /></Link>
+                        <span class="topbar-spacer" />
+                        <SectionMenu v-if="siteModules.length" label="Modules" :items="siteModules" align="end" />
+                        <SectionMenu label="Manage" :items="manage" :active="manage.some((item) => item.active)" align="end" />
+                        <div v-if="p.screen === 'sites.home'" class="period-seg" role="group" aria-label="Period">
+                            <button
+                                v-for="preset in [
+                                    { key: '7d', label: '7 days' },
+                                    { key: '30d', label: '30 days' },
+                                ]"
+                                :key="preset.key"
+                                type="button"
+                                :aria-pressed="homePeriod === preset.key"
+                                @click="setHomePeriod(preset.key)"
+                            >{{ preset.label }}</button>
+                        </div>
+                    </template>
+                    <template v-else>
+                        <Link
+                            v-for="item in workspaceLinks"
+                            :key="item.to"
+                            :href="item.to"
+                            class="section-link"
+                            :class="{ 'is-active': item.active }"
+                            :aria-current="item.active ? 'page' : undefined"
+                            ><span>{{ item.label }}</span></Link
+                        >
+                        <span class="topbar-spacer" />
+                        <SectionMenu v-if="settings.length" label="Settings" :items="settings" :active="settings.some((item) => item.active)" align="end" />
+                    </template>
+                </nav>
+            </header>
+            <main id="main" class="perysee-scroll" :class="{ 'is-navigating': busy }" :aria-busy="busy">
+                <div class="perysee-content" :class="{ 'is-home': p.screen === 'sites.home' }">
+                    <slot />
+                </div>
+            </main>
+        </div>
     </UApp>
 </template>

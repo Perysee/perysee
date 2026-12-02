@@ -31,6 +31,11 @@ const columns = [
             }[props.type] || "Value",
     },
     {
+        id: "bar",
+        header: "",
+        meta: { class: { th: "hidden sm:table-cell w-[34%]", td: "hidden sm:table-cell w-[34%]" } },
+    },
+    {
         accessorKey: "count",
         header: props.type === "event" ? "Events" : "Pageviews",
         meta: {
@@ -100,9 +105,6 @@ const share = (row) =>
                         : undefined
                 "
                 class="breakdown-label"
-                :style="{
-                    '--bar-width-ratio': row.original.count / leadingCount,
-                }"
                 :title="reportUrl ? 'Filter: ' + name(row.original) : undefined"
                 @click="
                     (event) => {
@@ -138,30 +140,12 @@ const share = (row) =>
                     :name="row.original.icon"
                     class="size-5 text-muted shrink-0"
                 /><span>{{ name(row.original) }}</span></span
-                ><span class="bar-content is-ink" aria-hidden="true"
-                ><img
-                    v-if="type === 'source' && row.original.icon"
-                    :src="logoUrl(row.original.icon)"
-                    alt=""
-                    class="source-logo"
-                    :class="{ 'source-logo-mono': monoLogos.includes(row.original.icon) }"
-                /><UIcon
-                    v-else-if="type === 'source'"
-                    name="i-tabler-world"
-                    class="size-4 text-muted"
-                /><img
-                    v-else-if="['browser', 'device_brand'].includes(type) && row.original.logo"
-                    :src="logoUrl(row.original.logo)"
-                    alt=""
-                    class="source-logo"
-                /><UIcon
-                    v-else-if="['browser', 'device_brand'].includes(type)"
-                    :name="row.original.icon"
-                    class="size-5 text-muted shrink-0"
-                /><span>{{ name(row.original) }}</span></span
                 ></component
             ></template
         >
+        <template #bar-cell="{ row }"
+            ><span class="share-bar" aria-hidden="true"><i :style="{ width: `${(row.original.count / leadingCount) * 100}%` }" /></span
+        ></template>
         <template #count-cell="{ row }">{{
             new Intl.NumberFormat("en").format(row.original.count)
         }}</template>

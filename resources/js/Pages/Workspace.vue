@@ -17,6 +17,9 @@ const SiteDirectory = defineAsyncComponent(
 const DashboardPage = defineAsyncComponent(
     () => import("../Components/DashboardPage.vue"),
 );
+const SiteHomePage = defineAsyncComponent(
+    () => import("../Components/SiteHomePage.vue"),
+);
 const SiteForm = defineAsyncComponent(
     () => import("../Components/SiteForm.vue"),
 );
@@ -94,6 +97,9 @@ const moduleScreen = computed(() => moduleHost.screens[p.value.screen]);
                 :key="p.website.id + ':' + (p.section || 'overview')"
                 v-bind="p"
             /><ModuleSlot name="site.report.after" v-bind="p"
+        /></template>
+        <template v-else-if="p.screen === 'sites.home'"
+            ><SiteHomePage :key="p.website.id" v-bind="p" /><ModuleSlot name="site.report.after" v-bind="p"
         /></template>
         <SiteDirectory v-else-if="p.screen === 'sites.index'" v-bind="p" />
         <template v-else-if="p.screen === 'dashboard'"

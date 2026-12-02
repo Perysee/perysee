@@ -6,17 +6,24 @@ export const figure = (value) => (value === null || value === undefined ? "—" 
 // A site that was never measured, as opposed to one that is quiet in this period. Demonstration sites carry synthetic data.
 export const isWaiting = (site) => !site.first_collected_at && !site.is_demo;
 
-// With three sites or more, the busiest one leads the page.
-export function busiestSite(sites, summaries) {
-    if (sites.length < 3) return null;
-    const pageviews = (site) => summaries[site.id]?.totals.pageviews ?? 0;
-    const [first, second] = [...sites].sort((a, b) => pageviews(b) - pageviews(a));
-    return pageviews(first) > pageviews(second) ? first : null;
+const plural = (count, unit) => `${count} ${unit}${count === 1 ? "" : "s"}`;
+
+// How long ago, in the words of a card: "14 min", "5 hours", "6 days".
+function since(from, now) {
+    const minutes = Math.max(0, Math.floor((Date.parse(now) - Date.parse(from)) / 60000));
+    if (minutes < 60) return `${minutes} min`;
+    if (minutes < 2880) return plural(Math.floor(minutes / 60), "hour");
+    return plural(Math.floor(minutes / 1440), "day");
 }
 
-export function siteStatus(site, summary) {
-    if (summary.freshness.pending) return { label: "Pending", tone: "is-pending" };
-    return isWaiting(site) ? { label: "No data", tone: "is-off" } : { label: "Consolidated", tone: "" };
+// The state of a site on its card: figures being rebuilt, never heard, quiet for days, or when it was last heard.
+export function siteStatus(site, summary, now) {
+    if (summary.freshness.pending) return { label: "Pending · figures being rebuilt", tone: "pending" };
+    if (isWaiting(site)) return { label: "Waiting", tone: "waiting" };
+    if (!site.last_event_at) return { label: site.is_demo ? "Demonstration data" : "No recent event", tone: site.is_demo ? "live" : "quiet" };
+    const ago = since(site.last_event_at, now);
+    if (site.silent) return { label: `Silent · ${ago}`, tone: "silent" };
+    return Date.parse(now) - Date.parse(site.last_event_at) < 3600000 ? { label: `Live · ${ago} ago`, tone: "live" } : { label: `Active · ${ago} ago`, tone: "live" };
 }
 
 // Home shows the change of a period that includes today, as designed, and says on hover that the day is not over.

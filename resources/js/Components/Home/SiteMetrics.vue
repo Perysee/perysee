@@ -1,19 +1,24 @@
 <script setup>
-defineProps({ metrics: { type: Array, required: true } });
+import { computed } from "vue";
+import Variation from "./Variation.vue";
+const props = defineProps({ metrics: { type: Array, required: true } });
+// Pageviews lead, with how they moved; sessions and custom events follow on one line.
+const lead = computed(() => props.metrics[0]);
+const rest = computed(() => props.metrics.slice(1));
 </script>
 <template>
-    <div class="pd-metrics">
-        <div v-for="metric in metrics" :key="metric.key" class="pd-metric">
-            <span>{{ metric.label }}</span><b>{{ metric.value }}</b>
-            <p v-if="metric.variation?.percent" class="pd-var" :title="metric.variation.note">
-                <span :class="`pd-delta is-${metric.variation.direction}`">{{ metric.variation.percent }}</span
-                ><small>vs previous</small
-                ><span class="sr-only">{{ metric.variation.label }}{{ metric.variation.note ? `. ${metric.variation.note}` : "" }}</span>
-            </p>
-            <span v-else-if="metric.unavailable" class="pd-note">Unavailable</span>
-            <span v-else-if="metric.variation?.reasonText" class="pd-note is-long"
-                >Previous: {{ metric.variation.previousText }}. {{ metric.variation.reasonText }}</span
+    <div class="st-metrics">
+        <p class="st-lead">
+            <b class="st-n">{{ lead.value }}</b>
+            <span v-if="lead.variation?.percent" :class="`st-delta is-${lead.variation.direction}`" :title="lead.variation.note"
+                ><UIcon :name="lead.variation.direction === 'down' ? 'i-tabler-arrow-down' : 'i-tabler-arrow-up'" class="st-arrow" aria-hidden="true" />{{ lead.variation.percent.replace(/^[+-]/, "") }}<span class="sr-only"> {{ lead.variation.label }}</span></span
             >
-        </div>
+        </p>
+        <Variation v-if="!lead.variation?.percent" :metric="lead" />
+        <p class="st-meta">
+            <template v-for="(metric, index) in rest" :key="metric.key"
+                ><template v-if="index"> · </template><span class="st-m">{{ metric.key === "sessions" ? "Sessions" : "" }} <b>{{ metric.unavailable ? "unavailable" : metric.value }}</b>{{ metric.key === "sessions" ? "" : " events" }}</span
+            /></template>
+        </p>
     </div>
 </template>
