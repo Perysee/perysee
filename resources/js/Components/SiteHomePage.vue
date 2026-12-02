@@ -39,7 +39,7 @@ const eventLabel = (event) => event.label;
 <template>
     <div class="pd sh">
         <div class="sh-grid">
-            <section class="sh-tile sh-hero" aria-label="Traffic">
+            <section class="sh-tile sh-hero" style="--n: 0" aria-label="Traffic">
                 <div class="sh-hero-head">
                     <div>
                         <p class="sh-lab">
@@ -76,12 +76,12 @@ const eventLabel = (event) => event.label;
                 <BentoChart v-if="!waiting && series.length" :series="series" :previous="comparison?.series" :metric="metric" :name="names[metric]" />
                 <SiteState v-else :site="site" :summary="report" />
             </section>
-            <section class="sh-tile sh-live" aria-label="Right now">
+            <section class="sh-tile sh-live" style="--n: 1" aria-label="Right now">
                 <p class="sh-lab"><span class="sh-pulse" aria-hidden="true" /><Link class="sh-link" :href="siteLinks.realtime">Right now</Link><em>last 30 min</em></p>
                 <p class="sh-now">{{ figure(now.pageviews) }}</p>
                 <p class="sh-sub">pageviews across the site</p>
                 <div class="sh-bars" aria-hidden="true">
-                    <i v-for="(height, index) in heights" :key="index" class="sh-bar" :style="{ height: `${Math.max(height, 4)}%` }" />
+                    <i v-for="(height, index) in heights" :key="index" class="sh-bar" :style="{ height: `${Math.max(height, 4)}%`, '--i': index }" />
                 </div>
                 <ul class="sh-feed">
                     <li v-for="(event, index) in now.feed" :key="index" :class="{ 'is-new': event.age < 1 }">
@@ -90,7 +90,7 @@ const eventLabel = (event) => event.label;
                     <li v-if="!now.feed.length" class="is-quiet"><span /><span>Nothing in the last 30 minutes</span></li>
                 </ul>
             </section>
-            <section class="sh-tile sh-map" aria-label="Countries">
+            <section class="sh-tile sh-map" style="--n: 2" aria-label="Countries">
                 <p class="sh-lab">
                     <UIcon name="i-tabler-world" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="to(siteLinks.countries)">Where they are</Link
                     ><em>{{ countryCount }} {{ countryCount === 1 ? "country" : "countries" }}</em>
@@ -99,7 +99,7 @@ const eventLabel = (event) => event.label;
                     <path :d="landDots" class="sh-land" />
                     <template v-for="(bubble, index) in dots" :key="bubble.code">
                         <circle class="sh-ping" :cx="bubble.x" :cy="bubble.y" :r="bubble.r" :style="{ animationDelay: `${(index * 0.37).toFixed(2)}s` }" />
-                        <circle class="sh-bubble" :cx="bubble.x" :cy="bubble.y" :r="bubble.r" />
+                        <circle class="sh-bubble" :cx="bubble.x" :cy="bubble.y" :r="bubble.r" :style="{ '--d': `${(index * 0.06).toFixed(2)}s` }" />
                     </template>
                 </svg>
                 <ul v-if="topCountries.length" class="sh-ctys">
@@ -107,7 +107,7 @@ const eventLabel = (event) => event.label;
                 </ul>
                 <p v-else class="sh-empty">No country measured in this period.</p>
             </section>
-            <section class="sh-tile sh-src" aria-label="Sources">
+            <section class="sh-tile sh-src" style="--n: 3" aria-label="Sources">
                 <p class="sh-lab">
                     <UIcon name="i-tabler-arrow-up-right" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="to(siteLinks.sources)">Sources</Link
                     ><em>{{ figure(sourceTotal) }}</em>
@@ -120,7 +120,7 @@ const eventLabel = (event) => event.label;
                 </template>
                 <p v-else class="sh-empty">No source measured in this period.</p>
             </section>
-            <section class="sh-tile sh-fun" aria-label="Funnel">
+            <section class="sh-tile sh-fun" style="--n: 4" aria-label="Funnel">
                 <p class="sh-lab">
                     <UIcon name="i-tabler-filter" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="funnel ? to(funnel.url) : siteLinks.funnels">{{ funnel ? funnel.name : "Funnels" }}</Link
                     ><em>funnel</em>
@@ -140,11 +140,11 @@ const eventLabel = (event) => event.label;
                     <p class="sh-sub">See where visitors drop between two pages.</p>
                 </template>
             </section>
-            <section class="sh-tile sh-goal" aria-label="Goal">
+            <section class="sh-tile sh-goal" style="--n: 5" aria-label="Goal">
                 <div class="sh-ring">
                     <svg viewBox="0 0 104 104" aria-hidden="true">
                         <circle cx="52" cy="52" r="44" fill="none" class="sh-ring-bg" stroke-width="10" />
-                        <circle cx="52" cy="52" r="44" fill="none" class="sh-ring-fg" stroke-width="10" :stroke-dasharray="ringArc(goal?.rate)" />
+                        <circle cx="52" cy="52" r="44" fill="none" class="sh-ring-fg" stroke-width="10" :stroke-dasharray="ringArc(goal?.rate)" :style="{ '--arc': ringArc(goal?.rate).split(' ')[0] }" />
                     </svg>
                     <b>{{ goal && goal.rate !== null ? `${goal.rate}%` : "—" }}</b>
                 </div>
@@ -160,7 +160,7 @@ const eventLabel = (event) => event.label;
                     </template>
                 </div>
             </section>
-            <section class="sh-tile sh-ins" :class="{ 'is-quiet': !sentence }" aria-label="Insight">
+            <section class="sh-tile sh-ins" style="--n: 6" :class="{ 'is-quiet': !sentence }" aria-label="Insight">
                 <svg class="sh-star" viewBox="0 0 304 416" aria-hidden="true"><path d="M192 0V96H288V224H224V160H128V64H64V416H0V0H192Z" /></svg>
                 <p class="sh-lab">What changed</p>
                 <p v-if="sentence" class="sh-msg"><b>{{ sentence.lead }}</b> {{ sentence.rest }}</p>

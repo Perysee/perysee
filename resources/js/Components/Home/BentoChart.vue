@@ -70,7 +70,7 @@ const tip = computed(() => {
         @keydown.right.prevent="step(1)"
         @blur="hover = -1"
     >
-        <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+        <svg class="sh-draw" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
             <defs>
                 <linearGradient id="sh-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stop-color="var(--ui-primary)" stop-opacity="0.28" />

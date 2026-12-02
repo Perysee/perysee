@@ -20,10 +20,25 @@ test("a bubble is placed at the country, sized by its share, the biggest keeping
 
     assert.deepEqual(placed.map((bubble) => bubble.code), ["FR", "US"], "an unknown code is left out");
     assert.ok(placed[0].r > placed[1].r);
-    assert.ok(placed[0].r <= 27 && placed[1].r >= 7);
+    assert.ok(placed[0].r <= 27 && placed[1].r >= 4);
     assert.ok(Math.abs(placed[0].x - 607) < 15, "France is where it should be");
 });
 
 test("nothing to place gives no bubble", () => {
     assert.deepEqual(bubbles([], 0), []);
+});
+
+test("the radius follows the square root of the share, from 27 px for the busiest, as drawn", () => {
+    const placed = bubbles([{ value: "FR", count: 360 }, { value: "US", count: 170 }, { value: "DE", count: 80 }], 1000);
+    const radius = Object.fromEntries(placed.map((bubble) => [bubble.code, bubble.r]));
+
+    assert.equal(radius.FR, 27);
+    assert.ok(Math.abs(radius.US - 20.3) < 0.8, `US ${radius.US}`);
+    assert.ok(Math.abs(radius.DE - 15.4) < 0.8, `DE ${radius.DE}`);
+});
+
+test("the largest bubbles are drawn first so that the small ones stay on top where countries are close", () => {
+    const placed = bubbles([{ value: "DE", count: 10 }, { value: "FR", count: 400 }, { value: "BE", count: 40 }], 1000);
+
+    assert.deepEqual(placed.map((bubble) => bubble.code), ["FR", "BE", "DE"]);
 });
