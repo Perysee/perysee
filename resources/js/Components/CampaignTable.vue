@@ -27,6 +27,7 @@ const columns = [
     { accessorKey: "name", header: "Campaign" },
     { accessorKey: "source", header: "Source" },
     { accessorKey: "medium", header: "Medium" },
+    { id: "bar", header: "", meta: { class: { th: "hidden sm:table-cell w-[24%]", td: "hidden sm:table-cell w-[24%]" } } },
     {
         accessorKey: "count",
         header: "Pageviews",
@@ -57,13 +58,12 @@ const columns = [
             ><Link
                 :href="queryUrl(reportUrl, { ...query, ...selectFilter(page.url, 'campaign', row.original.value) })"
                 class="breakdown-label text-sm"
-                :style="{ '--bar-width-ratio': row.original.count / leadingCount }"
                 ><span class="bar-content"
-                    ><UIcon name="i-tabler-speakerphone" class="size-4 shrink-0" /><span>{{ row.original.name }}</span></span
-                ><span class="bar-content is-ink" aria-hidden="true"
                     ><UIcon name="i-tabler-speakerphone" class="size-4 shrink-0" /><span>{{ row.original.name }}</span></span
                 ></Link
             ></template
+        ><template #bar-cell="{ row }"
+            ><span class="share-bar" aria-hidden="true"><i :style="{ width: `${(row.original.count / leadingCount) * 100}%` }" /></span></template
         ><template #count-cell="{ row }">{{
             new Intl.NumberFormat("en").format(row.original.count)
         }}</template

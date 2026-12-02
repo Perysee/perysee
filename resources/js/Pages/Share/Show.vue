@@ -45,7 +45,7 @@ const freshness = computed(() =>
                     <ColorModeButton />
                 </div>
             </div>
-            <div class="share-band">
+            <div class="bg-default">
                 <header class="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-4 px-4 py-6">
                     <div class="min-w-0">
                         <h1 class="break-words">{{ site.name }}</h1>

@@ -11,6 +11,8 @@ import CampaignTable from "./CampaignTable.vue";
 import { queryUrl, reportFilters } from "../interface-query.mjs";
 import { describeComparison, comparisonRows } from "../comparison.mjs";
 import { chartMarkers, describeContinuity } from "../continuity.mjs";
+import { reportSummary } from "../report-summary.mjs";
+import { rangeLabel, sourceGroups } from "../home/site-home.mjs";
 const props = defineProps([
     "continuity",
     "website",
@@ -106,6 +108,40 @@ const variationOf = (key) => {
         icon: variationIcons[change.direction],
     };
 };
+const regions = new Intl.DisplayNames(["en"], { type: "region" });
+const regionName = (code) => {
+    try {
+        return regions.of(code) ?? code;
+    } catch {
+        return code;
+    }
+};
+// The sentence under the title: totals and their move for the overview, the first values of a breakdown otherwise.
+const summary = computed(() => {
+    if (isRecent.value || isSessions.value || !props.report?.totals) return null;
+    const range = rangeLabel(props.period, props.today);
+    if (overview.value) {
+        const change = variationOf("pageviews");
+        const percent = change.percent ? Number(String(change.percent).replace(/[^0-9.]/g, "")) : null;
+        return reportSummary({
+            kind: "overview",
+            total: props.report.totals.pageviews,
+            sessions: props.report.totals.sessions,
+            change: percent && change.direction !== "flat" ? { direction: change.direction, percent } : null,
+            range,
+        });
+    }
+    const kind = { pages: "pages", sources: "sources", countries: "countries" }[current.value];
+    if (!kind) return null;
+    const data = (props.dimensionReport?.data ?? []).map((row) => ({ ...row, label: current.value === "countries" ? regionName(row.value) : (row.label ?? row.value) }));
+    return reportSummary({ kind, total: props.dimensionReport?.totals?.pageviews ?? props.report.totals.pageviews, rows: data, range });
+});
+// The groups of sources, as one stacked bar above the table.
+const sourceStack = computed(() => {
+    if (current.value !== "sources") return [];
+    const data = props.dimensionReport?.data ?? [];
+    return sourceGroups(data, data.reduce((sum, row) => sum + row.count, 0));
+});
 const chartKeys = computed(() =>
     overview.value ? Object.keys(labels) : [metric.value],
 );
@@ -206,6 +242,10 @@ const lastConsolidation = computed(() =>
         :demo="website.is_demo"
         :meta="[website.timezone, freshnessText]"
     >
+        <template v-if="summary" #summary
+            ><template v-for="(piece, index) in summary" :key="index"><b v-if="piece.strong">{{ piece.text }}</b
+            ><template v-else>{{ piece.text }}</template></template></template
+        >
         <DateRange
             v-if="!isRecent"
             :period="period"
@@ -346,6 +386,17 @@ const lastConsolidation = computed(() =>
                     </p>
                 </div></template
             >
+            <div v-if="sourceStack.length" class="report-panel source-panel mb-6">
+                <header class="panel-heading">
+                    <h2>Where traffic comes from</h2>
+                    <span class="panel-note">{{ format(sourceStack.reduce((sum, group) => sum + group.count, 0)) }} attributed pageviews · {{ rows.length }} {{ rows.length === 1 ? "source" : "sources" }}</span>
+                </header>
+                <div class="source-stack">
+                    <div v-for="group in sourceStack" :key="group.label" :class="`sh-tone-${group.tone}`" :style="{ flex: group.count }" :title="`${group.label} ${group.share} %`">
+                        <span>{{ group.label }} {{ group.share }} %</span>
+                    </div>
+                </div>
+            </div>
             <div
                 class="report-panel chart-panel report-trend"
                 :class="{ 'compact-trend': isDimension }"

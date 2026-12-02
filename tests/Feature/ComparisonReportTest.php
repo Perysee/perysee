@@ -87,8 +87,8 @@ class ComparisonReportTest extends TestCase
         $this->day($site, '2026-10-13', 4);
         $range = '?from=2026-10-18&to=2026-10-24';
 
-        $this->get('/sites/'.$site->id.$range)->assertOk()->assertInertia(fn (Assert $page) => $page->missing('comparison'));
-        $this->get('/sites/'.$site->id.$range.'&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->get('/sites/'.$site->id.'/overview'.$range)->assertOk()->assertInertia(fn (Assert $page) => $page->missing('comparison'));
+        $this->get('/sites/'.$site->id.'/overview'.$range.'&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('comparison.period.from', '2026-10-11')
             ->where('comparison.period.to', '2026-10-17')
             ->where('comparison.totals.pageviews', 4)
@@ -100,7 +100,7 @@ class ComparisonReportTest extends TestCase
     {
         $site = $this->memberSite();
 
-        $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=year')->assertSessionHasErrors('compare');
+        $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=year')->assertSessionHasErrors('compare');
     }
 
     public function test_percent_is_withheld_when_range_includes_today(): void
@@ -109,12 +109,12 @@ class ComparisonReportTest extends TestCase
         $this->day($site, '2026-10-20', 10);
         $this->day($site, '2026-10-13', 4);
 
-        $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('comparison.reliability.pageviews.percent_allowed', true)
             ->where('comparison.reliability.pageviews.reason', null));
 
         $today = now('UTC')->toDateString();
-        $this->get('/sites/'.$site->id.'?from='.now('UTC')->subDays(6)->toDateString().'&to='.$today.'&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->get('/sites/'.$site->id.'/overview?from='.now('UTC')->subDays(6)->toDateString().'&to='.$today.'&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('comparison.reliability.pageviews.percent_allowed', false)
             ->where('comparison.reliability.pageviews.reason', 'current_period')
             ->where('comparison.reliability.custom_events.reason', 'current_period'));
@@ -125,7 +125,7 @@ class ComparisonReportTest extends TestCase
         $site = $this->memberSite();
         $this->day($site, '2026-10-20', 10);
 
-        $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
+        $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
             ->where('comparison.reliability.pageviews.reason', 'previous_zero')
             ->where('comparison.totals.pageviews', 0));
     }
@@ -142,7 +142,7 @@ class ComparisonReportTest extends TestCase
         DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => '2026-10-20', 'pageviews' => 10, 'session_pageviews' => 10, 'sessions' => 5]);
         DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => '2026-10-13', 'pageviews' => 4]);
 
-        $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('report.totals.sessions', 5)
             ->where('comparison.totals.sessions', null)
             ->where('comparison.availability.sessions', 'unavailable')
@@ -157,7 +157,7 @@ class ComparisonReportTest extends TestCase
         $this->measured($site, '2026-10-01 00:00:00', 'sessions', '2026-10-15 00:00:00');
         DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => '2026-10-13', 'pageviews' => 4, 'session_pageviews' => 4, 'sessions' => 2]);
 
-        $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
+        $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
             ->where('report.totals.sessions', null)
             ->where('comparison.reliability.sessions.reason', 'unavailable'));
     }
@@ -170,7 +170,7 @@ class ComparisonReportTest extends TestCase
         foreach (['2026-10-13', '2026-10-20'] as $date) {
             DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => $date, 'pageviews' => 6, 'session_pageviews' => 6, 'sessions' => 3, 'custom_events' => 2]);
         }
-        $url = '/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous';
+        $url = '/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous';
 
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('report.availability.sessions', 'partial')
@@ -193,7 +193,7 @@ class ComparisonReportTest extends TestCase
         DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => '2026-10-20', 'pageviews' => 6, 'session_pageviews' => 6, 'sessions' => 3]);
         DB::table('measured_sessions')->insert(['website_id' => $site->id, 'session_key' => str_repeat('a', 64), 'first_seen_at' => '2026-10-20 10:00:00', 'last_seen_at' => '2026-10-20 10:05:00']);
 
-        $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous&filters[device][]=mobile')->assertInertia(fn (Assert $page) => $page
+        $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous&filters[device][]=mobile')->assertInertia(fn (Assert $page) => $page
             ->where('report.segment_coverage.missing_sessions', 1)
             ->where('comparison.segment_coverage.missing_sessions', 0)
             ->where('comparison.reliability.sessions.reason', 'partial_coverage'));
@@ -211,7 +211,7 @@ class ComparisonReportTest extends TestCase
         foreach (['2026-10-13' => 4, '2026-10-20' => 10] as $date => $pageviews) {
             DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => $date, 'pageviews' => $pageviews, 'session_pageviews' => $pageviews, 'sessions' => 2, 'custom_events' => 3]);
         }
-        $url = '/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous';
+        $url = '/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous';
         $this->get($url)->assertInertia(fn (Assert $page) => $page->where('comparison.reliability.pageviews.reason', null));
 
         $this->change($site, 'all', '2026-10-17');
@@ -227,7 +227,7 @@ class ComparisonReportTest extends TestCase
         $site = $this->memberSite();
         $this->day($site, '2026-10-13', 4);
         $this->day($site, '2026-10-20', 10);
-        $url = '/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous';
+        $url = '/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous';
 
         $this->change($site, 'all', '2026-10-10');
         $this->get($url)->assertInertia(fn (Assert $page) => $page->where('comparison.reliability.pageviews.reason', null));
@@ -246,7 +246,7 @@ class ComparisonReportTest extends TestCase
         $this->change($site, 'sessions', '2026-10-17', kind: 'tracking_mode');
         $this->change($site, 'goals', '2026-10-17');
 
-        $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
+        $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page
             ->where('comparison.reliability.pageviews', ['percent_allowed' => true, 'reason' => null])
             ->where('comparison.reliability.custom_events', ['percent_allowed' => true, 'reason' => null])
             ->where('comparison.reliability.sessions.reason', 'config_change'));
@@ -259,7 +259,7 @@ class ComparisonReportTest extends TestCase
         $this->day($site, '2026-10-20', 10);
         $this->change($site, 'all', '2026-10-17', 'note', 'timezone');
 
-        $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page->where('comparison.reliability.pageviews.reason', null));
+        $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=previous')->assertInertia(fn (Assert $page) => $page->where('comparison.reliability.pageviews.reason', null));
     }
 
     public function test_the_comparison_reads_the_log_once(): void
@@ -280,7 +280,7 @@ class ComparisonReportTest extends TestCase
         $expected = [['at' => '2026-10-20', 'kind' => 'tracking_mode', 'scope' => 'sessions', 'severity' => 'breaks']];
 
         foreach (['', '&compare=previous'] as $compare) {
-            $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24'.$compare)->assertOk()->assertInertia(fn (Assert $page) => $page->where('continuity', $expected));
+            $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24'.$compare)->assertOk()->assertInertia(fn (Assert $page) => $page->where('continuity', $expected));
             $this->get('/sites/'.$site->id.'/sources?from=2026-10-18&to=2026-10-24'.$compare)->assertOk()->assertInertia(fn (Assert $page) => $page->where('continuity', $expected));
         }
     }
@@ -358,15 +358,15 @@ class ComparisonReportTest extends TestCase
         $this->measured($site, '2026-10-01 00:00:00');
         $this->day($site, '2026-10-20', 10);
         $this->day($site, '2026-10-13', 4);
-        $url = '/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24';
+        $url = '/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24';
         $this->get($url)->assertOk();
 
         $off = count($this->queriesDuring(fn () => $this->get($url)->assertOk()));
         $on = count($this->queriesDuring(fn () => $this->get($url.'&compare=previous')->assertOk()));
         $this->assertLessThanOrEqual(4, $on - $off, 'Comparing added '.($on - $off).' queries.');
 
-        $hourlyOff = count($this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'?from=2026-10-20&to=2026-10-20')->assertOk()));
-        $hourlyOn = count($this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'?from=2026-10-20&to=2026-10-20&compare=previous')->assertOk()));
+        $hourlyOff = count($this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'/overview?from=2026-10-20&to=2026-10-20')->assertOk()));
+        $hourlyOn = count($this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'/overview?from=2026-10-20&to=2026-10-20&compare=previous')->assertOk()));
         $this->assertLessThanOrEqual(4, $hourlyOn - $hourlyOff, 'Comparing one day added '.($hourlyOn - $hourlyOff).' queries.');
     }
 
@@ -378,7 +378,7 @@ class ComparisonReportTest extends TestCase
             $mock->shouldNotReceive('previousPeriod');
         });
 
-        $queries = $this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'?from=2026-10-18&to=2026-10-24')->assertOk());
+        $queries = $this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24')->assertOk());
 
         foreach ($queries as $query) {
             $this->assertNotContains('2026-10-11', $query['bindings'], 'A query read the previous period: '.$query['sql']);

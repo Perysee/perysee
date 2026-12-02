@@ -23,7 +23,7 @@ class InertiaInterfaceTest extends TestCase
         $site = Website::factory()->create();
         $site->members()->attach($user, ['role' => 'viewer']);
         Website::factory()->create(['name' => 'Forbidden client']);
-        $this->actingAs($user)->get('/sites/'.$site->id.'?period=today')->assertInertia(fn (Assert $page) => $page->component('Workspace')->where('screen', 'sites.show')->where('canUpdate', false)->where('report.period.from', now($site->timezone)->toDateString())->has('navigation', 1)->missing('auth.password')->missing('auth.remember_token'));
+        $this->actingAs($user)->get('/sites/'.$site->id.'/overview?period=today')->assertInertia(fn (Assert $page) => $page->component('Workspace')->where('screen', 'sites.show')->where('canUpdate', false)->where('report.period.from', now($site->timezone)->toDateString())->has('navigation', 1)->missing('auth.password')->missing('auth.remember_token'));
         $this->get('/sites')->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.index')->has('websites.data', 1));
         $this->get('/health')->assertInertia(fn (Assert $page) => $page->where('screen', 'health'));
     }
@@ -48,7 +48,7 @@ class InertiaInterfaceTest extends TestCase
         $site = Website::factory()->create(['timezone' => 'America/Los_Angeles']);
         $user = User::factory()->create();
         $site->members()->attach($user, ['role' => 'viewer']);
-        $this->actingAs($user)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create('/')) ?? ''])->get('/sites/'.$site->id.'?period=today')
+        $this->actingAs($user)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create('/')) ?? ''])->get('/sites/'.$site->id.'/overview?period=today')
             ->assertOk()->assertHeader('X-Inertia', 'true')->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('props.today', '2026-10-24')->assertJsonPath('props.period.from', '2026-10-24');
         $this->get('/sites/'.$site->id.'?from=2026-10-24&to=2026-10-25')->assertSessionHasErrors('from');

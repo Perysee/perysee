@@ -6,6 +6,7 @@ use App\Analytics\AdminAttention;
 use App\Analytics\Diagnostics\SiteActivity;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\Reports;
+use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
 use App\Modules\Events\SchedulerWatch;
 use App\Support\Ui;
@@ -15,6 +16,8 @@ use Inertia\Response;
 
 class WorkspaceController extends Controller
 {
+    use AppliesHomeDefaults;
+
     public function dashboard(Request $request, Reports $reports): Response
     {
         $this->applyHomeDefaults($request);
@@ -40,20 +43,9 @@ class WorkspaceController extends Controller
             app(SchedulerWatch::class)->pageLoaded($attention);
         }
 
-        return Ui::render('dashboard', compact('sites', 'summaries', 'charts', 'sitePeriods', 'comparisons', 'attention'));
-    }
+        $now = now('UTC')->toIso8601String();
 
-    /** Home opens on thirty days compared with the previous ones; `compare=off` turns the comparison off. */
-    private function applyHomeDefaults(Request $request): void
-    {
-        if (! $request->hasAny(['period', 'from', 'to'])) {
-            $request->query->set('period', '30d');
-        }
-        if (! $request->has('compare')) {
-            $request->query->set('compare', 'previous');
-        } elseif ($request->query('compare') === 'off') {
-            $request->query->remove('compare');
-        }
+        return Ui::render('dashboard', compact('sites', 'summaries', 'charts', 'sitePeriods', 'comparisons', 'attention', 'now'));
     }
 
     public function pixels(): Response

@@ -20,6 +20,7 @@ use App\Http\Controllers\ModuleAssetController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ShareLinkController;
 use App\Http\Controllers\SiteFaviconController;
+use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SiteInvitationController;
 use App\Http\Controllers\SiteMemberController;
 use App\Http\Controllers\TrackingCheckController;
@@ -139,6 +140,9 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::put('/settings/security', [InstanceSecurityController::class, 'update'])->name('settings.security.update');
         Route::get('/guides/{guide}', [GuideController::class, 'show'])->name('guides.show');
         Route::get('/demo/{website}', [DemoController::class, 'show'])->name('demo.show');
-        Route::resource('sites', WebsiteController::class)->parameters(['sites' => 'website']);
+        Route::resource('sites', WebsiteController::class)->parameters(['sites' => 'website'])->except(['show']);
+        // The address of a site opens its home; the overview report, with its filters, has an address of its own.
+        Route::get('/sites/{website}', [SiteHomeController::class, 'show'])->name('sites.show');
+        Route::get('/sites/{website}/overview', [WebsiteController::class, 'show'])->name('sites.overview');
     });
 });
