@@ -199,14 +199,17 @@ button.metric-cell:hover {
     border: 1px solid var(--ui-border);
 }
 .source-logo {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     object-fit: contain;
     flex-shrink: 0;
-    padding: 2px;
-    border-radius: 2px;
+    padding: 4px;
+    background: var(--ui-bg-accented);
 }
 .source-logo-mono {
+    background: var(--ui-bg-accented);
+}
+.dark .source-logo-mono {
     background: #fff;
 }
 /* The share of each value is a thin bar in its own column, on a track of the page tone. */
@@ -218,7 +221,8 @@ button.metric-cell:hover {
 .bar-content {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    font-weight: 500;
     min-width: 0;
     line-height: 20px;
 }
@@ -227,8 +231,20 @@ button.metric-cell:hover {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.share-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.share-row b {
+    flex: none;
+    width: 52px;
+    font-weight: 600;
+    text-align: right;
+}
 .share-bar {
     display: block;
+    flex: 1;
     height: 6px;
     background: var(--ui-bg-accented);
 }
