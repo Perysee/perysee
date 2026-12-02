@@ -48,6 +48,8 @@ class HandleInertiaRequests extends Middleware
             'consolidatedAt' => fn () => $user ? app(InstanceHealth::class)->get('aggregate_success') : null,
             'instanceTimezone' => config('app.timezone'),
             'adminAttention' => fn () => app(AdminAttention::class)->for($request) !== [],
+            // How many things need an administrator's attention: the bar says "1 issue", "2 issues".
+            'adminIssues' => fn () => count(app(AdminAttention::class)->for($request)),
             'links' => Ui::relativize($links),
             'branding' => fn () => app(ModuleExtensions::class)->branding($this->currentSite($request)),
             'modules' => fn () => $user ? [

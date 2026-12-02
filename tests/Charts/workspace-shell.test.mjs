@@ -4,9 +4,9 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createRenderServer } from "./fixtures/render-server.mjs";
 
-// The real layout, rendered with the real Nuxt UI dashboard components. It guards what the browser run
-// measured: the page sits inside the dashboard shell, and no internal link carries a protocol (Nuxt UI would
-// make it an external anchor and reload the whole document on every click).
+// The real layout, rendered with the real Nuxt UI components. It guards the two-row top bar (no sidebar), and that
+// no internal link carries a protocol (Nuxt UI would make it an external anchor and reload the whole document on
+// every click). What lives in a closed drop-down is not rendered on the server: top-nav.test.mjs covers it.
 let server;
 let inertia;
 let Layout;
@@ -55,59 +55,48 @@ async function render(props) {
     return renderToString(app);
 }
 
-test("the page sits in the Nuxt UI dashboard shell: a sidebar, a top bar and a scroll region", async () => {
+test("the page sits under a two-row top bar, with no sidebar", async () => {
     const html = await render(signedIn());
 
-    assert.match(html, /perysee-sidebar/);
     assert.match(html, /perysee-topbar/);
-    assert.match(html, /<main[^>]*id="main"[^>]*scroll-region|<main[^>]*scroll-region[^>]*id="main"/, "Inertia restores the scroll of an element marked scroll-region");
-    assert.match(html, /<main[^>]*>.*<p id="page-content">Page body<\/p>/s, "the page is the content of the scrolling element");
-    assert.match(html, /aria-label="Open navigation"/, "the top bar keeps the button that opens the menu on a phone");
-    assert.doesNotMatch(html, /perysee-shell"[^>]*>\s*<aside/, "the hand-made aside is gone");
+    assert.match(html, /perysee-sections/);
+    assert.doesNotMatch(html, /perysee-sidebar|UDashboardSidebar/);
+    assert.match(html, /<main[^>]*id="main"[^>]*>.*<p id="page-content">Page body<\/p>/s, "the page is the content of the main landmark");
+    assert.ok(html.indexOf("perysee-topbar") < html.indexOf("<main"), "the bar comes first");
 });
 
 test("no link of the application carries a protocol, so every click stays an Inertia visit", async () => {
     const html = await render(signedIn());
     const hrefs = [...html.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((match) => match[1]);
 
-    assert.ok(hrefs.length > 8, `expected the menu links to be rendered, found ${hrefs.length}`);
+    assert.ok(hrefs.length > 3, `expected the bar links to be rendered, found ${hrefs.length}`);
     const external = hrefs.filter((href) => /^[a-z][a-z0-9+.-]*:/i.test(href));
-    assert.deepEqual(
-        [...new Set(external)].sort(),
-        ["https://docs.example.test", "https://github.example.test/perysee"],
-        "only the documentation and the repository, which live on other sites, may be absolute",
-    );
+    assert.deepEqual(external, [], "the documentation and the repository sit in the avatar menu, which is closed here");
 });
 
-test("module entries appear in the menu and the active page is marked", async () => {
+test("the workspace row lists Sites and the modules of the workspace; the active page is marked", async () => {
     const html = await render(signedIn());
+    const row = html.slice(html.indexOf("perysee-sections"));
 
-    assert.match(html, /href="\/modules\/notes"/);
-    assert.match(html, /href="\/modules\/audit"/);
-    assert.match(html, /aria-current="page"[^>]*href="\/dashboard"|href="\/dashboard"[^>]*aria-current="page"/);
+    assert.match(row, /aria-current="page"[^>]*href="\/dashboard"|href="\/dashboard"[^>]*aria-current="page"/);
+    assert.match(row, /href="\/sites"/);
+    assert.match(row, /href="\/modules\/notes"/);
+    assert.match(row, /href="\/settings\/modules"/, "administrators reach the module manager");
+    assert.match(row, />Settings</, "and the settings menu");
 });
 
-test("the sidebar shows the white label name and members do not get the administration entries", async () => {
+test("the bar shows the white label name and members do not get the administration entries", async () => {
     const html = await render(signedIn({ auth: { id: 2, name: "Bo", email: "bo@example.test", is_admin: false }, branding: { name: "Acme Analytics", logo: null, accent: null } }));
 
     assert.match(html, />Acme Analytics</);
-    assert.doesNotMatch(html, /Instance health|href="\/settings\/modules"/);
+    assert.doesNotMatch(html, /Instance health|href="\/settings\/modules"|>Settings</);
 });
 
-test("administrators get a Mail entry in the administration menu, members do not", async () => {
-    const links = { ...signedIn().links, "settings.mail": "/settings/mail" };
-    const admin = await render(signedIn({ links, screen: "settings.mail", currentUrl: "/settings/mail" }));
-    assert.match(admin, /aria-current="page"[^>]*href="\/settings\/mail"|href="\/settings\/mail"[^>]*aria-current="page"/);
-
-    const member = await render(signedIn({ links, auth: { id: 2, name: "Bo", email: "bo@example.test", is_admin: false } }));
-    assert.doesNotMatch(member, /href="\/settings\/mail"/);
-});
-
-test("a visitor who is not signed in gets the plain sign-in shell, not the dashboard", async () => {
+test("a visitor who is not signed in gets the plain sign-in shell, not the bar", async () => {
     const html = await render({ ...signedIn({ screen: "auth.login" }), auth: null, modules: { navigation: { workspace: [], admin: [], site: [] }, data: {}, active: [], scripts: [], styles: [] } });
 
     assert.match(html, /auth-shell/);
-    assert.doesNotMatch(html, /perysee-sidebar|perysee-topbar/);
+    assert.doesNotMatch(html, /perysee-topbar|perysee-sections/);
 });
 
 const inSite = () =>
@@ -116,85 +105,83 @@ const inSite = () =>
         currentUrl: "/sites/1",
         website: { id: 1, name: "Acme", domain: "acme.test" },
         canUpdate: true,
-        siteLinks: Object.fromEntries(["show", "pages", "sources", "campaigns", "devices", "countries", "sessions", "events", "funnels", "goals", "journeys", "realtime", "tracking", "edit", "favicon"].map((key) => [key, `/sites/1${key === "show" ? "" : `/${key}`}`])),
+        siteLinks: Object.fromEntries(["show", "overview", "pages", "sources", "campaigns", "devices", "countries", "sessions", "events", "funnels", "goals", "journeys", "realtime", "tracking", "edit", "favicon"].map((key) => [key, `/sites/1${key === "show" ? "" : `/${key}`}`])),
     });
 
-test("Home is the first entry of the menu, inside a site as well, so there is always a way back", async () => {
-    for (const [label, props] of [["outside a site", signedIn()], ["inside a site", inSite()]]) {
-        const html = await render(props);
+test("inside a site the second row has the report menus, Live and the manage menu", async () => {
+    const row = (await render(inSite())).split("perysee-sections")[1];
 
-        assert.match(html, /<a[^>]*href="\/dashboard"[^>]*>(?:(?!<\/a>).)*Home/s, `Home links to the home page ${label}`);
-        assert.doesNotMatch(html, />Dashboard</, `the old name is gone ${label}`);
-    }
+    for (const label of ["Traffic", "Audience", "Behavior"]) assert.ok(row.includes(`>${label}<`), `missing the ${label} menu`);
+    assert.match(row, /href="\/sites\/1\/realtime"[^>]*>(?:(?!<\/a>).)*Live/s, "Live links to the recent activity");
+    assert.match(row, />Manage</);
+    assert.doesNotMatch(row, />Sites</, "the workspace entries give way to the site's own");
+    assert.match(row, /<a[^>]*href="\/sites\/1"[^>]*>(?:(?!<\/a>).)*Home/s, "Home is the first entry, the address of the site");
+    assert.ok(row.indexOf(">Home<") < row.indexOf(">Traffic<"), "and it comes before the report menus");
 });
 
-test("inside a site the menu still lists the site sections after Home", async () => {
-    const html = await render(inSite());
-
-    assert.ok(html.indexOf("Home") < html.indexOf("Overview"), "Home comes before the site sections");
-    assert.match(html, /href="\/sites\/1\/pages"/);
-});
-
-test("the command palette has a single entry point, the search field of the sidebar", async () => {
+test("the command palette has a single entry point, the search button of the bar", async () => {
     const html = await render(signedIn());
 
     assert.equal((html.match(/aria-keyshortcuts="Meta\+K Control\+K"/g) ?? []).length, 1);
-    assert.doesNotMatch(html, /Open the command palette/);
 });
 
-test("inside a site, the site switcher heads the sidebar and lists every site", async () => {
+test("inside a site, the site switcher follows the logo and names the site and its domain", async () => {
     const html = await render(inSite());
-    const sidebar = html.slice(html.indexOf("perysee-sidebar"));
+    const bar = html.slice(html.indexOf("perysee-topbar"), html.indexOf("perysee-sections"));
 
-    assert.match(sidebar, /aria-label="Switch site, current: Acme"/, "the switcher names the current site");
-    assert.match(sidebar, /acme\.test/, "the switcher shows the domain under the name");
-    assert.ok(sidebar.indexOf("Switch site") < sidebar.indexOf("Search"), "the switcher comes before the search field");
+    assert.match(bar, /aria-label="Switch site, current: Acme"/, "the switcher names the current site");
+    assert.match(bar, /acme\.test/);
+    assert.ok(bar.indexOf("Switch site") < bar.indexOf("Search"), "the switcher comes before the search");
 });
 
 const topbar = (html) => html.match(/<[a-z]+[^>]*perysee-topbar.*?<main/s)[0];
 
-test("the top bar says where you are, under the instance name", async () => {
-    const stock = topbar(await render(signedIn()));
-    assert.match(stock, /Perysee.*\/.*<b[^>]*>Home<\/b>/s);
+test("the first row holds identity, search, health and the account, and nothing else", async () => {
+    const bar = topbar(await render(signedIn({ consolidatedAt: "2026-11-09T08:17:00+00:00" })));
 
-    const branded = topbar(await render(signedIn({ branding: { name: "Acme Analytics", logo: null, accent: null } })));
-    assert.match(branded, /Acme Analytics.*<b[^>]*>Home<\/b>/s);
-    assert.doesNotMatch(branded, /Perysee/, "a white label never leaks the stock name");
+    assert.match(bar, /Search or jump to/);
+    assert.doesNotMatch(bar, /github|docs\.example|Switch (to|color)|consolidated/i, "theme, repository, documentation and dates live in the avatar menu or on their page");
 });
 
-test("the top bar carries the colour mode, the repository and the documentation", async () => {
+test("outside a site the workspace is named after the person, without a site switcher", async () => {
     const bar = topbar(await render(signedIn()));
 
-    assert.match(bar, /aria-label="Switch (to (dark|light)|color) mode"/, "the colour mode button (stubbed in this fixture)");
-    assert.match(bar, /href="https:\/\/github\.example\.test\/perysee"[^>]*>(?:(?!<\/a>).)*github/s);
-    assert.match(bar, /href="https:\/\/docs\.example\.test"[^>]*>(?:(?!<\/a>).)*docs/s);
+    assert.match(bar, />Ada&#39;s workspace</);
+    assert.doesNotMatch(bar, /Switch site/);
 });
 
-test("the top bar dates the last consolidation in the instance timezone, and says nothing before the first one", async () => {
-    const dated = topbar(await render(signedIn({ consolidatedAt: "2026-11-09T08:17:00+00:00", instanceTimezone: "Europe/Paris" })));
-    assert.match(dated, /consolidated Nov 9, 09:17/);
-
-    assert.doesNotMatch(topbar(await render(signedIn({ consolidatedAt: null }))), /consolidated/);
+test("administrators see a health badge only when the instance needs attention, and it counts the issues", async () => {
+    assert.match(topbar(await render(signedIn({ adminAttention: true, adminIssues: 1 }))), /href="\/health"[^>]*>(?:(?!<\/a>).)*1 issue</s);
+    assert.match(topbar(await render(signedIn({ adminAttention: true, adminIssues: 2 }))), /2 issues</);
+    assert.doesNotMatch(topbar(await render(signedIn({ adminAttention: false, adminIssues: 0 }))), /issue/);
+    assert.doesNotMatch(
+        topbar(await render(signedIn({ adminAttention: true, adminIssues: 1, auth: { id: 2, name: "Bo", email: "bo@example.test", is_admin: false } }))),
+        /issue/,
+    );
 });
 
-test("the sidebar flags sites that wait or went quiet, in words for screen readers too", async () => {
-    const site = (id, name, state) => ({ id, name, domain: `${name}.test`, url: `/sites/${id}`, favicon_url: null, state });
-    const html = await render(signedIn({ navigation: [site(1, "ok", null), site(2, "blog", "waiting"), site(3, "shop", "silent")] }));
-
-    assert.match(html, /\[\.\.\](?:(?!<\/a>).)*Waiting for the first event/s);
-    assert.match(html, /\[!!\](?:(?!<\/a>).)*No event for several days/s);
-    assert.equal((html.match(/Waiting for the first event/g) ?? []).length, 1);
+test("the account is a round button with the initials of the person", async () => {
+    assert.match(topbar(await render(signedIn())), /aria-label="Account menu"[^>]*>\s*A\s*</);
+    assert.match(topbar(await render(signedIn({ auth: { id: 1, name: "Alex Martin", email: "a@example.test", is_admin: true } }))), />\s*AM\s*</);
 });
 
-test("the administration menu flags Instance health when the instance needs attention", async () => {
-    assert.match(await render(signedIn({ adminAttention: true })), /\[!\](?:(?!<\/a>).)*Needs attention/s);
-    assert.doesNotMatch(await render(signedIn({ adminAttention: false })), /Needs attention/);
+test("inside a site the switcher shows the first letter of the site on a square, then its name and domain", async () => {
+    const bar = topbar(await render(inSite()));
+
+    assert.match(bar, /class="site-av"[^>]*>A</);
+    assert.match(bar, /<strong>Acme<\/strong><small>acme\.test<\/small>/);
 });
 
-test("the sidebar is sectioned like a file tree, with a glyph before each entry and the account at the bottom", async () => {
-    const html = await render(signedIn());
+test("the home of a site puts the period in the second row, thirty days pressed unless the address says otherwise", async () => {
+    const html = await render({ ...inSite(), screen: "sites.home", currentUrl: "/sites/1" });
+    const row = html.split("perysee-sections")[1];
 
-    for (const label of ["workspace/", "your sites/", "manage/"]) assert.ok(html.includes(label), `missing section ${label}`);
-    assert.match(html, /<i[^>]*class="nav-glyph"[^>]*>~\/<\/i>/);
-    assert.match(html.slice(html.indexOf("manage/")), /aria-label="Account menu"/);
+    assert.match(row, /class="period-seg"/);
+    assert.match(row, /aria-pressed="false"[^>]*>7 days</);
+    assert.match(row, /aria-pressed="true"[^>]*>30 days</);
+});
+
+test("the period control belongs to the site home alone", async () => {
+    assert.doesNotMatch(await render(inSite()), /period-seg/);
+    assert.doesNotMatch(await render(signedIn()), /period-seg/);
 });

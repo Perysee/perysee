@@ -2,6 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
+import { manageItems } from "../../resources/js/top-nav.mjs";
 import { createRenderServer } from "./fixtures/render-server.mjs";
 
 // The "API access" entry belongs to site owners only, and the page that opens from it renders without leaking the secret.
@@ -39,7 +40,7 @@ const props = (extra = {}) => ({
     website: { id: 1, name: "Acme", domain: "acme.test" },
     canUpdate: true,
     canShare: true,
-    siteLinks: Object.fromEntries(["show", "pages", "sources", "campaigns", "devices", "countries", "sessions", "events", "funnels", "goals", "journeys", "realtime", "tracking", "edit", "favicon", "sharing", "team", "api-tokens"].map((key) => [key, `/sites/1${key === "show" ? "" : `/${key}`}`])),
+    siteLinks: Object.fromEntries(["show", "overview", "pages", "sources", "campaigns", "devices", "countries", "sessions", "events", "funnels", "goals", "journeys", "realtime", "tracking", "edit", "favicon", "sharing", "team", "api-tokens"].map((key) => [key, `/sites/1${key === "show" ? "" : `/${key}`}`])),
     ...extra,
 });
 
@@ -52,20 +53,21 @@ async function render(pageProps, withPage = false) {
     return renderToString(app);
 }
 
-test("the menu lists API access for an owner, as a path and not an external link", async () => {
+test("the Manage menu offers API access to an owner, as a path and not an external link", async () => {
     const html = await render(props({ canManageApiTokens: true }));
+    const entry = manageItems({ siteLinks: props().siteLinks, screen: "x", canShare: true, canManageApiTokens: true, canUpdate: true }).find((item) => item.label === "API access");
 
-    assert.match(html, /<a[^>]*href="\/sites\/1\/api-tokens"[^>]*>(?:(?!<\/a>).)*API access/s);
-    assert.doesNotMatch(html, /href="https?:\/\/[^"]*api-tokens"/);
+    assert.match(html, />Manage</, "the menu itself is there (its entries render when it opens)");
+    assert.equal(entry.to, "/sites/1/api-tokens");
+    assert.doesNotMatch(entry.to, /^[a-z][a-z0-9+.-]*:/i);
 });
 
 test("the menu hides API access from anyone who cannot manage tokens", async () => {
     const html = await render(props({ canManageApiTokens: false }));
-    // The top bar names the current screen; the menu itself must not offer it.
-    const sidebar = html.slice(0, html.indexOf("perysee-topbar"));
+    const bar = html.slice(0, html.indexOf("<main"));
 
-    assert.ok(sidebar.includes("perysee-sidebar"));
-    assert.doesNotMatch(sidebar, /API access/);
+    assert.ok(bar.includes("perysee-sections"));
+    assert.doesNotMatch(bar, /API access/);
     assert.doesNotMatch(html, /href="[^"]*api-tokens"/);
 });
 

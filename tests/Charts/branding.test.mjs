@@ -35,9 +35,10 @@ test("page titles carry the instance name", () => {
     assert.equal(pageTitle("Dashboard", undefined), "Dashboard · Perysee");
 });
 
-test("a screen whose title sits inside a settings wrapper gets the same band as the others", async () => {
+test("every page title of the workspace ends with the blue point, and no screen wears a coloured band", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(new URL("../../resources/css/app.css", import.meta.url), "utf8");
 
-    assert.match(css, /\.perysee-content > \.settings-page:first-child > \.page-heading:first-child/);
+    assert.match(css, /\.perysee-content h1::after\s*\{[^}]*content:\s*"\."[^}]*color:\s*var\(--ui-primary\)/);
+    assert.doesNotMatch(css, /brand-hero|\.share-band/, "the band of the previous design is gone");
 });

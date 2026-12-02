@@ -10,7 +10,7 @@ use Inertia\Response;
 class Ui
 {
     /** Properties the application shares with every page. A page that sends one of them would replace it for the whole interface. */
-    private const SHARED = ['links', 'auth', 'branding', 'modules', 'assets', 'navigation', 'consolidatedAt', 'instanceTimezone', 'adminAttention', 'flash', 'currentUrl', 'docsUrl', 'errors'];
+    private const SHARED = ['links', 'auth', 'branding', 'modules', 'assets', 'navigation', 'consolidatedAt', 'instanceTimezone', 'adminAttention', 'adminIssues', 'flash', 'currentUrl', 'docsUrl', 'errors'];
 
     public static function render(string $screen, array $data = []): Response
     {
@@ -74,7 +74,7 @@ class Ui
     private static function siteLinks(Website $site): array
     {
         $links = [];
-        foreach (['filter-options', 'show', 'edit', 'tracking', 'sharing', 'team', 'export', 'favicon', 'update', 'destroy'] as $action) {
+        foreach (['filter-options', 'show', 'overview', 'edit', 'tracking', 'sharing', 'team', 'export', 'favicon', 'update', 'destroy'] as $action) {
             $links[$action] = route('sites.'.$action, $site);
         }
         foreach (['pages', 'sources', 'campaigns', 'devices', 'countries', 'events', 'sessions', 'realtime'] as $section) {

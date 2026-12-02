@@ -115,7 +115,7 @@ class AnalyticsMvpTest extends TestCase
         $this->actingAs($owner)->getJson('/api/sites/'.$site->id.'/overview'.$query)->assertOk()->assertJsonPath('totals.pageviews', 1)->assertJsonPath('totals.sessions', null);
         $response = $this->get('/sites/'.$site->id.'/export'.$query)->assertOk();
         $this->assertStringContainsString('2026-10-24,1', $response->streamedContent());
-        $this->get('/sites/'.$site->id.$query)->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.show')->where('report.totals.pageviews', 1)->where('report.totals.sessions', null));
+        $this->get('/sites/'.$site->id.'/overview'.$query)->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.show')->where('report.totals.pageviews', 1)->where('report.totals.sessions', null));
         $this->actingAs(User::factory()->create(['is_admin' => true]))->getJson('/api/sites/'.$site->id.'/overview'.$query)->assertForbidden();
         $this->get('/sites/'.$site->id.'/export'.$query)->assertForbidden();
     }
