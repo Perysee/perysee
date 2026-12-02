@@ -147,18 +147,23 @@ summary {
 .metric-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding: 8px;
+    gap: 0;
+    padding: 0;
 }
 .metric-cell {
-    padding: 14px 16px 16px;
+    padding: 20px 24px 22px;
     text-align: left;
     min-width: 0;
-    background: var(--ui-bg-muted);
+    background: transparent;
     border-bottom: 2px solid transparent;
+    box-shadow: 1px 0 0 var(--ui-border-muted);
+}
+.metric-cell:last-child {
+    box-shadow: none;
 }
 .metric-cell[aria-pressed="true"] {
     border-bottom-color: var(--ui-primary);
+    background: var(--ui-bg-muted);
 }
 button.metric-cell:hover {
     background: var(--ui-bg-accented);
@@ -1064,4 +1069,68 @@ button.metric-cell:hover {
 }
 .topbar-kbd {
     font-family: var(--font-mono);
+}
+
+/* Rhythm: 24 px between the blocks of a screen, whatever utility class a screen used for it. */
+.perysee-content {
+    padding-top: 24px;
+}
+.perysee-content.is-home {
+    padding-top: 12px;
+}
+.perysee-content .mb-5,
+.perysee-content .mb-6 {
+    margin-bottom: 24px;
+}
+.perysee-content .mt-5,
+.perysee-content .mt-6 {
+    margin-top: 24px;
+}
+.report-head {
+    gap: 12px;
+    margin-bottom: 24px;
+}
+.page-heading {
+    margin-bottom: 24px;
+}
+/* Every data table: 52 px rows, mono lower-case headings, a hairline under them. */
+.perysee-content table th {
+    height: 36px;
+    padding-block: 0;
+    font: 11px var(--font-mono);
+    font-weight: 400;
+    text-transform: lowercase;
+    color: var(--ui-text-dimmed);
+}
+.perysee-content table td {
+    height: 52px;
+    padding-block: 0;
+}
+.perysee-content table th:first-child,
+.perysee-content table td:first-child {
+    padding-left: 22px;
+}
+.perysee-content table th:last-child,
+.perysee-content table td:last-child {
+    padding-right: 22px;
+}
+/* The line under the headings is a row of its own in the table component. */
+.perysee-content thead tr.absolute {
+    background: var(--ui-border-muted);
+}
+.perysee-content thead {
+    border-bottom-color: var(--ui-border-muted);
+}
+/* Secondary buttons are tiles on the tone of the page, like the period control, not outlined boxes. */
+.perysee-content :is(button, a)[data-slot="base"].ring {
+    --tw-ring-shadow: 0 0 #0000;
+    background: var(--ui-bg-accented);
+}
+.perysee-content :is(button, a)[data-slot="base"].ring:hover {
+    background: color-mix(in srgb, var(--ui-bg-accented) 85%, var(--ui-text) 15%);
+}
+/* A neutral notice is a tone on the page, without the outline. */
+.perysee-content div[data-slot="root"].ring-accented {
+    --tw-ring-shadow: 0 0 #0000;
+    background: var(--ui-bg-panel);
 }

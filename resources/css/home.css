@@ -348,3 +348,4 @@
   .sh-steps i{transform-origin:bottom;animation-name:sh-grow}
   .share-bar i{transform-origin:left;animation:sh-bar-x .8s .25s cubic-bezier(.2,.7,.2,1) both}
 }
+.st-why{margin-top:6px;font-weight:500;color:var(--dim)}
