@@ -324,3 +324,6 @@
 .source-stack div{display:flex;align-items:flex-end;min-width:0;padding:0 8px 6px;overflow:hidden}
 .source-stack div span{overflow:hidden;font-size:11px;font-weight:600;color:#fff;text-overflow:ellipsis;white-space:nowrap}
 .source-stack .sh-tone-2 span,.source-stack .sh-tone-3 span,.source-stack .sh-tone-4 span{color:var(--ui-text-highlighted)}
+/* Funnel steps: a numbered square before the label, a thin bar for the sessions kept. */
+.step-cell{display:inline-flex;align-items:center;gap:12px;font-weight:500}
+.step-n{display:inline-flex;flex:none;align-items:center;justify-content:center;width:24px;height:24px;background:color-mix(in srgb,var(--ui-primary) 12%,var(--ui-bg-panel));font:600 11px var(--font-mono);color:var(--ui-primary)}

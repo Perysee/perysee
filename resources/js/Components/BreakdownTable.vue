@@ -15,6 +15,7 @@ const props = defineProps({
 const page = usePage();
 const monoLogos = ["chatgpt", "grok"];
 const logoUrl = (logo) => `${page.props.assets.brands}/color/${logo}.svg`;
+// Value, then the pageviews with their bar (the figure sits at the end of the bar, as drawn), then the share.
 const columns = [
     {
         accessorKey: "value",
@@ -29,25 +30,17 @@ const columns = [
                 device_brand: "Brand",
                 device: "Device type",
             }[props.type] || "Value",
-    },
-    {
-        id: "bar",
-        header: "",
-        meta: { class: { th: "hidden sm:table-cell w-[34%]", td: "hidden sm:table-cell w-[34%]" } },
+        meta: { class: { th: "w-[44%]", td: "w-[44%]" } },
     },
     {
         accessorKey: "count",
         header: props.type === "event" ? "Events" : "Pageviews",
-        meta: {
-            class: { th: "text-right", td: "text-right whitespace-nowrap" },
-        },
+        meta: { class: { th: "text-right", td: "" } },
     },
     {
         id: "share",
         header: "Share",
-        meta: {
-            class: { th: "text-right", td: "text-right whitespace-nowrap" },
-        },
+        meta: { class: { th: "text-right w-[90px]", td: "text-right whitespace-nowrap w-[90px]" } },
     },
 ];
 const visible = computed(() =>
@@ -85,9 +78,9 @@ const share = (row) =>
         :data="visible"
         :columns="columns"
         :ui="{
-            thead: 'border-b border-default [&>tr]:after:hidden',
-            th: 'h-9 py-0 px-5 text-xs text-dimmed font-medium',
-            td: 'text-sm py-1 px-5 tabular-nums',
+            thead: 'border-b border-muted [&>tr]:after:hidden',
+            th: 'h-9 py-0 px-4 first:ps-[22px] last:pe-[22px] font-mono text-[11px] text-dimmed font-normal lowercase',
+            td: 'h-[52px] py-0 px-4 first:ps-[22px] last:pe-[22px] text-sm tabular-nums',
             root: 'w-full',
         }"
     >
@@ -129,7 +122,7 @@ const share = (row) =>
                 /><UIcon
                     v-else-if="type === 'source'"
                     name="i-tabler-world"
-                    class="size-4 text-muted"
+                    class="source-logo text-muted"
                 /><img
                     v-else-if="['browser', 'device_brand'].includes(type) && row.original.logo"
                     :src="logoUrl(row.original.logo)"
@@ -143,12 +136,12 @@ const share = (row) =>
                 ></component
             ></template
         >
-        <template #bar-cell="{ row }"
-            ><span class="share-bar" aria-hidden="true"><i :style="{ width: `${(row.original.count / leadingCount) * 100}%` }" /></span
-        ></template>
-        <template #count-cell="{ row }">{{
-            new Intl.NumberFormat("en").format(row.original.count)
-        }}</template>
+        <template #count-cell="{ row }"
+            ><span class="share-row"
+                ><span class="share-bar" aria-hidden="true"><i :style="{ width: `${(row.original.count / leadingCount) * 100}%` }" /></span
+                ><b>{{ new Intl.NumberFormat("en").format(row.original.count) }}</b></span
+            ></template
+        >
         <template #share-cell="{ row }"
             ><ShareValue :count="row.original.count" :total="total"
         /></template>
