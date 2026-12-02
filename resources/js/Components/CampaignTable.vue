@@ -27,11 +27,10 @@ const columns = [
     { accessorKey: "name", header: "Campaign" },
     { accessorKey: "source", header: "Source" },
     { accessorKey: "medium", header: "Medium" },
-    { id: "bar", header: "", meta: { class: { th: "hidden sm:table-cell w-[24%]", td: "hidden sm:table-cell w-[24%]" } } },
     {
         accessorKey: "count",
         header: "Pageviews",
-        meta: { class: { th: "text-right", td: "text-right" } },
+        meta: { class: { th: "text-right", td: "" } },
     },
     {
         id: "share",
@@ -45,9 +44,9 @@ const columns = [
         :data="campaigns"
         :columns="columns"
         :ui="{
-            thead: 'border-b border-default [&>tr]:after:hidden',
-            th: 'h-9 py-0 px-5 text-xs text-dimmed font-medium',
-            td: 'text-sm py-1 px-5 tabular-nums',
+            thead: 'border-b border-muted [&>tr]:after:hidden',
+            th: 'h-9 py-0 px-4 first:ps-[22px] last:pe-[22px] font-mono text-[11px] text-dimmed font-normal lowercase',
+            td: 'h-[52px] py-0 px-4 first:ps-[22px] last:pe-[22px] text-sm tabular-nums',
         }"
         ><template #empty
             ><EmptyState
@@ -62,11 +61,11 @@ const columns = [
                     ><UIcon name="i-tabler-speakerphone" class="size-4 shrink-0" /><span>{{ row.original.name }}</span></span
                 ></Link
             ></template
-        ><template #bar-cell="{ row }"
-            ><span class="share-bar" aria-hidden="true"><i :style="{ width: `${(row.original.count / leadingCount) * 100}%` }" /></span></template
-        ><template #count-cell="{ row }">{{
-            new Intl.NumberFormat("en").format(row.original.count)
-        }}</template
+        ><template #count-cell="{ row }"
+            ><span class="share-row"
+                ><span class="share-bar" aria-hidden="true"><i :style="{ width: `${(row.original.count / leadingCount) * 100}%` }" /></span
+                ><b>{{ new Intl.NumberFormat("en").format(row.original.count) }}</b></span
+            ></template
         ><template #share-cell="{ row }"
             ><ShareValue :count="row.original.count" :total="total" /></template
     ></UTable>
