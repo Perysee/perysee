@@ -11,18 +11,23 @@ const SOUTH = -58;
 export const project = (lon, lat) => [((lon + 180) / 360) * WIDTH, ((NORTH - lat) / (NORTH - SOUTH)) * HEIGHT];
 
 /**
- * One bubble per measured country, from 8 to 27 px of radius by its share of the pageviews, biggest first.
+ * One bubble per measured country, from 4 to 27 px of radius by the square root of its share (the busiest is 27),
+ * the largest drawn first so that the small ones stay on top.
  * A code the map does not know is left out rather than guessed.
  */
 export function bubbles(rows, total) {
     const peak = Math.max(1, ...rows.map((row) => row.count));
     return rows
         .filter((row) => centres[row.value])
-        .map((row) => ({
-            code: row.value,
-            x: centres[row.value][0],
-            y: centres[row.value][1],
-            r: Math.round((7 + (20 * Math.sqrt(row.count / peak))) * 10) / 10,
-            share: total > 0 ? Math.round((row.count / total) * 100) : 0,
-        }));
+        .map((row) => {
+            const weight = Math.sqrt(row.count / peak);
+            return {
+                code: row.value,
+                x: centres[row.value][0],
+                y: centres[row.value][1],
+                r: Math.round((4 + 23 * weight) * 10) / 10,
+                share: total > 0 ? Math.round((row.count / total) * 100) : 0,
+            };
+        })
+        .sort((a, b) => b.r - a.r);
 }
