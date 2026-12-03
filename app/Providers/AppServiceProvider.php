@@ -70,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
             'instance-updates' => 6,
             'journey-reports' => 30,
             'mail-test' => 5,
+            'license' => 6,
             'site-favicon' => 120,
             'tracker-probe' => 6,
             'account-security' => 10,

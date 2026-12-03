@@ -53,6 +53,7 @@ const title = computed(
             "health.audit": "Configuration audit",
             settings: "Instance settings",
             "settings.mail": "Mail",
+            "settings.license": "License",
             modules: "Modules",
             "modules.settings": "Module settings",
             "auth.login": "Sign in",

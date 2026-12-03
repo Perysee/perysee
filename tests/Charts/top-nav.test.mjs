@@ -49,6 +49,7 @@ const links = {
     "health.audit": "/health/audit",
     settings: "/settings",
     "settings.mail": "/settings/mail",
+    "settings.license": "/settings/license",
     "settings.security": "/settings/security",
     modules: "/settings/modules",
 };
@@ -58,7 +59,7 @@ test("the settings menu lists the administration pages, and marks the one you ar
 
     assert.deepEqual(
         items.map((item) => item.label),
-        ["Instance health", "Configuration audit", "Instance settings", "Mail", "Security"],
+        ["Instance health", "Configuration audit", "Instance settings", "Mail", "License", "Security"],
     );
     assert.equal(items.find((item) => item.active).label, "Mail");
 });

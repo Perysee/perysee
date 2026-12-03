@@ -41,6 +41,13 @@ return [
         'url' => env('PERYSEE_MODULE_CATALOG_URL', 'https://api.perysee.com/api/v1/catalog/modules'),
         'keys_path' => resource_path('module-keys.json'),
     ],
+    // The license of this instance (app/Licensing). Nothing is sent before an administrator activates one.
+    'licensing' => [
+        'api_url' => env('PERYSEE_LICENSING_URL', 'https://api.perysee.com'),
+        // A license stays valid this many days after Perysee last confirmed it, so an outage never cuts anyone off.
+        'offline_days' => 14,
+        'keys_path' => resource_path('license-keys.json'),
+    ],
     'module_uploads' => (bool) env('PERYSEE_MODULE_UPLOADS', true),
     'module_upload_max_kb' => (int) env('PERYSEE_MODULE_UPLOAD_MAX_KB', 20480),
     'geoip_path' => env('PERYSEE_GEOIP_PATH'),
