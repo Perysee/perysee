@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+use function Illuminate\Support\defer;
+
 /**
  * The license of this instance. An administrator activates it once with a key created in their Perysee account; the
  * instance then refreshes it daily. The state lives in `analytics_state` (no migration), the installation token
@@ -51,7 +53,8 @@ class Licensing
         if (($saved['token'] ?? null) !== null) {
             throw new LicenseException('A license is already active. Deactivate it first.');
         }
-        $answer = $this->client->activate(trim($key), $this->instanceId(), (string) config('app.url'), $this->trackedSites());
+        $sites = $this->trackedSites();
+        $answer = $this->client->activate(trim($key), $this->instanceId(), (string) config('app.url'), $sites);
         try {
             $this->check($answer['license']);
         } catch (LicenseException $exception) {
@@ -67,6 +70,7 @@ class Licensing
             'checked_at' => $now,
             'error' => null,
             'revoked' => false,
+            'reported_sites' => $sites,
         ]);
     }
 
@@ -80,9 +84,10 @@ class Licensing
         }
         $now = now('UTC')->toIso8601String();
         try {
-            $license = $this->client->license($token, $this->trackedSites());
+            $sites = $this->trackedSites();
+            $license = $this->client->license($token, $sites);
             $this->check($license);
-            $this->state->put(self::STATE, ['license' => $license, 'verified_at' => $now, 'checked_at' => $now, 'error' => null] + $saved);
+            $this->state->put(self::STATE, ['license' => $license, 'verified_at' => $now, 'checked_at' => $now, 'error' => null, 'reported_sites' => $sites] + $saved);
         } catch (LicenseException $exception) {
             $this->state->put(self::STATE, $exception->revoked
                 ? ['token' => null, 'license' => null, 'verified_at' => null, 'checked_at' => $now, 'error' => $exception->getMessage(), 'revoked' => true]
@@ -99,6 +104,33 @@ class Licensing
     public function trackedSites(): int
     {
         return DB::table('websites')->where('is_demo', false)->whereNull('deleting_at')->count();
+    }
+
+    /**
+     * Called when a site is added or removed: checks the license again once the response is sent, so Perysee counts
+     * the sites at once rather than at the next daily check. Returns a warning when the account now tracks more sites
+     * than its plan covers, estimated from the last confirmed total and the change on this instance.
+     */
+    public function sitesChanged(): ?string
+    {
+        $saved = $this->saved();
+        if ($this->token($saved) === null) {
+            return null;
+        }
+        defer(fn () => $this->refresh());
+
+        $document = $this->document($saved['license'] ?? null);
+        if ($document === null || $document->plan === 'free' || $document->sites === null || $document->maxSites === null) {
+            return null;
+        }
+        $local = $this->trackedSites();
+        $reported = is_int($saved['reported_sites'] ?? null) ? $saved['reported_sites'] : $local;
+        $sites = $document->sites - $reported + $local;
+        if ($sites <= $document->maxSites) {
+            return null;
+        }
+
+        return __('Your Perysee account now tracks :sites sites and your plan covers :covered. Everything keeps working for 14 days: choose a plan with more sites in your Perysee account, or remove sites.', ['sites' => $sites, 'covered' => $document->maxSites]);
     }
 
     /** Releases the license so its place can serve another instance. */

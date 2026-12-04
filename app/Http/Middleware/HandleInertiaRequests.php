@@ -27,7 +27,7 @@ class HandleInertiaRequests extends Middleware
                 'errors' => parent::share($request)['errors'],
                 'currentUrl' => $request->getBaseUrl().$request->getPathInfo(),
                 'assets' => ['logo' => asset('logo.svg'), 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
-                'flash' => ['status' => null, 'error' => null],
+                'flash' => ['status' => null, 'warning' => null, 'error' => null],
             ];
         }
         $user = $request->user();
@@ -61,7 +61,7 @@ class HandleInertiaRequests extends Middleware
             ] : ['navigation' => ['workspace' => [], 'admin' => [], 'site' => []], 'data' => [], 'active' => [], 'scripts' => [], 'styles' => []],
             'docsUrl' => rtrim(config('perysee.docs_url'), '/'),
             'repositoryUrl' => rtrim(config('perysee.repository_url'), '/'),
-            'flash' => ['status' => fn () => $request->session()->get('status'), 'error' => fn () => $request->session()->get('error')],
+            'flash' => ['status' => fn () => $request->session()->get('status'), 'warning' => fn () => $request->session()->get('warning'), 'error' => fn () => $request->session()->get('error')],
         ];
     }
 

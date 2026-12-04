@@ -261,6 +261,14 @@ watch(
     { immediate: true },
 );
 watch(
+    () => p.value.flash?.warning,
+    (warning) => {
+        if (warning && p.value.auth)
+            toast.add({ title: warning, color: "warning", icon: "i-tabler-alert-triangle", duration: 15000 });
+    },
+    { immediate: true },
+);
+watch(
     () => p.value.flash?.status,
     (status) => {
         if (status && p.value.auth)

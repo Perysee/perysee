@@ -1,0 +1,84 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Analytics\InstanceHealth;
+use App\Installation\InstallationState;
+use App\Licensing\Licensing;
+use App\Models\User;
+use App\Models\Website;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\SignsLicenses;
+use Tests\TestCase;
+
+/** Adding or removing a site tells Perysee at once, and warns when the account goes over its plan. */
+class LicenseSitesTest extends TestCase
+{
+    use RefreshDatabase;
+    use SignsLicenses;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app(InstallationState::class)->exclusive(fn () => app(InstallationState::class)->complete());
+        $this->trustLicenseKey();
+    }
+
+    /** A Pro license (3 sites) last confirmed with the account at $sites, this instance having reported $reported. */
+    private function licensed(int $sites, int $reported): void
+    {
+        $this->holdLicense(['sites' => $sites, 'maxSites' => 3]);
+        $state = app(InstanceHealth::class);
+        $state->put(Licensing::STATE, ['reported_sites' => $reported] + $state->get(Licensing::STATE));
+        Http::fake([self::LICENSING_API.'/api/v1/installation/license*' => Http::response(['license' => $this->signedLicense(['sites' => $sites + 1, 'maxSites' => 3])])]);
+    }
+
+    private function createSite(): TestResponse
+    {
+        return $this->actingAs(User::factory()->create())
+            ->post('/sites', ['name' => 'Shop', 'domain' => 'shop.example.com', 'allowed_domains' => '', 'timezone' => 'UTC']);
+    }
+
+    public function test_a_site_that_takes_the_account_over_its_plan_warns_and_tells_perysee_at_once(): void
+    {
+        Website::factory()->count(2)->create();
+        $this->licensed(sites: 3, reported: 2);
+
+        $this->createSite()->assertSessionHasNoErrors()->assertSessionHas('warning', fn (string $warning): bool => str_contains($warning, '4 sites') && str_contains($warning, 'covers 3'));
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::LICENSING_API.'/api/v1/installation/license?sites=3');
+        $this->get('/sites')->assertInertia(fn (Assert $page) => $page->where('flash.warning', fn (?string $warning): bool => str_contains((string) $warning, '4 sites')));
+    }
+
+    public function test_a_site_within_the_plan_only_tells_perysee(): void
+    {
+        Website::factory()->create();
+        $this->licensed(sites: 1, reported: 1);
+
+        $this->createSite()->assertSessionMissing('warning');
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::LICENSING_API.'/api/v1/installation/license?sites=2');
+    }
+
+    public function test_without_a_license_nothing_is_sent_and_nothing_is_said(): void
+    {
+        Http::fake();
+        $this->createSite()->assertSessionMissing('warning');
+        Http::assertNothingSent();
+    }
+
+    public function test_deleting_a_site_tells_perysee_at_once(): void
+    {
+        $user = User::factory()->create();
+        $site = Website::factory()->create(['domain' => 'old.example.com']);
+        $site->members()->attach($user, ['role' => 'owner']);
+        Website::factory()->create();
+        $this->licensed(sites: 2, reported: 2);
+
+        $this->actingAs($user)->delete('/sites/'.$site->id, ['confirmation' => 'old.example.com'])->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::LICENSING_API.'/api/v1/installation/license?sites=1');
+    }
+}
