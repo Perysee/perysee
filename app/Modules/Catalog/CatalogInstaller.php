@@ -7,6 +7,7 @@ namespace App\Modules\Catalog;
 use App\Licensing\Licensing;
 use App\Modules\InvalidModuleBundle;
 use App\Modules\Manifest;
+use App\Modules\Module;
 use App\Modules\ModuleApi;
 use App\Modules\ModuleInstaller;
 use App\Modules\ModuleRegistry;
@@ -71,6 +72,30 @@ final class CatalogInstaller
         Log::info('A module was installed from the catalog.', ['module' => $entry->slug, 'version' => $entry->version, 'key' => $entry->keyId]);
 
         return $manifest;
+    }
+
+    /**
+     * What this entry means for this instance, as the Modules page and the command show it: installed (this version or
+     * a newer one), unavailable (with the reason), update (an older version is installed) or available.
+     *
+     * @return array{state: 'installed'|'unavailable'|'update'|'available', reason: ?string}
+     */
+    public function stateOf(CatalogEntry $entry, ?Module $installed): array
+    {
+        $refusal = $this->refusal($entry);
+        $state = match (true) {
+            $installed !== null && version_compare($installed->manifest->version, $entry->version, '>=') => 'installed',
+            $refusal !== null => 'unavailable',
+            $installed !== null => 'update',
+            default => 'available',
+        };
+        $reason = match ($state) {
+            'unavailable' => $refusal,
+            'update' => $installed?->enabled ? 'Disable it first, then update.' : null,
+            default => null,
+        };
+
+        return ['state' => $state, 'reason' => $reason];
     }
 
     /**

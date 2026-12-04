@@ -179,14 +179,7 @@ class ModuleController extends Controller
         $entries = [];
         foreach ($catalog->enabled() ? $catalog->entries() : [] as $entry) {
             $installed = $registry->all()[$entry->slug] ?? null;
-            $refusal = $installer->refusal($entry);
-            $current = $installed !== null && version_compare($installed->manifest->version, $entry->version, '>=');
-            $name = match (true) {
-                $current => 'installed',
-                $refusal !== null => 'unavailable',
-                $installed !== null => 'update',
-                default => 'available',
-            };
+            ['state' => $name, 'reason' => $reason] = $installer->stateOf($entry, $installed);
             $entries[] = [
                 'slug' => $entry->slug,
                 'name' => $entry->name,
@@ -200,7 +193,7 @@ class ModuleController extends Controller
                 'needsLicense' => ! $included && $entry->isDownloadable(),
                 'state' => $name,
                 'installed' => $installed?->manifest->version,
-                'reason' => $name === 'unavailable' ? $refusal : ($name === 'update' && $installed->enabled ? 'Disable it first, then update.' : null),
+                'reason' => $reason,
                 'link' => route('modules.catalog.install', $entry->slug, false),
             ];
         }

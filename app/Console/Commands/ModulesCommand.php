@@ -97,8 +97,17 @@ class ModulesCommand extends Command
         if ($this->option('refresh-only')) {
             return self::SUCCESS;
         }
+        $installer = app(CatalogInstaller::class);
+        $installed = app(ModuleRegistry::class)->all();
         foreach ($catalog->entries() as $entry) {
-            $this->line("{$entry->slug} {$entry->version} {$entry->tier} {$entry->stability} ".($entry->isDownloadable() ? 'available' : 'not downloadable'));
+            $module = $installed[$entry->slug] ?? null;
+            ['state' => $state, 'reason' => $reason] = $installer->stateOf($entry, $module);
+            $detail = match ($state) {
+                'update' => "update from {$module?->manifest->version}".($reason !== null ? " ({$reason})" : ''),
+                'unavailable' => "unavailable: {$reason}",
+                default => $state,
+            };
+            $this->line("{$entry->slug} {$entry->version} {$entry->tier} {$entry->stability} {$detail}");
         }
 
         return self::SUCCESS;

@@ -140,6 +140,22 @@ class ModuleCatalogPageTest extends TestCase
             ->where('catalog.entries.1', fn ($entry) => $entry['slug'] === 'omega' && $entry['state'] === 'update' && $entry['installed'] === '1.0.0'));
     }
 
+    public function test_the_command_shows_the_same_state_as_the_page(): void
+    {
+        $this->publish([['slug' => 'alpha'], ['slug' => 'omega']]);
+        $this->app->make(CatalogInstaller::class)->install('alpha');
+        $this->app->make(CatalogInstaller::class)->install('omega');
+        $this->publish([['slug' => 'alpha'], ['slug' => 'omega', 'version' => '1.1.0'], ['slug' => 'beta-pro', 'overrides' => ['requiredPlan' => 'pro']], ['slug' => 'zeta']]);
+        $this->app->forgetInstance(ModuleRegistry::class);
+
+        $this->artisan('perysee:modules', ['action' => 'catalog'])
+            ->expectsOutput('alpha 1.0.0 official beta installed')
+            ->expectsOutput('omega 1.1.0 official beta update from 1.0.0')
+            ->expectsOutput('beta-pro 1.0.0 official beta unavailable: Module beta-pro belongs to a paid plan and is not published for licensed download yet.')
+            ->expectsOutput('zeta 1.0.0 official beta available')
+            ->assertSuccessful();
+    }
+
     public function test_an_administrator_installs_from_the_catalog_and_a_member_cannot(): void
     {
         $this->publish([['slug' => 'alpha']]);
