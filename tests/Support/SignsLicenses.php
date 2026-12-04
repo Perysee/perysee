@@ -2,7 +2,9 @@
 
 namespace Tests\Support;
 
+use App\Analytics\InstanceHealth;
 use App\Licensing\Licensing;
+use Illuminate\Support\Facades\Crypt;
 
 /**
  * Signs licenses as the Perysee API does, with a throwaway key this instance is made to trust.
@@ -40,5 +42,15 @@ trait SignsLicenses
         ]);
 
         return ['document' => $document, 'signature' => base64_encode(sodium_crypto_sign_detached($document, $this->licenseSecret)), 'keyId' => $keyId];
+    }
+
+    /** Stores an activated license, as a successful activation leaves it. */
+    protected function holdLicense(array $overrides = [], ?string $verifiedAt = null): void
+    {
+        $verifiedAt ??= now('UTC')->toIso8601String();
+        app(InstanceHealth::class)->put(Licensing::STATE, [
+            'token' => Crypt::encryptString($this->fakeInstallationToken()), 'license' => $this->signedLicense($overrides),
+            'verified_at' => $verifiedAt, 'checked_at' => $verifiedAt, 'error' => null, 'revoked' => false,
+        ]);
     }
 }

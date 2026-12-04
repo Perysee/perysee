@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog;
 
+use App\Licensing\Licensing;
 use App\Modules\InvalidModuleBundle;
 use App\Modules\Manifest;
 use App\Modules\ModuleApi;
@@ -16,7 +17,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Installs or updates a free official module from the catalog. Nothing is written to the modules folder until the
+ * Installs or updates an official module from the catalog. A paid module also needs a license that lists its
+ * entitlement; its archive is downloaded from the Perysee API with the installation token, which hands it over only
+ * to a license that covers it. Nothing is written to the modules folder until the
  * entry's signature, the archive's SHA-256 and the archive's own manifest all agree with each other; the module is
  * then installed exactly as an uploaded archive is, disabled, with the same checks on the archive's content.
  */
@@ -28,6 +31,7 @@ final class CatalogInstaller
         private readonly ModuleInstaller $installer,
         private readonly ModuleRegistry $registry,
         private readonly PackageVerifier $verifier,
+        private readonly Licensing $licensing,
     ) {}
 
     public function install(string $slug): Manifest
@@ -53,6 +57,9 @@ final class CatalogInstaller
                 if ($found->id !== $entry->slug || $found->version !== $entry->version) {
                     throw new CatalogException("The archive holds {$found->id} {$found->version}, which does not match the catalog entry {$entry->slug} {$entry->version}.");
                 }
+                if ($entry->isPaid() && $found->entitlement !== $entry->entitlement) {
+                    throw new CatalogException("The archive of {$entry->slug} names the entitlement {$found->entitlement}, not the signed {$entry->entitlement}.");
+                }
                 $manifest = isset($this->registry->all()[$slug]) ? $this->installer->update($file, $slug) : $this->installer->install($file);
             } catch (InvalidModuleBundle $exception) {
                 throw new CatalogException($exception->getMessage(), 0, $exception);
@@ -72,8 +79,8 @@ final class CatalogInstaller
      */
     public function refusal(CatalogEntry $entry): ?string
     {
-        if ($entry->requiredPlan !== 'free') {
-            return "Module {$entry->slug} belongs to a paid subscription and is not distributed through the catalog yet.";
+        if ($entry->isPaid() && $entry->signatureVersion !== 2) {
+            return "Module {$entry->slug} belongs to a paid plan and is not published for licensed download yet.";
         }
         if (! $entry->isDownloadable()) {
             return "Module {$entry->slug} has no published archive yet.";
@@ -89,6 +96,13 @@ final class CatalogInstaller
         } catch (CatalogException $exception) {
             return $exception->getMessage();
         }
+        if ($entry->isPaid() && ! $this->licensing->grants($entry->entitlement)) {
+            $plan = ucfirst($entry->requiredPlan);
+
+            return $this->licensing->status()['state'] === 'valid'
+                ? "Module {$entry->slug} is not included in the license of this instance: it needs the {$plan} plan."
+                : "Module {$entry->slug} needs a Perysee {$plan} license. Activate the license of this instance in Settings › License.";
+        }
 
         return null;
     }
@@ -97,7 +111,15 @@ final class CatalogInstaller
     {
         $limit = (int) config('perysee.module_upload_max_kb') * 1024;
         try {
-            $response = Http::withHeaders(['User-Agent' => 'Perysee/'.config('perysee.version')])->timeout(120)->connectTimeout(10)->get((string) $entry->downloadUrl);
+            $url = (string) $entry->downloadUrl;
+            $headers = ['User-Agent' => 'Perysee/'.config('perysee.version')];
+            // Only to the licensing API; Guzzle drops the header when a redirect leaves for another host.
+            if ($entry->isPaid() && ($authorization = $this->licensing->authorizationFor($url)) !== null) {
+                $headers['Authorization'] = $authorization;
+            }
+            $response = Http::withHeaders($headers)
+                ->withOptions(['allow_redirects' => ['max' => 5, 'protocols' => ['https']]])
+                ->timeout(120)->connectTimeout(10)->get($url);
         } catch (ConnectionException) {
             throw new CatalogException("The archive of {$entry->slug} cannot be downloaded from this server.");
         }

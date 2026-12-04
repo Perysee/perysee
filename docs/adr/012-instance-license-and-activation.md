@@ -37,9 +37,16 @@ and that sends Perysee nothing about the sites or their visitors. The module cat
 
 - An instance with no license behaves exactly as before and contacts no licensing service.
 - Which modules are paid is decided by the API (the plan a module requires), not by the module manifest, where every
-  module declares an entitlement. The Core learns it from the signed catalog entries (next step: the plan and the
-  entitlement become part of the signed catalog payload), and only then refuses to enable or load a paid module
-  without the entitlement.
+  module declares an entitlement. Catalog signature version 2 covers the plan and the entitlement (`"sig":2` in the
+  signed bytes); a paid entry is only downloadable in version 2, and version 1 stays valid for free modules.
+- A module is paid for this instance when it was installed from the catalog as paid (`module_sources` keeps the plan
+  and the entitlement) or when the signed catalog lists its id as paid. `ModuleEntitlements` then checks the
+  entitlement of its own manifest, covered by the signed checksum: `ModuleRegistry::enable()` refuses it and
+  `ModuleLoader` skips it, without counting a failure, while the license does not list it. It stays installed and
+  enabled with its data, and loads again once the license covers it.
+- The catalog stays anonymous: it lists paid modules with their signed archive address. The archive is downloaded
+  from the licensing API with the installation token, which is only ever sent to that host; redirects are HTTPS only
+  and Guzzle drops the header when one leaves for GitHub.
 - An instance whose clock is far off may see a license as expired early or late; the 30-day validity bounds the error.
 - PHP running on a customer-controlled server can be changed to skip the check; the license is a commercial
   agreement, not a technical lock.

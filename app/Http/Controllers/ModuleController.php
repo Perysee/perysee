@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Licensing\Licensing;
 use App\Models\Website;
 use App\Modules\Catalog\CatalogException;
 use App\Modules\Catalog\CatalogInstaller;
@@ -45,6 +46,7 @@ class ModuleController extends Controller
             'missing_dependencies' => array_values(array_filter($module->manifest->requires, fn (string $id): bool => ! isset($enabled[$id]))),
             'dependents' => array_values(array_keys(array_filter($enabled, fn (Module $other): bool => in_array($module->manifest->id, $other->manifest->requires, true)))),
             'failure' => $loadFailures[$module->manifest->id] ?? null,
+            'unlicensed' => $loader->unlicensed()[$module->manifest->id] ?? null,
             'quarantine' => $quarantined[$module->manifest->id] ?? null,
             'installed' => $module->installed,
             'scope' => ['all' => $scope->coversAllSites($module->manifest->id), 'count' => count($scope->siteIds($module->manifest->id))],
@@ -91,6 +93,7 @@ class ModuleController extends Controller
                 'installed' => $installed->installed,
                 'compatible' => $installed->manifest->isCompatibleWith(config('perysee.version')),
                 'failure' => $loader->failures()[$module] ?? null,
+                'unlicensed' => $loader->unlicensed()[$module] ?? null,
             ],
             'scope' => ['all' => $scope->coversAllSites($module), 'site_ids' => $shown, 'hidden' => count($selected) - count($shown)],
             'siteChoices' => $sites->map(fn ($site): array => ['id' => $site->id, 'name' => $site->name, 'domain' => $site->domain])->values()->all(),
@@ -171,6 +174,7 @@ class ModuleController extends Controller
         $catalog = app(ModuleCatalog::class);
         $installer = app(CatalogInstaller::class);
         $registry = app(ModuleRegistry::class);
+        $licensing = app(Licensing::class);
         $state = $catalog->enabled() ? $catalog->stored() : ['checked_at' => null, 'error' => null];
         $entries = [];
         foreach ($catalog->enabled() ? $catalog->entries() : [] as $entry) {
@@ -190,6 +194,10 @@ class ModuleController extends Controller
                 'version' => $entry->version,
                 'stability' => $entry->stability,
                 'tier' => $entry->tier,
+                'requiredPlan' => $entry->requiredPlan,
+                'included' => $included = ! $entry->isPaid() || $licensing->grants($entry->entitlement),
+                // A published paid module this license does not include: the License screen is the way forward.
+                'needsLicense' => ! $included && $entry->isDownloadable(),
                 'state' => $name,
                 'installed' => $installed?->manifest->version,
                 'reason' => $name === 'unavailable' ? $refusal : ($name === 'update' && $installed->enabled ? 'Disable it first, then update.' : null),

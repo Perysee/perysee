@@ -116,6 +116,24 @@ class Licensing
     }
 
     /**
+     * The Authorization header value for a request to $url, or null. The installation token only ever goes to the
+     * licensing API itself (same scheme, host and port), never to any other address.
+     */
+    public function authorizationFor(string $url): ?string
+    {
+        $token = $this->token($this->saved());
+        if ($token === null) {
+            return null;
+        }
+        $origin = static fn (string $address): ?string => ($parts = parse_url($address)) && isset($parts['scheme'], $parts['host'])
+            ? strtolower($parts['scheme'].'://'.$parts['host'].':'.($parts['port'] ?? ($parts['scheme'] === 'https' ? 443 : 80)))
+            : null;
+        $api = $origin((string) config('perysee.licensing.api_url'));
+
+        return $api !== null && $origin($url) === $api ? 'Bearer '.$token : null;
+    }
+
+    /**
      * What the administration shows. Never contains the token.
      *
      * @return array{state: string, plan: ?string, entitlements: list<string>, max_sites: ?int, over_limit: bool, valid_until: ?string, verified_at: ?string, offline_until: ?string, checked_at: ?string, error: ?string, instance_id: string}

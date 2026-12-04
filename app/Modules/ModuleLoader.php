@@ -19,6 +19,9 @@ final class ModuleLoader
     /** @var array<string, true> */
     private array $loaded = [];
 
+    /** @var array<string, string> */
+    private array $unlicensed = [];
+
     public function __construct(private Application $app, private ModuleRegistry $registry) {}
 
     /**
@@ -35,6 +38,12 @@ final class ModuleLoader
                 continue;
             }
             $this->loaded[$id] = true;
+            if (($reason = $this->licenseRefusal($module)) !== null) {
+                // Not a failure: the module is kept, enabled, with its data, and loads again once the license covers it.
+                $this->unlicensed[$id] = $reason;
+
+                continue;
+            }
             try {
                 $this->autoload($module);
                 $provider = 'Perysee\\Modules\\'.$module->manifest->namespaceSegment().'\\ModuleServiceProvider';
@@ -47,6 +56,30 @@ final class ModuleLoader
                 Log::warning("Module {$id} could not be loaded.", ['exception' => $exception]);
                 app(ModuleFailures::class)->report($id, $exception, 'loading');
             }
+        }
+    }
+
+    /**
+     * Paid modules that are enabled but not loaded because the license does not include them, with the reason.
+     *
+     * @return array<string, string>
+     */
+    public function unlicensed(): array
+    {
+        return $this->unlicensed;
+    }
+
+    /** Why the license keeps this module from loading, or null. Reading the license never stops the boot. */
+    private function licenseRefusal(Module $module): ?string
+    {
+        try {
+            return app(ModuleEntitlements::class)->allows($module->manifest)
+                ? null
+                : 'The license of this instance does not include this module.';
+        } catch (Throwable $exception) {
+            Log::warning("The license could not be read; module {$module->manifest->id} is not loaded.", ['exception' => $exception]);
+
+            return 'The license of this instance could not be read.';
         }
     }
 
