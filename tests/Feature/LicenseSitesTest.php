@@ -81,4 +81,19 @@ class LicenseSitesTest extends TestCase
         $this->actingAs($user)->delete('/sites/'.$site->id, ['confirmation' => 'old.example.com'])->assertSessionHasNoErrors();
         Http::assertSent(fn (Request $request): bool => $request->url() === self::LICENSING_API.'/api/v1/installation/license?sites=1');
     }
+
+    public function test_the_status_command_tells_the_grace_period_from_the_cut(): void
+    {
+        $until = now()->utc()->addDays(10)->startOfSecond();
+        $this->holdLicense(['sites' => 4, 'maxSites' => 3, 'overLimit' => true, 'overLimitUntil' => $until->toIso8601String()]);
+        $this->artisan('perysee:license', ['action' => 'status'])
+            ->expectsOutputToContain('Plan: pro (4 sites, the plan covers 3: paid modules until '.$until->toDateString())
+            ->doesntExpectOutputToContain('free features only')
+            ->assertSuccessful();
+
+        $this->holdLicense(['sites' => 4, 'maxSites' => 3, 'overLimit' => true, 'overLimitUntil' => null]);
+        $this->artisan('perysee:license', ['action' => 'status'])
+            ->expectsOutputToContain('Plan: pro (4 sites, the plan covers 3: free features only on this instance)')
+            ->assertSuccessful();
+    }
 }

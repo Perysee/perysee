@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Licensing\LicenseException;
 use App\Licensing\Licensing;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
 /**
@@ -50,7 +51,7 @@ class LicenseCommand extends Command
         $status = $licensing->status();
         $this->line("State: {$status['state']}");
         if ($status['plan'] !== null) {
-            $this->line("Plan: {$status['plan']}".($status['over_limit'] ? ' (over the number of sites of the account: free features only)' : ''));
+            $this->line("Plan: {$status['plan']}".($status['over_limit'] ? ' ('.$this->overLimit($status).')' : ''));
             $this->line('Entitlements: '.(implode(', ', $status['entitlements']) ?: 'none'));
             $this->line("Valid until: {$status['valid_until']}, confirmed {$status['verified_at']}");
         }
@@ -59,5 +60,14 @@ class LicenseCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** During the grace period the paid modules still load; after it, this instance runs the free features only. */
+    private function overLimit(array $status): string
+    {
+        $sites = $status['sites'] !== null && $status['max_sites'] !== null ? "{$status['sites']} sites, the plan covers {$status['max_sites']}: " : 'over the sites of the plan: ';
+        $until = $status['over_limit_until'] !== null ? CarbonImmutable::parse($status['over_limit_until']) : null;
+
+        return $sites.($until?->isFuture() ? "paid modules until {$until->toIso8601String()}" : 'free features only on this instance');
     }
 }
