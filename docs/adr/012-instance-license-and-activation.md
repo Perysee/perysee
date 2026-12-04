@@ -6,7 +6,7 @@ Status: proposed
 
 Paid modules need to know whether an instance is entitled to them. Perysee is AGPL-3.0-only and runs on servers its
 owners control, so no check can be tamper-proof; the aim is a fair, robust check that never harms collection or data,
-and that sends Perysee nothing about the sites or their visitors. The module catalog stays anonymous (tested in
+and that sends Perysee nothing about the sites or their visitors beyond how many there are. The module catalog stays anonymous (tested in
 `ModuleCatalogTest`), so the license must not piggyback on it.
 
 ## Decision
@@ -14,8 +14,8 @@ and that sends Perysee nothing about the sites or their visitors. The module cat
 - **Activation by key.** The customer creates an installation in their Perysee account, which shows a one-time
   activation key (valid 7 days). An administrator pastes it in Settings › License (or runs
   `php artisan perysee:license activate`, hidden prompt). The instance sends the key, a random instance identifier
-  generated once (`analytics_state.instance_id`), `APP_URL` and its version, and receives an installation token and a
-  signed license. Nothing is sent to Perysee before an activation.
+  generated once (`analytics_state.instance_id`), `APP_URL`, its version and how many sites it tracks, and receives an
+  installation token and a signed license. Nothing is sent to Perysee before an activation.
 - **Signed license.** The API signs a JSON document with Ed25519 and sends the exact string it signed; the instance
   verifies those bytes before reading them, with the public keys of `resources/license-keys.json` (by key id, so keys
   can rotate). The license key pair is not the module signing pair. The document carries the plan, the entitlements
@@ -28,6 +28,12 @@ and that sends Perysee nothing about the sites or their visitors. The module cat
   application key. A failed refresh keeps the last license and records why. A license counts while it is within
   `validUntil` and was confirmed by Perysee within `perysee.licensing.offline_days` (14). A 401 means the installation
   was revoked: the license is dropped at once.
+- **Sites.** Plans are sold by number of sites, counted across every instance of the account, wherever each instance is
+  deployed. An instance reports how many sites it tracks (demo sites and sites being deleted left out) at activation and
+  at each refresh (`?sites=`): a number, never names, addresses or audience. The license carries the account total
+  (`sites`) and, when it is over the plan, `overLimit` with `overLimitUntil`, the end of a 14-day warning. After it, the
+  API signs the instances that go over the plan, the last activated first, as free. Older documents without these two
+  fields still verify.
 - **Deactivation** tells Perysee (which frees the place in the account) and forgets the license. A license that does
   not verify at activation is deactivated at once, so the spent key does not leave an unusable installation.
 - **What it controls.** `Licensing::grants($entitlement)` says whether a valid license covers an entitlement. When

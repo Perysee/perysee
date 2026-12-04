@@ -12,8 +12,9 @@ use Throwable;
 
 /**
  * Talks to the licensing routes of the Perysee API. It is only called after an administrator pasted an activation
- * key: an instance that never activates a license never contacts it. Nothing about the sites or their audience is
- * sent, only the instance identifier, its address and its version.
+ * key: an instance that never activates a license never contacts it. It sends the instance identifier, its address,
+ * its version and how many sites it tracks, since plans are sold by number of sites: a number only, never the names,
+ * addresses or audience of the sites.
  */
 final class LicenseClient
 {
@@ -22,10 +23,11 @@ final class LicenseClient
     /**
      * @return array{token: string, license: mixed}
      */
-    public function activate(string $key, string $instanceId, string $url): array
+    public function activate(string $key, string $instanceId, string $url, int $sites): array
     {
         $data = $this->read(fn (PendingRequest $request) => $request->post($this->url('activate'), [
             'activationKey' => $key, 'instanceId' => $instanceId, 'url' => $url, 'coreVersion' => (string) config('perysee.version'),
+            'sites' => $sites,
         ]));
         if (! is_string($data['token'] ?? null) || $data['token'] === '') {
             throw new LicenseException('Perysee did not send an installation token.');
@@ -34,9 +36,9 @@ final class LicenseClient
         return ['token' => $data['token'], 'license' => $data['license'] ?? null];
     }
 
-    public function license(string $token): mixed
+    public function license(string $token, int $sites): mixed
     {
-        return $this->read(fn (PendingRequest $request) => $request->withToken($token)->get($this->url('license')))['license'] ?? null;
+        return $this->read(fn (PendingRequest $request) => $request->withToken($token)->get($this->url('license'), ['sites' => $sites]))['license'] ?? null;
     }
 
     public function deactivate(string $token): void

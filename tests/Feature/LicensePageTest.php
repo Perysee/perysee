@@ -36,7 +36,7 @@ class LicensePageTest extends TestCase
     {
         Http::fake([
             self::LICENSING_API.'/api/v1/installation/activate' => Http::response(['token' => $this->fakeInstallationToken(), 'license' => $this->signedLicense()]),
-            self::LICENSING_API.'/api/v1/installation/license' => Http::response(['license' => $this->signedLicense(['plan' => 'agency'])]),
+            self::LICENSING_API.'/api/v1/installation/license*' => Http::response(['license' => $this->signedLicense(['plan' => 'agency'])]),
             self::LICENSING_API.'/api/v1/installation/deactivate' => Http::response(null, 204),
         ]);
     }
@@ -66,6 +66,7 @@ class LicensePageTest extends TestCase
         $this->post('/settings/license', ['key' => self::KEY])->assertRedirect('/settings/license')->assertSessionHas('status');
         $response = $this->get('/settings/license');
         $response->assertInertia(fn (Assert $page) => $page->where('license.state', 'valid')->where('license.plan', 'pro'));
+        $this->get('/settings/license')->assertInertia(fn (Assert $page) => $page->where('license.local_sites', 0));
         $this->assertStringNotContainsString($this->fakeInstallationToken(), $response->getContent());
         $this->assertStringNotContainsString(self::KEY, json_encode(session()->all()));
 

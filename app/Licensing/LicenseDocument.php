@@ -26,6 +26,8 @@ final readonly class LicenseDocument
         public bool $overLimit,
         public CarbonImmutable $issuedAt,
         public CarbonImmutable $validUntil,
+        public ?int $sites = null,
+        public ?CarbonImmutable $overLimitUntil = null,
     ) {}
 
     /**
@@ -82,17 +84,21 @@ final readonly class LicenseDocument
         $valid = is_int($data['installationId'] ?? null) && is_string($data['instanceId'] ?? null) && is_string($data['plan'] ?? null)
             && is_array($entitlements) && array_is_list($entitlements) && array_filter($entitlements, 'is_string') === $entitlements
             && (($data['maxSites'] ?? null) === null || is_int($data['maxSites'])) && is_bool($data['overLimit'] ?? null)
-            && is_string($data['issuedAt'] ?? null) && is_string($data['validUntil'] ?? null);
+            && is_string($data['issuedAt'] ?? null) && is_string($data['validUntil'] ?? null)
+            // Sent by newer APIs only: the sites the account tracks, and when an over-limit warning ends.
+            && (($data['sites'] ?? null) === null || is_int($data['sites']))
+            && (($data['overLimitUntil'] ?? null) === null || is_string($data['overLimitUntil']));
         if (! $valid) {
             throw new LicenseException('The license sent by Perysee cannot be read.');
         }
         try {
             $issuedAt = CarbonImmutable::parse($data['issuedAt'])->utc();
             $validUntil = CarbonImmutable::parse($data['validUntil'])->utc();
+            $overLimitUntil = is_string($data['overLimitUntil'] ?? null) ? CarbonImmutable::parse($data['overLimitUntil'])->utc() : null;
         } catch (Throwable) {
             throw new LicenseException('The license sent by Perysee cannot be read.');
         }
 
-        return new self($data['installationId'], $data['instanceId'], $data['plan'], $entitlements, $data['maxSites'] ?? null, $data['overLimit'], $issuedAt, $validUntil);
+        return new self($data['installationId'], $data['instanceId'], $data['plan'], $entitlements, $data['maxSites'] ?? null, $data['overLimit'], $issuedAt, $validUntil, $data['sites'] ?? null, $overLimitUntil);
     }
 }

@@ -8,6 +8,7 @@ use App\Analytics\InstanceHealth;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -50,7 +51,7 @@ class Licensing
         if (($saved['token'] ?? null) !== null) {
             throw new LicenseException('A license is already active. Deactivate it first.');
         }
-        $answer = $this->client->activate(trim($key), $this->instanceId(), (string) config('app.url'));
+        $answer = $this->client->activate(trim($key), $this->instanceId(), (string) config('app.url'), $this->trackedSites());
         try {
             $this->check($answer['license']);
         } catch (LicenseException $exception) {
@@ -79,7 +80,7 @@ class Licensing
         }
         $now = now('UTC')->toIso8601String();
         try {
-            $license = $this->client->license($token);
+            $license = $this->client->license($token, $this->trackedSites());
             $this->check($license);
             $this->state->put(self::STATE, ['license' => $license, 'verified_at' => $now, 'checked_at' => $now, 'error' => null] + $saved);
         } catch (LicenseException $exception) {
@@ -89,6 +90,15 @@ class Licensing
         }
 
         return $this->status();
+    }
+
+    /**
+     * How many sites this instance tracks, as plans count them: demo sites and sites being deleted left out. Only this
+     * number is sent to Perysee.
+     */
+    public function trackedSites(): int
+    {
+        return DB::table('websites')->where('is_demo', false)->whereNull('deleting_at')->count();
     }
 
     /** Releases the license so its place can serve another instance. */
@@ -136,14 +146,14 @@ class Licensing
     /**
      * What the administration shows. Never contains the token.
      *
-     * @return array{state: string, plan: ?string, entitlements: list<string>, max_sites: ?int, over_limit: bool, valid_until: ?string, verified_at: ?string, offline_until: ?string, checked_at: ?string, error: ?string, instance_id: string}
+     * @return array{state: string, plan: ?string, entitlements: list<string>, max_sites: ?int, sites: ?int, over_limit: bool, over_limit_until: ?string, valid_until: ?string, verified_at: ?string, offline_until: ?string, checked_at: ?string, error: ?string, instance_id: string}
      */
     public function status(): array
     {
         $saved = $this->saved();
         $status = [
             'state' => ($saved['revoked'] ?? false) === true ? 'revoked' : 'none', 'plan' => null, 'entitlements' => [], 'max_sites' => null,
-            'over_limit' => false, 'valid_until' => null, 'verified_at' => null, 'offline_until' => null,
+            'sites' => null, 'over_limit' => false, 'over_limit_until' => null, 'valid_until' => null, 'verified_at' => null, 'offline_until' => null,
             'checked_at' => $saved['checked_at'] ?? null, 'error' => $saved['error'] ?? null, 'instance_id' => $this->instanceId(),
         ];
         $document = $this->document($saved['license'] ?? null);
@@ -157,7 +167,8 @@ class Licensing
         return [
             'state' => $now->lessThanOrEqualTo($document->validUntil) && $now->lessThanOrEqualTo($offlineUntil) ? 'valid' : 'expired',
             'plan' => $document->plan, 'entitlements' => $document->entitlements, 'max_sites' => $document->maxSites,
-            'over_limit' => $document->overLimit, 'valid_until' => $document->validUntil->toIso8601String(),
+            'sites' => $document->sites, 'over_limit' => $document->overLimit,
+            'over_limit_until' => $document->overLimitUntil?->toIso8601String(), 'valid_until' => $document->validUntil->toIso8601String(),
             'verified_at' => $verifiedAt->toIso8601String(), 'offline_until' => $offlineUntil->toIso8601String(),
         ] + $status;
     }

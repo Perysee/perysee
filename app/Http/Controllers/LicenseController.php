@@ -20,7 +20,7 @@ class LicenseController extends Controller
     {
         abort_unless($request->user()->is_admin, 403);
 
-        return Ui::render('settings.license', ['license' => $licensing->status()]);
+        return Ui::render('settings.license', ['license' => $licensing->status() + ['local_sites' => $licensing->trackedSites()]]);
     }
 
     public function activate(Request $request, Licensing $licensing): RedirectResponse

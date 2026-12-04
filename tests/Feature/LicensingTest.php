@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Analytics\InstanceHealth;
 use App\Licensing\LicenseException;
 use App\Licensing\Licensing;
+use App\Models\Website;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -119,13 +120,50 @@ class LicensingTest extends TestCase
     public function test_a_refresh_uses_the_token_and_replaces_the_license(): void
     {
         $this->activated();
-        Http::fake([self::API.'/api/v1/installation/license' => Http::response(['license' => $this->signed(['plan' => 'agency', 'entitlements' => ['white-label']])])]);
+        Http::fake([self::API.'/api/v1/installation/license*' => Http::response(['license' => $this->signed(['plan' => 'agency', 'entitlements' => ['white-label']])])]);
 
         $this->licensing()->refresh();
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === self::API.'/api/v1/installation/license' && $request->header('Authorization') === ['Bearer '.$this->fakeInstallationToken()]);
+        Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), self::API.'/api/v1/installation/license?') && $request->header('Authorization') === ['Bearer '.$this->fakeInstallationToken()]);
         $this->assertSame('agency', $this->licensing()->status()['plan']);
         $this->assertTrue($this->licensing()->grants('white-label'));
+    }
+
+    public function test_the_instance_reports_only_how_many_sites_it_tracks(): void
+    {
+        Website::factory()->count(2)->create();
+        Website::factory()->create(['is_demo' => true]);
+        Website::factory()->create(['deleting_at' => now()]);
+
+        $this->activated();
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::API.'/api/v1/installation/activate' && $request['sites'] === 2);
+
+        Website::factory()->create();
+        Http::fake([self::API.'/api/v1/installation/license*' => Http::response(['license' => $this->signed()])]);
+        $this->licensing()->refresh();
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::API.'/api/v1/installation/license?sites=3');
+    }
+
+    public function test_the_status_tells_when_the_account_tracks_more_sites_than_its_plan(): void
+    {
+        $until = now('UTC')->addDays(9)->startOfSecond();
+        Http::fake([self::API.'/api/v1/installation/activate' => Http::response(['token' => $this->fakeInstallationToken(), 'license' => $this->signed(['sites' => 5, 'overLimit' => true, 'overLimitUntil' => $until->toIso8601String()])])]);
+        $this->licensing()->activate('pact_placeholder-key');
+
+        $status = $this->licensing()->status();
+        $this->assertSame(5, $status['sites']);
+        $this->assertTrue($status['over_limit']);
+        $this->assertSame($until->toIso8601String(), $status['over_limit_until']);
+    }
+
+    public function test_a_license_from_an_older_api_without_the_site_count_is_still_read(): void
+    {
+        $this->activated();
+
+        $status = $this->licensing()->status();
+        $this->assertSame('valid', $status['state']);
+        $this->assertNull($status['sites']);
+        $this->assertNull($status['over_limit_until']);
     }
 
     public function test_an_unreachable_api_keeps_the_license_for_the_offline_period_only(): void
