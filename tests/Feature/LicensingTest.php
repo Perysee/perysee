@@ -154,6 +154,15 @@ class LicensingTest extends TestCase
         $this->assertSame(5, $status['sites']);
         $this->assertTrue($status['over_limit']);
         $this->assertSame($until->toIso8601String(), $status['over_limit_until']);
+        $this->assertSame('grace', $status['over_limit_state']);
+    }
+
+    public function test_the_status_says_when_this_instance_was_cut_for_going_over_the_plan(): void
+    {
+        Http::fake([self::API.'/api/v1/installation/activate' => Http::response(['token' => $this->fakeInstallationToken(), 'license' => $this->signed(['plan' => 'free', 'entitlements' => [], 'sites' => 5, 'overLimit' => true])])]);
+        $this->licensing()->activate('pact_placeholder-key');
+
+        $this->assertSame('cut', $this->licensing()->status()['over_limit_state']);
     }
 
     public function test_a_license_from_an_older_api_without_the_site_count_is_still_read(): void
@@ -164,6 +173,7 @@ class LicensingTest extends TestCase
         $this->assertSame('valid', $status['state']);
         $this->assertNull($status['sites']);
         $this->assertNull($status['over_limit_until']);
+        $this->assertNull($status['over_limit_state']);
     }
 
     public function test_an_unreachable_api_keeps_the_license_for_the_offline_period_only(): void

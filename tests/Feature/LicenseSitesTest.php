@@ -48,7 +48,8 @@ class LicenseSitesTest extends TestCase
         Website::factory()->count(2)->create();
         $this->licensed(sites: 3, reported: 2);
 
-        $this->createSite()->assertSessionHasNoErrors()->assertSessionHas('warning', fn (string $warning): bool => str_contains($warning, '4 sites') && str_contains($warning, 'covers 3'));
+        $until = now()->addDays(14)->toDateString();
+        $this->createSite()->assertSessionHasNoErrors()->assertSessionHas('warning', fn (string $warning): bool => str_contains($warning, 'about 4 sites') && str_contains($warning, 'covers 3') && str_contains($warning, "until {$until}"));
 
         Http::assertSent(fn (Request $request): bool => $request->url() === self::LICENSING_API.'/api/v1/installation/license?sites=3');
         $this->get('/sites')->assertInertia(fn (Assert $page) => $page->where('flash.warning', fn (?string $warning): bool => str_contains((string) $warning, '4 sites')));
@@ -95,5 +96,17 @@ class LicenseSitesTest extends TestCase
         $this->artisan('perysee:license', ['action' => 'status'])
             ->expectsOutputToContain('Plan: pro (4 sites, the plan covers 3: free features only on this instance)')
             ->assertSuccessful();
+    }
+
+    public function test_a_site_added_during_the_grace_period_gives_its_end(): void
+    {
+        Website::factory()->count(3)->create();
+        $until = now()->utc()->addDays(5)->startOfSecond();
+        $this->holdLicense(['sites' => 4, 'maxSites' => 3, 'overLimit' => true, 'overLimitUntil' => $until->toIso8601String()]);
+        $state = app(InstanceHealth::class);
+        $state->put(Licensing::STATE, ['reported_sites' => 3] + $state->get(Licensing::STATE));
+        Http::fake([self::LICENSING_API.'/api/v1/installation/license*' => Http::response(['license' => $this->signedLicense(['sites' => 5, 'maxSites' => 3])])]);
+
+        $this->createSite()->assertSessionHas('warning', fn (string $warning): bool => str_contains($warning, 'about 5 sites') && str_contains($warning, "until {$until->toDateString()}"));
     }
 }

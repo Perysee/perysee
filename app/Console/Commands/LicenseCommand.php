@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Licensing\LicenseException;
 use App\Licensing\Licensing;
-use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
 /**
@@ -66,8 +65,7 @@ class LicenseCommand extends Command
     private function overLimit(array $status): string
     {
         $sites = $status['sites'] !== null && $status['max_sites'] !== null ? "{$status['sites']} sites, the plan covers {$status['max_sites']}: " : 'over the sites of the plan: ';
-        $until = $status['over_limit_until'] !== null ? CarbonImmutable::parse($status['over_limit_until']) : null;
 
-        return $sites.($until?->isFuture() ? "paid modules until {$until->toIso8601String()}" : 'free features only on this instance');
+        return $sites.($status['over_limit_state'] === 'grace' ? "paid modules until {$status['over_limit_until']}" : 'free features only on this instance');
     }
 }

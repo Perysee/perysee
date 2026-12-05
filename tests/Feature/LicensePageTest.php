@@ -73,7 +73,8 @@ class LicensePageTest extends TestCase
         $this->post('/settings/license/refresh')->assertRedirect('/settings/license');
         $this->assertSame('agency', app(Licensing::class)->status()['plan']);
 
-        $this->delete('/settings/license')->assertRedirect('/settings/license');
+        $this->delete('/settings/license')->assertRedirect('/settings/license')
+            ->assertSessionHas('status', fn (string $status): bool => str_contains($status, 'no longer count toward your plan'));
         $this->assertSame('none', app(Licensing::class)->status()['state']);
     }
 

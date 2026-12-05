@@ -53,6 +53,6 @@ class LicenseController extends Controller
             return redirect()->route('settings.license')->with('error', $exception->getMessage());
         }
 
-        return redirect()->route('settings.license')->with('status', 'License deactivated. Its place is free for another instance.');
+        return redirect()->route('settings.license')->with('status', 'License deactivated. The sites of this instance no longer count toward your plan.');
     }
 }

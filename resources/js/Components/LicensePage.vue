@@ -20,7 +20,7 @@ const overLimit = computed(() => {
     const sites = props.license.sites;
     const covered = props.license.max_sites;
     const count = sites && covered ? `Your instances track ${sites} sites, and your plan covers ${covered}.` : "Your instances track more sites than your plan covers.";
-    if (props.license.plan === "free") {
+    if (props.license.over_limit_state === "cut") {
         return { color: "error", title: "Over the number of sites of the account", description: "This instance goes over the sites of the plan, so it only has the free features. Choose a plan with more sites, or remove sites, then check now." };
     }
     const until = props.license.over_limit_until ? ` Everything keeps working until ${day(props.license.over_limit_until)}; after that, the instances that go over the plan, the last linked first, lose the paid modules.` : "";
@@ -59,7 +59,8 @@ const deactivate = () => {
             <div><dt class="text-muted">Last confirmed by Perysee</dt><dd>{{ date(license.verified_at) }}</dd></div>
         </dl>
         <p class="data-note mt-4">
-            Perysee confirms the license once a day. If it cannot be reached, the license keeps working until {{ date(license.offline_until) }}.
+            Perysee confirms the license once a day, and at once when a site is added or removed; each check sends how many sites this instance tracks, nothing else about them.
+            If Perysee cannot be reached, the license keeps working until {{ date(license.offline_until) }}.
             <template v-if="license.error"> Last check: {{ license.error }}</template>
         </p>
         <div class="flex flex-wrap gap-3 mt-4">

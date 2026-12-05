@@ -17,7 +17,7 @@ Schedule::command('perysee:modules catalog --refresh-only')->dailyAt('04:43');
 // The license is confirmed daily, at a time drawn from the instance (not everyone at once); nothing is sent before an activation.
 // The hour and minute come from the application key: stable for one instance, spread across instances.
 $licenseSlot = crc32((string) config('app.key'));
-Schedule::command('perysee:license refresh --quiet-if-none')->dailyAt(sprintf('%02d:%02d', 1 + intdiv($licenseSlot % 300, 60), $licenseSlot % 60));
+Schedule::command('perysee:license refresh --quiet-if-none')->dailyAt(sprintf('%02d:%02d', 1 + intdiv($licenseSlot % 300, 60), $licenseSlot % 60))->withoutOverlapping();
 
 // two-factor: retention of the access log (90 days) and of the open-sessions list
 Schedule::command('perysee:prune-access-log --limit=1000')->hourly()->withoutOverlapping();

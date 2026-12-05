@@ -130,7 +130,10 @@ class Licensing
             return null;
         }
 
-        return __('Your Perysee account now tracks :sites sites and your plan covers :covered. Everything keeps working for 14 days: choose a plan with more sites in your Perysee account, or remove sites.', ['sites' => $sites, 'covered' => $document->maxSites]);
+        // A grace period already running keeps its end; otherwise Perysee starts one when it counts this site.
+        $until = $document->overLimit && $document->overLimitUntil !== null ? $document->overLimitUntil : CarbonImmutable::now('UTC')->addDays(14);
+
+        return __('Your Perysee account now tracks about :sites sites and your plan covers :covered. Everything keeps working until :until: choose a plan with more sites in your Perysee account, or remove sites.', ['sites' => $sites, 'covered' => $document->maxSites, 'until' => $until->toDateString()]);
     }
 
     /** Releases the license so its place can serve another instance. */
@@ -178,14 +181,14 @@ class Licensing
     /**
      * What the administration shows. Never contains the token.
      *
-     * @return array{state: string, plan: ?string, entitlements: list<string>, max_sites: ?int, sites: ?int, over_limit: bool, over_limit_until: ?string, valid_until: ?string, verified_at: ?string, offline_until: ?string, checked_at: ?string, error: ?string, instance_id: string}
+     * @return array{state: string, plan: ?string, entitlements: list<string>, max_sites: ?int, sites: ?int, over_limit: bool, over_limit_until: ?string, over_limit_state: ?string, valid_until: ?string, verified_at: ?string, offline_until: ?string, checked_at: ?string, error: ?string, instance_id: string}
      */
     public function status(): array
     {
         $saved = $this->saved();
         $status = [
             'state' => ($saved['revoked'] ?? false) === true ? 'revoked' : 'none', 'plan' => null, 'entitlements' => [], 'max_sites' => null,
-            'sites' => null, 'over_limit' => false, 'over_limit_until' => null, 'valid_until' => null, 'verified_at' => null, 'offline_until' => null,
+            'sites' => null, 'over_limit' => false, 'over_limit_until' => null, 'over_limit_state' => null, 'valid_until' => null, 'verified_at' => null, 'offline_until' => null,
             'checked_at' => $saved['checked_at'] ?? null, 'error' => $saved['error'] ?? null, 'instance_id' => $this->instanceId(),
         ];
         $document = $this->document($saved['license'] ?? null);
@@ -200,9 +203,23 @@ class Licensing
             'state' => $now->lessThanOrEqualTo($document->validUntil) && $now->lessThanOrEqualTo($offlineUntil) ? 'valid' : 'expired',
             'plan' => $document->plan, 'entitlements' => $document->entitlements, 'max_sites' => $document->maxSites,
             'sites' => $document->sites, 'over_limit' => $document->overLimit,
-            'over_limit_until' => $document->overLimitUntil?->toIso8601String(), 'valid_until' => $document->validUntil->toIso8601String(),
+            'over_limit_until' => $document->overLimitUntil?->toIso8601String(), 'over_limit_state' => $this->overLimitState($document, $now),
+            'valid_until' => $document->validUntil->toIso8601String(),
             'verified_at' => $verifiedAt->toIso8601String(), 'offline_until' => $offlineUntil->toIso8601String(),
         ] + $status;
+    }
+
+    /**
+     * Over the sites of the plan, the account first gets a grace period (paid modules still load until overLimitUntil);
+     * after it, this instance is cut and runs the free features only. Null when the account is within its plan.
+     */
+    private function overLimitState(LicenseDocument $document, CarbonImmutable $now): ?string
+    {
+        if (! $document->overLimit) {
+            return null;
+        }
+
+        return $document->overLimitUntil !== null && $document->overLimitUntil->greaterThan($now) ? 'grace' : 'cut';
     }
 
     /** Verifies a license for this instance, or throws. */
