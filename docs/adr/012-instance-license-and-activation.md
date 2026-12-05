@@ -1,6 +1,6 @@
 # 012. Instance license and activation
 
-Status: proposed
+Status: accepted
 
 ## Context
 
@@ -34,7 +34,7 @@ and that sends Perysee nothing about the sites or their visitors beyond how many
   (`sites`) and, when it is over the plan, `overLimit` with `overLimitUntil`, the end of a 14-day warning. After it, the
   API signs the instances that go over the plan, the last activated first, as free. Older documents without these two
   fields still verify.
-- **Deactivation** tells Perysee (which frees the place in the account) and forgets the license. A license that does
+- **Deactivation** tells Perysee (the sites of this instance stop counting toward the plan) and forgets the license. A license that does
   not verify at activation is deactivated at once, so the spent key does not leave an unusable installation.
 - **What it controls.** `Licensing::grants($entitlement)` says whether a valid license covers an entitlement. When
   a license lapses, paid modules stop; collection and data are never touched.

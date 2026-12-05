@@ -96,6 +96,29 @@ php artisan perysee:make-module pdf-export --name="PDF export"
 
 Si un module empêche l'instance de démarrer, `PERYSEE_MODULES=false` dans `.env` la lance sans modules. Le guide d'écriture et le catalogue sont dans la documentation (*Modules*).
 
+## Licence des modules payants
+
+Les modules payants (Annotations, White label) se chargent sur une instance reliée à un compte Perysee dont l'offre les inclut. La clé d'activation se crée dans le compte, puis se colle dans **Paramètres → Licence** :
+
+```sh
+php artisan perysee:license activate   # demande la clé sans l'afficher
+php artisan perysee:license status
+php artisan perysee:license refresh
+php artisan perysee:license deactivate
+```
+
+Les offres comptent les sites, additionnés sur toutes les instances du compte. Au-delà, 14 jours de grâce, puis les instances en trop, la dernière reliée d'abord, repassent aux fonctions gratuites. La collecte et les données n'en dépendent jamais.
+
+## Connexions sortantes
+
+L'instance ne contacte l'extérieur que pour ces trois usages, chacun désactivable :
+
+| Usage | Destination | Ce qui est envoyé | Désactiver |
+| --- | --- | --- | --- |
+| Recherche de mise à jour, une fois par jour | API GitHub (`Perysee/perysee`) | La version, dans l'agent utilisateur | `PERYSEE_UPDATE_CHECK=false` |
+| Catalogue de modules, une fois par jour | `api.perysee.com` | La version, dans l'agent utilisateur | `PERYSEE_MODULE_CATALOG=false` |
+| Licence, une fois par jour et à l'ajout ou à la suppression d'un site | `api.perysee.com` | L'identifiant d'instance, `APP_URL`, la version et le nombre de sites ; jamais leur nom ni leur audience | Ne pas activer de licence, ou la désactiver |
+
 ## Documentation
 
 Les guides sont dans `perysee-web/apps/docs/` (`npm run dev:docs` depuis `perysee-web/`, [localhost:3001](http://localhost:3001)) : [installation](http://localhost:3001/getting-started/shared-hosting), [Lueur et consentement](http://localhost:3001/tracking/installation), [confidentialité](http://localhost:3001/tracking/privacy).

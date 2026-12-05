@@ -15,6 +15,6 @@ Decisions that shape the code and that a contributor would otherwise have to red
 | [009](009-continuity-log-and-configuration-audit.md) | Continuity log and configuration audit | proposed |
 | [010](010-session-purge-beyond-statistics-retention.md) | Session purge beyond the statistics retention | proposed |
 | [011](011-storage-budget-and-adaptive-retention.md) | Storage budget and adaptive retention | proposed |
-| [012](012-instance-license-and-activation.md) | Instance license and activation | proposed |
+| [012](012-instance-license-and-activation.md) | Instance license and activation | accepted |
 
 To add one, copy the structure of an existing record (Context, Decision, Consequences), take the next number and update this table.
