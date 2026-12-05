@@ -29,6 +29,8 @@ function fixture(t) {
     writeFileSync(join(source, 'resources/geoip/country.mmdb'), db);
     writeFileSync(join(source, 'resources/geoip/manifest.json'), JSON.stringify({edition:'test',sha256:createHash('sha256').update(db).digest('hex')}));
     writeFileSync(join(source, 'vendor/composer/installed.json'), JSON.stringify({ dev: false, packages: [] }));
+    writeFileSync(join(source, 'resources/license-keys.json'), JSON.stringify({ keys: { 'lic-prod1': 'cHVibGljIGtleQ==' } }));
+    writeFileSync(join(source, 'resources/module-keys.json'), JSON.stringify({ keys: { k1: 'cHVibGljIGtleQ==' } }));
     mkdirSync(join(source, 'public/build/assets'), { recursive: true });
     writeFileSync(join(source, 'public/build/manifest.json'), JSON.stringify({ 'resources/js/app.js': { file: 'assets/app.js' } }));
     writeFileSync(join(source, 'public/build/assets/app.js'), 'console.log("production")');
@@ -52,6 +54,20 @@ test('a release whose tag differs from the version in config/perysee.php is refu
     assert.notEqual(result.status, 0);
     assert.match(result.stderr + result.stdout, /declares version 1\.2\.2 but the release is v1\.2\.3/);
     assert.equal(existsSync(join(f.output, 'perysee.zip')), false);
+});
+test('a release that trusts a development or staging key, or no license key, is refused', t => {
+    for (const [file, keys, message] of [
+        ['resources/license-keys.json', { 'lic-staging1': 'eA==' }, /license-keys\.json trusts the key lic-staging1/],
+        ['resources/module-keys.json', { k1: 'eA==', dev1: 'eA==' }, /module-keys\.json trusts the key dev1/],
+        ['resources/license-keys.json', {}, /license-keys\.json lists no key/],
+    ]) {
+        const f = fixture(t);
+        writeFileSync(join(f.source, file), JSON.stringify({ keys }));
+        const result = run(join(scripts, 'build-release.php'), ['--source', f.source, '--output', f.output, '--version', 'v1.2.3', '--repository', 'example/perysee']);
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr + result.stdout, message);
+        assert.equal(existsSync(join(f.output, 'perysee.zip')), false);
+    }
 });
 function install(f, target, extra = []) {
     return run(join(f.output, 'install.php'), ['--archive', join(f.output, 'perysee.zip'),
