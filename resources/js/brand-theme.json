@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "colors": {
     "primary": "brand",
     "secondary": "brand",
@@ -9,7 +9,7 @@
     "error": "brand",
     "neutral": "custom-neutral"
   },
-  "radius": 0,
+  "radius": 0.25,
   "font": {
     "sans": "Inter",
     "serif": "Inter",
@@ -62,7 +62,10 @@
     "tokens": {
       "light": {
         "--ui-primary": "#0066CC",
-        "--ui-radius": "0",
+        "--ui-radius": "0.25rem",
+        "--brand-radius-control": "calc(var(--ui-radius) * 1.5)",
+        "--brand-radius-panel": "calc(var(--ui-radius) * 2.5)",
+        "--brand-radius-window": "calc(var(--ui-radius) * 3.5)",
         "--ui-bg": "#FBFBFD",
         "--ui-bg-inverted": "#1D1D1F",
         "--ui-border-inverted": "#1D1D1F",
@@ -102,7 +105,10 @@
       },
       "dark": {
         "--ui-primary": "#4791DA",
-        "--ui-radius": "0",
+        "--ui-radius": "0.25rem",
+        "--brand-radius-control": "calc(var(--ui-radius) * 1.5)",
+        "--brand-radius-panel": "calc(var(--ui-radius) * 2.5)",
+        "--brand-radius-window": "calc(var(--ui-radius) * 3.5)",
         "--ui-bg": "#080E18",
         "--ui-bg-inverted": "#F2F2F4",
         "--ui-border-inverted": "#F2F2F4",
@@ -171,6 +177,18 @@
         }
       ]
     },
+    "badge": {
+      "variants": {
+        "size": {
+          "xs": {
+            "base": "rounded-md"
+          },
+          "sm": {
+            "base": "rounded-md"
+          }
+        }
+      }
+    },
     "popover": {
       "slots": {
         "content": "brand-overlay ring-0"
@@ -203,7 +221,7 @@
     },
     "slideover": {
       "slots": {
-        "content": "brand-overlay ring-0"
+        "content": "brand-overlay brand-flush ring-0"
       }
     },
     "tooltip": {

@@ -669,7 +669,7 @@ const lastConsolidation = computed(() =>
                 size="sm"
             /><template #content
                 ><div
-                    class="data-note p-5 border border-default mt-2 space-y-2"
+                    class="data-note p-5 border border-default rounded-md mt-2 space-y-2"
                 >
                     <p>
                         Sessions are not people. Session measurement:

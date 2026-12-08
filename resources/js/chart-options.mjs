@@ -55,6 +55,7 @@ export function lineOption(
             confine: true,
             backgroundColor: background,
             borderWidth: 0,
+            borderRadius: 10,
             shadowBlur: 32,
             shadowOffsetY: 10,
             shadowColor: "rgba(29, 29, 31, 0.16)",

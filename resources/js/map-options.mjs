@@ -20,6 +20,7 @@ export function mapOption(geo, rows, theme, state = {}) {
             confine: true,
             backgroundColor: theme.background,
             borderColor: theme.border,
+            borderRadius: 10,
             textStyle: { color: theme.text },
             formatter: (entry) =>
                 `${names.get(entry.name) || entry.name}\n${Number.isFinite(entry.value) ? entry.value + " pageviews" : "No measured data"}`,
