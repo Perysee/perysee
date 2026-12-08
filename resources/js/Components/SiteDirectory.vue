@@ -2,6 +2,7 @@
 import { siteAvatar } from "../site-avatar.mjs";
 import { ref, watch } from "vue";
 import { Link, router, usePage } from "@inertiajs/vue3";
+import EmptyState from "./EmptyState.vue";
 const props = defineProps(["websites", "search"]);
 const page = usePage(),
     query = ref(props.search || "");
@@ -94,13 +95,13 @@ const columns = [
                     :aria-label="(row.original.can_update ? 'Edit ' : 'Open ') + row.original.name"
             /></template>
         </UTable>
-        <UEmpty
+        <EmptyState
             v-else
+            inset
             icon="i-tabler-world"
             :title="query ? 'No matching sites' : 'Start with your first site'"
             :description="query ? 'Try another name or domain.' : 'Add a domain and connect Lueur to see real traffic.'"
             :actions="query ? [] : [{ label: 'Add your first site', to: page.props.links['sites.create'], icon: 'i-tabler-plus' }]"
-            class="py-14"
         />
         <div v-if="websites.last_page > 1" class="dir-pages">
             <UPagination

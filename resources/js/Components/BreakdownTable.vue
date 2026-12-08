@@ -79,13 +79,14 @@ const share = (row) =>
         :columns="columns"
         :ui="{
             thead: 'border-b border-muted [&>tr]:after:hidden',
-            th: 'h-9 py-0 px-4 first:ps-[22px] last:pe-[22px] font-mono text-[11px] text-dimmed font-normal lowercase',
-            td: 'h-[52px] py-0 px-4 first:ps-[22px] last:pe-[22px] text-sm tabular-nums',
+            th: 'h-9 py-0 px-4 first:ps-6 last:pe-6 font-mono text-[11px] text-dimmed font-normal lowercase',
+            td: 'h-[52px] py-0 px-4 first:ps-6 last:pe-6 text-sm tabular-nums',
             root: 'w-full',
         }"
     >
         <template #empty
             ><EmptyState
+                inset
                 title="No data for this selection"
                 description="Adjust the period or filters, or check that the tracking snippet is installed."
         /></template>
@@ -147,7 +148,7 @@ const share = (row) =>
         /></template>
     </UTable>
     <div
-        class="flex justify-between items-center gap-4 px-5 py-2 border-t border-default text-xs text-dimmed"
+        class="flex justify-between items-center gap-4 px-6 py-2 border-t border-default text-xs text-dimmed"
     >
         <span>{{
             compact

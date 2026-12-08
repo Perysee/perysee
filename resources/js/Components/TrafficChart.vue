@@ -282,7 +282,7 @@ onBeforeUnmount(() => {
             <span>Arrow keys to pan · +/− to zoom · Home to reset</span
             ><USwitch v-model="wheel" size="sm" label="Scroll to zoom" />
         </div>
-        <p v-if="failed" class="data-note px-5 pb-4">
+        <p v-if="failed" class="data-note px-6 pb-4">
             Chart unavailable. Exact values remain available in the table.
         </p>
         <p
