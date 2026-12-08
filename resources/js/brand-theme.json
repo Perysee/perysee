@@ -177,6 +177,18 @@
         }
       ]
     },
+    "badge": {
+      "variants": {
+        "size": {
+          "xs": {
+            "base": "rounded-md"
+          },
+          "sm": {
+            "base": "rounded-md"
+          }
+        }
+      }
+    },
     "popover": {
       "slots": {
         "content": "brand-overlay ring-0"
