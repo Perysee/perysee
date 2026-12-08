@@ -49,6 +49,7 @@ class WebsiteController extends Controller
             $website = Website::create($request->siteAttributes())->refresh();
             DB::table('site_measurement_periods')->insert(['website_id' => $website->id, 'started_at' => now('UTC'), 'mode' => $website->tracking_mode]);
             $website->members()->attach($request->user(), ['role' => 'owner']);
+            $website->forgetRoles();
 
             return $website;
         });

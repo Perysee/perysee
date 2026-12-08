@@ -74,8 +74,10 @@ class InvitationAcceptanceController extends Controller
             $current = $website->members()->whereKey($user->id)->first();
             if (! $current) {
                 $website->members()->attach($user, ['role' => $invitation->role]);
+                $website->forgetRoles();
             } elseif ($invitation->role === 'owner' && $current->pivot->role !== 'owner') {
                 $website->members()->updateExistingPivot($user->id, ['role' => 'owner']);
+                $website->forgetRoles();
             }
             $invitation->forceFill(['accepted_at' => now('UTC')])->save();
             $joined = [$website->id, $invitation->role, $created, $user->id];

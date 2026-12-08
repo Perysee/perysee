@@ -33,12 +33,14 @@ final class ModuleLoader
         if (! config('perysee.modules_enabled')) {
             return;
         }
+        // The license and the catalog sources are read once for all the modules of this boot.
+        $entitlements = null;
         foreach ($this->registry->enabled() as $id => $module) {
             if (isset($this->loaded[$id])) {
                 continue;
             }
             $this->loaded[$id] = true;
-            if (($reason = $this->licenseRefusal($module)) !== null) {
+            if (($reason = $this->licenseRefusal($module, $entitlements)) !== null) {
                 // Not a failure: the module is kept, enabled, with its data, and loads again once the license covers it.
                 $this->unlicensed[$id] = $reason;
 
@@ -70,10 +72,12 @@ final class ModuleLoader
     }
 
     /** Why the license keeps this module from loading, or null. Reading the license never stops the boot. */
-    private function licenseRefusal(Module $module): ?string
+    private function licenseRefusal(Module $module, ?ModuleEntitlements &$entitlements): ?string
     {
         try {
-            return app(ModuleEntitlements::class)->allows($module->manifest)
+            $entitlements ??= app(ModuleEntitlements::class)->remembering();
+
+            return $entitlements->allows($module->manifest)
                 ? null
                 : 'The license of this instance does not include this module.';
         } catch (Throwable $exception) {

@@ -172,4 +172,17 @@ class SiteFaviconTest extends TestCase
         Http::assertSentCount(2);
         Http::assertSent(fn ($request) => $request->url() === 'https://other.example/favicon.ico');
     }
+
+    public function test_a_page_full_of_broken_icons_costs_four_requests_at_most(): void
+    {
+        $site = $this->site();
+        $links = implode('', array_map(fn (int $i) => '<link rel="icon" href="/i'.$i.'.png">', range(1, 8)));
+        Http::fake([
+            'https://example.com/favicon.ico' => Http::response('', 404),
+            'https://example.com/' => Http::response('<html><head>'.$links.'</head></html>'),
+            '*' => Http::response('', 404),
+        ]);
+        $this->get('/sites/'.$site->id.'/favicon?initials=1')->assertNoContent();
+        Http::assertSentCount(4);
+    }
 }

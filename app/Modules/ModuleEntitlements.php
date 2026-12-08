@@ -19,6 +19,13 @@ use Throwable;
  */
 final class ModuleEntitlements
 {
+    /** Kept by a copy made with remembering() only: the modules installed from the catalog, and the license status. */
+    private bool $remember = false;
+
+    private ?array $sources = null;
+
+    private ?array $status = null;
+
     public function __construct(
         private readonly ModuleCatalog $catalog,
         private readonly CatalogSignature $signature,
@@ -28,7 +35,11 @@ final class ModuleEntitlements
     /** The entitlement this module needs from the license, or null when it is free. */
     public function required(Manifest $manifest): ?string
     {
-        $source = $this->catalog->sources()[$manifest->id] ?? null;
+        $sources = $this->sources ?? $this->catalog->sources();
+        if ($this->remember) {
+            $this->sources = $sources;
+        }
+        $source = $sources[$manifest->id] ?? null;
         if (is_array($source) && ($source['requiredPlan'] ?? 'free') !== 'free') {
             return $manifest->entitlement;
         }
@@ -50,6 +61,28 @@ final class ModuleEntitlements
     {
         $entitlement = $this->required($manifest);
 
-        return $entitlement === null || $this->licensing->grants($entitlement);
+        if ($entitlement === null) {
+            return true;
+        }
+        $status = $this->status ?? $this->licensing->status();
+        if ($this->remember) {
+            $this->status = $status;
+        }
+
+        return $status['state'] === 'valid' && in_array($entitlement, $status['entitlements'], true);
+    }
+
+    /**
+     * A copy that reads the license and the catalog sources once, for checking many modules in a row (the boot).
+     * Never kept: an activation or an installation in the same request must be seen by the next check.
+     */
+    public function remembering(): self
+    {
+        $copy = clone $this;
+        $copy->remember = true;
+        $copy->sources = null;
+        $copy->status = null;
+
+        return $copy;
     }
 }
