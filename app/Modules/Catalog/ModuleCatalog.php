@@ -85,7 +85,7 @@ final class ModuleCatalog
     /**
      * Where the modules installed from the catalog came from, by module id.
      *
-     * @return array<string, array{tier: string, version: string, sha256: string, at: string}>
+     * @return array<string, array{tier: string, version: string, sha256: string, at: string, requiredPlan?: string, entitlement?: string}>
      */
     public function sources(): array
     {
@@ -97,7 +97,11 @@ final class ModuleCatalog
     public function recordSource(CatalogEntry $entry): void
     {
         $sources = $this->sources();
-        $sources[$entry->slug] = ['tier' => $entry->tier, 'version' => $entry->version, 'sha256' => (string) $entry->sha256, 'at' => now('UTC')->toIso8601String()];
+        // The plan and the entitlement are kept so a paid module still needs its license if the catalog is unreachable.
+        $sources[$entry->slug] = [
+            'tier' => $entry->tier, 'version' => $entry->version, 'sha256' => (string) $entry->sha256, 'at' => now('UTC')->toIso8601String(),
+            'requiredPlan' => $entry->requiredPlan, 'entitlement' => $entry->entitlement,
+        ];
         $this->health->put(self::SOURCES, $sources);
     }
 

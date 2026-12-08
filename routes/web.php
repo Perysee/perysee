@@ -15,6 +15,7 @@ use App\Http\Controllers\InstanceHealthController;
 use App\Http\Controllers\InstanceSecurityController;
 use App\Http\Controllers\InstanceUpdateController;
 use App\Http\Controllers\InvitationAcceptanceController;
+use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\MailSettingsController;
 use App\Http\Controllers\ModuleAssetController;
 use App\Http\Controllers\ModuleController;
@@ -95,6 +96,10 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::put('/settings/mail', [MailSettingsController::class, 'update'])->name('settings.mail.update');
         Route::delete('/settings/mail', [MailSettingsController::class, 'reset'])->name('settings.mail.reset');
         Route::post('/settings/mail/test', [MailSettingsController::class, 'test'])->middleware('throttle:mail-test')->name('settings.mail.test');
+        Route::get('/settings/license', [LicenseController::class, 'show'])->name('settings.license');
+        Route::post('/settings/license', [LicenseController::class, 'activate'])->middleware('throttle:license')->name('settings.license.activate');
+        Route::post('/settings/license/refresh', [LicenseController::class, 'refresh'])->middleware('throttle:license')->name('settings.license.refresh');
+        Route::delete('/settings/license', [LicenseController::class, 'deactivate'])->name('settings.license.deactivate');
         Route::get('/settings/modules', [ModuleController::class, 'index'])->name('modules.index');
         Route::post('/settings/modules/install', [ModuleController::class, 'install'])->name('modules.install');
         Route::post('/settings/modules/catalog/refresh', [ModuleController::class, 'refreshCatalog'])->name('modules.catalog.refresh');

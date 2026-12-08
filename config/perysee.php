@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '0.9.3',
+    'version' => '0.10.0',
     // Version of the tracker script (public/tracker/lueur.v1.js, built from resources/js/lueur.js), which has no version of
     // its own: raise it when a change of the script can move the figures. 1.0.0 counted pageviews and events; 1.1.0 added
     // the value, props and id of an event. FinalizeUpdate writes a continuity note when it changes (ADR 009).
@@ -40,6 +40,13 @@ return [
         'enabled' => (bool) env('PERYSEE_MODULE_CATALOG', true),
         'url' => env('PERYSEE_MODULE_CATALOG_URL', 'https://api.perysee.com/api/v1/catalog/modules'),
         'keys_path' => resource_path('module-keys.json'),
+    ],
+    // The license of this instance (app/Licensing). Nothing is sent before an administrator activates one.
+    'licensing' => [
+        'api_url' => env('PERYSEE_LICENSING_URL', 'https://api.perysee.com'),
+        // A license stays valid this many days after Perysee last confirmed it, so an outage never cuts anyone off.
+        'offline_days' => 14,
+        'keys_path' => resource_path('license-keys.json'),
     ],
     'module_uploads' => (bool) env('PERYSEE_MODULE_UPLOADS', true),
     'module_upload_max_kb' => (int) env('PERYSEE_MODULE_UPLOAD_MAX_KB', 20480),

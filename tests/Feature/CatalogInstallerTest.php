@@ -13,12 +13,14 @@ use App\Modules\ModuleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\SignsLicenses;
 use Tests\TestCase;
 use ZipArchive;
 
 class CatalogInstallerTest extends TestCase
 {
     use RefreshDatabase;
+    use SignsLicenses;
 
     private const CATALOG = 'https://api.perysee.test/api/v1/catalog/modules';
 
@@ -80,12 +82,29 @@ class CatalogInstallerTest extends TestCase
             'slug' => $slug, 'name' => ucfirst($slug), 'description' => 'A module.', 'version' => '1.0.0', 'requiredPlan' => 'free',
             'stability' => 'beta', 'tier' => 'official', 'api' => 1, 'core' => '0.1.0', 'downloadUrl' => $url, 'sha256' => hash('sha256', $bytes), 'keyId' => 'k1',
         ];
-        $entry['signature'] = base64_encode(sodium_crypto_sign_detached(CatalogEntry::canonicalPayload($entry), $this->secret));
+        $entry['signature'] = base64_encode(sodium_crypto_sign_detached(CatalogEntry::canonicalPayload($entry, $entry['signatureVersion'] ?? 1), $this->secret));
         Http::swap(new HttpFactory);
-        Http::fake([self::CATALOG => Http::response(['data' => [$entry]]), $entry['downloadUrl'] => Http::response($served ?? $bytes)]);
+        Http::fake([self::CATALOG => Http::response(['data' => [$entry]]), $entry['downloadUrl'] => Http::response($served ?? $bytes), ...$this->routes]);
         $this->app->make(ModuleCatalog::class)->refresh();
 
         return $slug;
+    }
+
+    /** @var array<string, mixed> Extra faked addresses for the next publish(). */
+    private array $routes = [];
+
+    /**
+     * Publishes a paid module as the API does: signed in version 2, downloaded from the API, which redirects to a
+     * short-lived address on GitHub.
+     */
+    private function publishPaid(string $bytes, array $overrides = []): string
+    {
+        $slug = $overrides['slug'] ?? 'annotations';
+        $this->routes = ['https://objects.githubusercontent.com/*' => Http::response($bytes)];
+        $api = self::LICENSING_API."/api/v1/modules/{$slug}/download";
+        $this->routes[$api] = Http::response('', 302, ['Location' => "https://objects.githubusercontent.com/{$slug}.zip?sig=short-lived"]);
+
+        return $this->publish($bytes, $overrides + ['slug' => $slug, 'requiredPlan' => 'pro', 'entitlement' => $slug, 'signatureVersion' => 2, 'downloadUrl' => $api], served: '');
     }
 
     private function installer(): CatalogInstaller
@@ -147,18 +166,85 @@ class CatalogInstallerTest extends TestCase
         $this->nothingWritten();
     }
 
-    public function test_a_paid_module_is_listed_but_cannot_be_installed_from_the_catalog(): void
+    public function test_a_paid_module_covered_by_the_license_is_downloaded_with_the_installation_token_from_the_api_only(): void
     {
+        $this->trustLicenseKey();
+        $this->holdLicense(['entitlements' => ['annotations']]);
+        $bytes = $this->archive('annotations', manifest: ['entitlement' => 'annotations']);
+        $slug = $this->publishPaid($bytes);
+
+        $manifest = $this->installer()->install($slug);
+
+        $this->assertSame('annotations', $manifest->id);
+        $this->assertFalse($this->app->make(ModuleRegistry::class)->all()['annotations']->enabled);
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), self::LICENSING_API.'/api/v1/modules/annotations/download')
+            && $request->header('Authorization') === ['Bearer '.$this->fakeInstallationToken()]);
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://objects.githubusercontent.com/'));
+        Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://objects.githubusercontent.com/') && $request->hasHeader('Authorization'));
+        $source = $this->app->make(ModuleCatalog::class)->sources()['annotations'];
+        $this->assertSame(['requiredPlan' => 'pro', 'entitlement' => 'annotations'], array_intersect_key($source, array_flip(['requiredPlan', 'entitlement'])));
+    }
+
+    public function test_a_paid_module_is_refused_without_a_license_that_covers_it_and_nothing_is_downloaded(): void
+    {
+        $this->trustLicenseKey();
+        $slug = $this->publishPaid($this->archive('annotations'));
+
+        foreach ([null, ['entitlements' => ['example']], ['entitlements' => ['annotations'], 'validUntil' => now('UTC')->subDay()->toIso8601String()]] as $license) {
+            if ($license !== null) {
+                $this->holdLicense($license);
+            }
+            try {
+                $this->installer()->install($slug);
+                $this->fail('A paid module needs a license that covers it.');
+            } catch (CatalogException $exception) {
+                $this->assertStringContainsString('Pro', $exception->getMessage());
+            }
+        }
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/download') || str_contains($request->url(), 'githubusercontent'));
+        $this->nothingWritten();
+    }
+
+    public function test_a_paid_module_signed_in_version_1_is_never_installed(): void
+    {
+        $this->trustLicenseKey();
+        $this->holdLicense(['entitlements' => ['annotations']]);
         $slug = $this->publish($this->archive('annotations'), ['slug' => 'annotations', 'requiredPlan' => 'pro']);
+
+        $this->expectException(CatalogException::class);
+        try {
+            $this->installer()->install($slug);
+        } finally {
+            Http::assertNotSent(fn ($request) => str_contains($request->url(), 'github.com'));
+            $this->nothingWritten();
+        }
+    }
+
+    public function test_the_token_never_leaves_for_an_address_outside_the_licensing_api(): void
+    {
+        $this->trustLicenseKey();
+        $this->holdLicense(['entitlements' => ['annotations']]);
+        $bytes = $this->archive('annotations', manifest: ['entitlement' => 'annotations']);
+        $slug = $this->publish($bytes, ['slug' => 'annotations', 'requiredPlan' => 'pro', 'entitlement' => 'annotations', 'signatureVersion' => 2]);
+
+        $this->installer()->install($slug);
+
+        Http::assertNotSent(fn ($request) => $request->hasHeader('Authorization'));
+    }
+
+    public function test_an_archive_whose_manifest_names_another_entitlement_is_refused(): void
+    {
+        $this->trustLicenseKey();
+        $this->holdLicense(['entitlements' => ['annotations']]);
+        $slug = $this->publishPaid($this->archive('annotations', manifest: ['entitlement' => 'something-else']));
 
         try {
             $this->installer()->install($slug);
-            $this->fail('A paid module is not distributed here.');
+            $this->fail('The manifest must name the signed entitlement.');
         } catch (CatalogException $exception) {
-            $this->assertStringContainsString('subscription', $exception->getMessage());
+            $this->assertStringContainsString('entitlement', $exception->getMessage());
         }
-
-        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'github.com'));
         $this->nothingWritten();
     }
 

@@ -6,6 +6,7 @@ use App\Analytics\Continuity\ContinuityLog;
 use App\Analytics\Diagnostics\SiteActivity;
 use App\Analytics\Reporting\Reports;
 use App\Http\Requests\SaveWebsiteRequest;
+use App\Licensing\Licensing;
 use App\Models\Website;
 use App\Modules\Events\DomainEvents;
 use App\Support\Currencies;
@@ -42,7 +43,7 @@ class WebsiteController extends Controller
         return Ui::render('sites.form', ['website' => new Website(['timezone' => 'UTC', 'allowed_domains' => [], 'tracking_mode' => 'pageviews', 'consent_required' => true]), 'currencies' => Currencies::CODES]);
     }
 
-    public function store(SaveWebsiteRequest $request): RedirectResponse
+    public function store(SaveWebsiteRequest $request, Licensing $licensing): RedirectResponse
     {
         $website = DB::transaction(function () use ($request): Website {
             $website = Website::create($request->siteAttributes())->refresh();
@@ -52,7 +53,10 @@ class WebsiteController extends Controller
             return $website;
         });
 
-        return redirect()->route('sites.show', $website)->with('status', __('Site created.'));
+        $redirect = redirect()->route('sites.show', $website)->with('status', __('Site created.'));
+        $warning = $licensing->sitesChanged();
+
+        return $warning === null ? $redirect : $redirect->with('warning', $warning);
     }
 
     public function show(Request $request, Website $website, Reports $reports): Response|RedirectResponse
@@ -72,7 +76,7 @@ class WebsiteController extends Controller
         return Ui::render('sites.show', $props);
     }
 
-    public function destroy(Request $request, Website $website): RedirectResponse
+    public function destroy(Request $request, Website $website, Licensing $licensing): RedirectResponse
     {
         Gate::authorize('update', $website);
         $request->validate(['confirmation' => ['required', 'string', Rule::in([$website->domain])]]);
@@ -80,6 +84,8 @@ class WebsiteController extends Controller
             $locked = Website::whereKey($website->id)->lockForUpdate()->firstOrFail();
             $locked->forceFill(['deleting_at' => $locked->deleting_at ?? now('UTC')])->save();
         });
+        // A site being deleted no longer counts: Perysee may lift an over-limit warning at once.
+        $licensing->sitesChanged();
 
         return redirect()->route('sites.index')->with('status', 'Collection stopped. Site data will be deleted in bounded batches by the scheduled maintenance.');
     }
