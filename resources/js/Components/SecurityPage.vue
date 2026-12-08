@@ -167,7 +167,7 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle
     height: 200px;
     background: #fff;
     border: 1px solid var(--ui-border);
-    border-radius: 0.5rem;
+    border-radius: var(--brand-radius-panel);
     overflow: hidden;
 }
 .qr-frame :deep(svg) {

@@ -31,7 +31,10 @@
 }
 :root {
 --ui-primary:#0066CC;
---ui-radius:0;
+--ui-radius:0.25rem;
+--brand-radius-control:calc(var(--ui-radius) * 1.5);
+--brand-radius-panel:calc(var(--ui-radius) * 2.5);
+--brand-radius-window:calc(var(--ui-radius) * 3.5);
 --ui-bg:#FBFBFD;
 --ui-bg-inverted:#1D1D1F;
 --ui-border-inverted:#1D1D1F;
@@ -71,7 +74,10 @@ color-scheme:light;
 }
 .dark {
 --ui-primary:#4791DA;
---ui-radius:0;
+--ui-radius:0.25rem;
+--brand-radius-control:calc(var(--ui-radius) * 1.5);
+--brand-radius-panel:calc(var(--ui-radius) * 2.5);
+--brand-radius-window:calc(var(--ui-radius) * 3.5);
 --ui-bg:#080E18;
 --ui-bg-inverted:#F2F2F4;
 --ui-border-inverted:#F2F2F4;
@@ -127,6 +133,15 @@ color-scheme:dark;
   color: var(--ui-text);
   background: var(--ui-bg-overlay);
   box-shadow: var(--brand-shadow-overlay);
+}
+/* Cards, menus, popovers and modals share the panel corner. A sheet that runs along an edge of the screen stays square. */
+.brand-panel,
+.brand-overlay {
+  border-radius: var(--brand-radius-panel);
+}
+.brand-flush,
+[data-slot="content"].brand-overlay.inset-0 {
+  border-radius: 0;
 }
 .brand-control,
 :is(input, textarea, select, [role="combobox"]) {

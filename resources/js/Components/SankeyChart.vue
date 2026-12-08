@@ -20,7 +20,7 @@ watch(expanded,async value=>{if(value)previousFocus=document.activeElement;await
 onBeforeUnmount(()=>{disposed=true;resize?.disconnect();themeObserver?.disconnect();chart?.dispose();document.removeEventListener('keydown',key);});
 </script>
 <template>
-<section ref="panel" tabindex="-1" :aria-modal="expanded ? true : undefined" :class="expanded ? 'fixed inset-4 z-50 bg-default border border-default p-5 overflow-auto shadow-xl' : 'report-panel p-5'" :role="expanded ? 'dialog' : 'region'" aria-label="Session flow Sankey">
+<section ref="panel" tabindex="-1" :aria-modal="expanded ? true : undefined" :class="expanded ? 'fixed inset-4 z-50 rounded-(--brand-radius-panel) bg-default border border-default p-5 overflow-auto shadow-xl' : 'report-panel p-5'" :role="expanded ? 'dialog' : 'region'" aria-label="Session flow Sankey">
  <header class="flex items-center justify-between gap-4 mb-4"><div><h2 class="text-sm font-medium">Session flow</h2><p class="text-xs text-muted mt-1">Proportional flows · select a link for its measured volume</p></div><UButton :icon="expanded?'i-tabler-arrows-minimize':'i-tabler-arrows-maximize'" :aria-label="expanded?'Close expanded chart':'Expand chart'" color="neutral" variant="ghost" @click="expanded=!expanded"/></header>
  <p v-if="failed" role="alert" class="text-sm text-warning">Chart unavailable. Exact values remain in the table below.</p>
  <div class="overflow-x-auto"><div ref="element" role="img" aria-label="Sankey of session progression, exits and pending sessions. See the following table for exact values." :style="{minWidth:'900px',height:Math.max(430,Math.min(1100,report.nodes.length*24))+'px'}" /></div>

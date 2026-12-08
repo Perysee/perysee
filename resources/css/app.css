@@ -1134,3 +1134,43 @@ button.metric-cell:hover {
     --tw-ring-shadow: 0 0 #0000;
     background: var(--ui-bg-panel);
 }
+
+/* Corners: the radius tokens of the theme (controls 6px, panels 10px, small labels 4px). The home and the sites
+   screens have theirs at the end of home.css. */
+.site-switch,
+.topbar-search,
+.health-badge,
+.section-link,
+.skip-link,
+.period-seg button,
+.selection-banner,
+.device-illustration,
+[role="dialog"] [role="option"] {
+    border-radius: var(--brand-radius-control);
+}
+.period-seg {
+    border-radius: calc(var(--brand-radius-control) + 3px);
+}
+.site-av,
+.source-logo,
+.topbar-kbd,
+.brand-logo-custom {
+    border-radius: var(--ui-radius);
+}
+.report-panel,
+.device-card,
+.event-grid,
+.code-block,
+.brand-menu {
+    border-radius: var(--brand-radius-panel);
+}
+/* A panel clips what runs to its edges (table rows, chart cells, event cards); `clip` leaves sticky parts alone. */
+.report-panel,
+.event-grid {
+    overflow: clip;
+}
+button.metric-cell:focus-visible,
+.event-card:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: -2px;
+}

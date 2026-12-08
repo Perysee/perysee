@@ -5,7 +5,7 @@ export function sankeyOption(report, theme = {}) {
         animation:!theme.reduced,animationDuration:350,
         textStyle:{fontFamily:theme.font || 'Inter, sans-serif',color:theme.text || '#1D1D1F'},
         aria:{enabled:true,description:'Session flows through measured steps. Link widths show session counts. Exact counts are available in the table below.'},
-        tooltip:{trigger:'item',renderMode:'richText',confine:true,backgroundColor:theme.background || '#FBFBFD',borderColor:theme.border,textStyle:{color:theme.text},formatter:params=>{
+        tooltip:{trigger:'item',renderMode:'richText',confine:true,backgroundColor:theme.background || '#FBFBFD',borderColor:theme.border,borderRadius:10,textStyle:{color:theme.text},formatter:params=>{
             const data=params.data;
             const label=data.source ? `${labels.get(data.source)} → ${labels.get(data.target)}` : labels.get(data.name);
             return `${label}\n${new Intl.NumberFormat('en').format(data.value || 0)} sessions${report.entries ? ` · ${((data.value || 0)*100/report.entries).toFixed(1)}% of entries` : ''}`;
