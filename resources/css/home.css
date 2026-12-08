@@ -212,7 +212,7 @@
 .sh-bar:last-child{background:#fff}
 .sh-feed{margin-top:auto}
 .sh-feed li{display:flex;align-items:center;gap:10px;height:34px;border-top:1px solid rgb(255 255 255 / .08);font-size:13px}
-.sh-feed li span:first-child{width:36px;flex:none;font-size:11px;color:#a1a8b8}
+.sh-feed li span:first-child{width:40px;flex:none;white-space:nowrap;font-size:11px;color:#a1a8b8}
 .sh-feed li span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sh-feed li span:last-child{margin-left:auto;flex:none;font-size:11px;color:#a1a8b8}
 .sh-feed li.is-new span:nth-child(2){color:#8cbae8}
@@ -318,6 +318,7 @@
 .fun-tile p{margin-top:14px;font-size:13px;color:var(--muted)}
 .fun-tile.is-brand{background:var(--brand-action);color:#fff}
 .fun-tile.is-brand .metric-label,.fun-tile.is-brand p{color:rgb(255 255 255 / .85)}
+.fun-tile.is-brand .metric-value{color:#fff}
 @media (max-width:760px){.fun-tiles{grid-template-columns:minmax(0,1fr);gap:12px}}
 
 .source-stack{display:flex;gap:2px;height:36px;margin:0 24px 24px}
