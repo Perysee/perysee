@@ -27,12 +27,12 @@ class HandleInertiaRequests extends Middleware
                 'errors' => parent::share($request)['errors'],
                 'currentUrl' => $request->getBaseUrl().$request->getPathInfo(),
                 'assets' => ['logo' => asset('logo.svg'), 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
-                'flash' => ['status' => null, 'error' => null],
+                'flash' => ['status' => null, 'warning' => null, 'error' => null],
             ];
         }
         $user = $request->user();
         $links = [];
-        foreach (['sites.index', 'sites.create', 'sites.store', 'dashboard', 'login', 'login.store', 'logout', 'password.edit', 'password.update', 'health', 'health.audit', 'health.update', 'health.storage', 'health.storage.budget', 'health.storage.agreement', 'health.geolocation', 'health.updates.check', 'health.updates.request', 'settings', 'settings.mail', 'settings.mail.test', 'install', 'install.unlock', 'install.database', 'install.administrator'] as $name) {
+        foreach (['sites.index', 'sites.create', 'sites.store', 'dashboard', 'login', 'login.store', 'logout', 'password.edit', 'password.update', 'health', 'health.audit', 'health.update', 'health.storage', 'health.storage.budget', 'health.storage.agreement', 'health.geolocation', 'health.updates.check', 'health.updates.request', 'settings', 'settings.mail', 'settings.mail.test', 'settings.license', 'settings.license.refresh', 'install', 'install.unlock', 'install.database', 'install.administrator'] as $name) {
             $links[$name] = route($name);
         }
         $links['modules'] = route('modules.index');
@@ -61,7 +61,7 @@ class HandleInertiaRequests extends Middleware
             ] : ['navigation' => ['workspace' => [], 'admin' => [], 'site' => []], 'data' => [], 'active' => [], 'scripts' => [], 'styles' => []],
             'docsUrl' => rtrim(config('perysee.docs_url'), '/'),
             'repositoryUrl' => rtrim(config('perysee.repository_url'), '/'),
-            'flash' => ['status' => fn () => $request->session()->get('status'), 'error' => fn () => $request->session()->get('error')],
+            'flash' => ['status' => fn () => $request->session()->get('status'), 'warning' => fn () => $request->session()->get('warning'), 'error' => fn () => $request->session()->get('error')],
         ];
     }
 

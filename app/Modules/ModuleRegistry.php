@@ -95,6 +95,9 @@ final class ModuleRegistry
                 throw new RuntimeException("Module {$id} requires {$dependency} to be enabled first.");
             }
         }
+        if (! app(ModuleEntitlements::class)->allows($module->manifest)) {
+            throw new RuntimeException("Module {$id} is a paid module that the license of this instance does not include. Activate or renew the license in Settings › License.");
+        }
         // Pending migrations run every time: the first enable installs the module, a later one applies those of an updated version.
         $this->migrate($module);
         $this->store($module, true);

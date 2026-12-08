@@ -32,6 +32,7 @@ export function settingsItems({ links, screen, attention }) {
         { label: "Configuration audit", icon: "i-tabler-checklist", link: "health.audit", screen: "health.audit" },
         { label: "Instance settings", icon: "i-tabler-settings", link: "settings", screen: "settings" },
         { label: "Mail", icon: "i-tabler-mail", link: "settings.mail", screen: "settings.mail" },
+        { label: "License", icon: "i-tabler-license", link: "settings.license", screen: "settings.license" },
         { label: "Security", icon: "i-tabler-shield-lock", link: "settings.security", screen: "settings.security" },
     ];
     return entries

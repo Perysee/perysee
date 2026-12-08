@@ -53,6 +53,7 @@ const title = computed(
             "health.audit": "Configuration audit",
             settings: "Instance settings",
             "settings.mail": "Mail",
+            "settings.license": "License",
             modules: "Modules",
             "modules.settings": "Module settings",
             "auth.login": "Sign in",
@@ -256,6 +257,14 @@ watch(
     (error) => {
         if (error && p.value.auth)
             toast.add({ title: error, color: "error", icon: "i-tabler-alert-circle" });
+    },
+    { immediate: true },
+);
+watch(
+    () => p.value.flash?.warning,
+    (warning) => {
+        if (warning && p.value.auth)
+            toast.add({ title: warning, color: "warning", icon: "i-tabler-alert-triangle", duration: 15000 });
     },
     { immediate: true },
 );

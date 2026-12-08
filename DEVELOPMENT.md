@@ -36,6 +36,16 @@ Les fonctionnalités optionnelles sont des modules (guide : documentation, `Modu
 - **Avant de livrer un module** : activation sans erreur de chargement, refus des rôles insuffisants, absence hors du périmètre choisi, activation répétée sans seconde migration, désinstallation limitée à ses tables. Le guide public donne la même liste.
 - **Événements de domaine et registres (ADR 005)** : `App\Modules\Events\DomainEvents` (bus, `listening()` avant tout calcul), le catalogue `App\Modules\Events\*`, les registres `NotificationChannels` (canal Core `core.mail`) et `ReportSources` (source Core `core.traffic`). Les modules s'abonnent avec `ModuleProvider::listen`, déclarent avec `notificationChannel` / `reportSource` et indiquent `core` ≥ `ModuleApi::DOMAIN_EVENTS_SINCE` dans `module.json` ; `ModuleApi::VERSION` reste 1. Publication : après le commit et le déverrouillage pour l'agrégateur, en `terminating` pour les actions d'administration, jamais dans la collecte (`DomainEventCriticalPathTest`). Un événement ne perd ni ne change un champ dans une version de schéma : `DomainEventCatalogTest` le garde, la suppression exige un nouveau schéma. Tests : `php artisan test --filter=DomainEvent` (+ `NotificationChannelsTest`, `ReportSourcesTest`) ; le coût au repos avec écouteur est borné par `DomainEventsCostTest` (le budget d'`IdleSchedulerCostTest` vaut sans écouteur).
 
+## Licence (ADR 012)
+
+- **Rôle** : une instance reliée à un compte Perysee charge les modules payants de son offre. `app/Licensing/` : `Licensing` (activation, contrôle quotidien, désactivation, état), `LicenseClient` (appels HTTP), `LicenseDocument` (licence signée Ed25519). Page **Paramètres → Licence** et `php artisan perysee:license status|activate|refresh|deactivate`.
+- **Ce qui est envoyé** : l'identifiant d'instance, `APP_URL`, la version et le nombre de sites suivis (hors démonstration et sites en suppression), à l'activation, au contrôle quotidien et après l'ajout ou la suppression d'un site (`Licensing::sitesChanged`, contrôle différé après la réponse). Rien avant une activation.
+- **Hors ligne** : la licence reste valable 14 jours après le dernier contrôle réussi (`perysee.licensing.offline_days`), et jamais au-delà de son `validUntil`.
+- **Dépassement de sites** : `overLimit` et `overLimitUntil` dans la licence. `Licensing::status()['over_limit_state']` vaut `grace` (modules payants jusqu'à `overLimitUntil`) ou `cut` (offre gratuite sur cette instance) ; la page et la commande lisent ce seul champ.
+- **API** : `PERYSEE_LICENSING_URL` (défaut `https://api.perysee.com`). En développement, l'API de staging et sa clé `lic-staging1`.
+- **Clés** : `resources/license-keys.json` liste les clés publiques de licence acceptées (`id` → clé), `resources/module-keys.json` celles du catalogue. Une release ne contient que des clés de production : `scripts/build-release.php` refuse un identifiant de clé qui contient `dev`, `staging` ou `test`. Rotation : ajouter la nouvelle clé publique, publier une release, puis seulement signer avec la nouvelle clé côté API ; retirer l'ancienne dans une release suivante.
+- **Tests** : `php artisan test --filter='Licens'` (`LicensingTest`, `LicensePageTest`, `LicenseSitesTest`).
+
 ## Développement local — environnement et démonstrations
 
 Les commandes de cette page s’exécutent dans `perysee/` dans l’espace de travail local, ou à la racine du dépôt Laravel lorsqu’il est cloné seul. La landing et ce site documentaire sont deux applications séparées dans `perysee-web/`.
@@ -163,6 +173,7 @@ Le cron appelle `php artisan schedule:run` chaque minute. `routes/console.php` d
 | `perysee:update --requested --yes` | 1 min, sans chevauchement | Prend la demande de mise à jour déposée depuis la page Santé. |
 | `perysee:update:check --quiet-unless-new` | 04:17 | Cherche une nouvelle version. |
 | `perysee:modules catalog --refresh-only` | 04:43 | Rafraîchit le catalogue de modules. |
+| `perysee:license refresh --quiet-if-none` | une fois par jour entre 01:00 et 05:59, sans chevauchement | Confirme la licence auprès de Perysee et envoie le nombre de sites suivis ; l'heure dépend de la clé de l'application. Sans licence activée, ne fait rien et n'envoie rien. |
 | `perysee:prune-api-tokens` | toutes les heures, sans chevauchement | Supprime les jetons d'API expirés ou révoqués depuis plus de 30 jours. |
 | `perysee:prune-access-log --limit=1000` | toutes les heures, sans chevauchement | Supprime les entrées du journal d'accès de plus de 90 jours. |
 | `perysee:prune-diagnostics` | toutes les heures, sans chevauchement | Supprime les diagnostics de collecte de plus de 7 jours. |

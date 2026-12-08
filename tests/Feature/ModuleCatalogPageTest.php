@@ -15,12 +15,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\SignsLicenses;
 use Tests\TestCase;
 use ZipArchive;
 
 class ModuleCatalogPageTest extends TestCase
 {
     use RefreshDatabase;
+    use SignsLicenses;
 
     private const CATALOG = 'https://api.perysee.test/api/v1/catalog/modules';
 
@@ -79,7 +81,7 @@ class ModuleCatalogPageTest extends TestCase
                 'stability' => 'beta', 'tier' => 'official', 'api' => 1, 'core' => '0.1.0',
                 'downloadUrl' => "https://github.com/Perysee/app/releases/download/v1/{$slug}-{$version}.zip", 'sha256' => hash('sha256', $bytes), 'keyId' => 'k1',
             ];
-            $entry['signature'] = base64_encode(sodium_crypto_sign_detached(CatalogEntry::canonicalPayload($entry), $this->secret));
+            $entry['signature'] = base64_encode(sodium_crypto_sign_detached(CatalogEntry::canonicalPayload($entry, $entry['signatureVersion'] ?? 1), $this->secret));
             $entries[] = $entry;
             $responses[$entry['downloadUrl']] = Http::response($bytes);
         }
@@ -104,10 +106,25 @@ class ModuleCatalogPageTest extends TestCase
         $this->actingAs($this->admin())->get('/settings/modules')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('catalog.enabled', true)
             ->where('catalog.error', null)
-            ->where('catalog.entries.0', fn ($entry) => $entry['slug'] === 'alpha' && $entry['state'] === 'available' && $entry['tier'] === 'official' && $entry['stability'] === 'beta' && $entry['reason'] === null)
-            ->where('catalog.entries.1', fn ($entry) => $entry['state'] === 'unavailable' && str_contains($entry['reason'], 'subscription'))
+            ->where('catalog.entries.0', fn ($entry) => $entry['slug'] === 'alpha' && $entry['state'] === 'available' && $entry['tier'] === 'official' && $entry['stability'] === 'beta' && $entry['reason'] === null && $entry['requiredPlan'] === 'free' && $entry['included'] === true)
+            ->where('catalog.entries.1', fn ($entry) => $entry['state'] === 'unavailable' && str_contains($entry['reason'], 'paid plan') && $entry['requiredPlan'] === 'pro' && $entry['included'] === false && $entry['needsLicense'] === false)
             ->where('catalog.entries.2', fn ($entry) => $entry['state'] === 'unavailable' && str_contains($entry['reason'], 'module API 2'))
             ->where('catalog.entries.3', fn ($entry) => $entry['state'] === 'unavailable' && str_contains($entry['reason'], '9.0.0')));
+    }
+
+    public function test_a_paid_module_is_offered_when_the_license_includes_it_and_explained_when_it_does_not(): void
+    {
+        $this->trustLicenseKey();
+        $paid = ['requiredPlan' => 'pro', 'signatureVersion' => 2, 'downloadUrl' => self::LICENSING_API.'/api/v1/modules/notes/download'];
+        $this->publish([['slug' => 'notes', 'overrides' => $paid + ['entitlement' => 'notes']], ['slug' => 'brand', 'overrides' => ['requiredPlan' => 'agency', 'entitlement' => 'brand', 'signatureVersion' => 2, 'downloadUrl' => self::LICENSING_API.'/api/v1/modules/brand/download']]]);
+
+        $this->actingAs($this->admin())->get('/settings/modules')->assertInertia(fn (Assert $page) => $page
+            ->where('catalog.entries.0', fn ($entry) => $entry['slug'] === 'notes' && $entry['state'] === 'unavailable' && $entry['included'] === false && $entry['needsLicense'] === true && str_contains($entry['reason'], 'Settings › License')));
+
+        $this->holdLicense(['entitlements' => ['notes']]);
+        $this->actingAs($this->admin())->get('/settings/modules')->assertInertia(fn (Assert $page) => $page
+            ->where('catalog.entries.0', fn ($entry) => $entry['slug'] === 'notes' && $entry['state'] === 'available' && $entry['included'] === true && $entry['requiredPlan'] === 'pro')
+            ->where('catalog.entries.1', fn ($entry) => $entry['slug'] === 'brand' && $entry['state'] === 'unavailable' && str_contains($entry['reason'], 'Agency plan')));
     }
 
     public function test_an_installed_module_is_shown_as_installed_or_as_having_an_update(): void
@@ -121,6 +138,22 @@ class ModuleCatalogPageTest extends TestCase
         $this->actingAs($this->admin())->get('/settings/modules')->assertInertia(fn (Assert $page) => $page
             ->where('catalog.entries.0', fn ($entry) => $entry['slug'] === 'alpha' && $entry['state'] === 'installed' && $entry['installed'] === '1.0.0')
             ->where('catalog.entries.1', fn ($entry) => $entry['slug'] === 'omega' && $entry['state'] === 'update' && $entry['installed'] === '1.0.0'));
+    }
+
+    public function test_the_command_shows_the_same_state_as_the_page(): void
+    {
+        $this->publish([['slug' => 'alpha'], ['slug' => 'omega']]);
+        $this->app->make(CatalogInstaller::class)->install('alpha');
+        $this->app->make(CatalogInstaller::class)->install('omega');
+        $this->publish([['slug' => 'alpha'], ['slug' => 'omega', 'version' => '1.1.0'], ['slug' => 'beta-pro', 'overrides' => ['requiredPlan' => 'pro']], ['slug' => 'zeta']]);
+        $this->app->forgetInstance(ModuleRegistry::class);
+
+        $this->artisan('perysee:modules', ['action' => 'catalog'])
+            ->expectsOutput('alpha 1.0.0 official beta installed')
+            ->expectsOutput('omega 1.1.0 official beta update from 1.0.0')
+            ->expectsOutput('beta-pro 1.0.0 official beta unavailable: Module beta-pro belongs to a paid plan and is not published for licensed download yet.')
+            ->expectsOutput('zeta 1.0.0 official beta available')
+            ->assertSuccessful();
     }
 
     public function test_an_administrator_installs_from_the_catalog_and_a_member_cannot(): void
@@ -141,7 +174,7 @@ class ModuleCatalogPageTest extends TestCase
 
         $this->actingAs($this->admin())->post('/settings/modules/catalog/pricey/install')
             ->assertRedirect(route('modules.index'))
-            ->assertSessionHas('error', fn (string $message) => str_contains($message, 'subscription'));
+            ->assertSessionHas('error', fn (string $message) => str_contains($message, 'paid plan'));
 
         $this->assertDirectoryDoesNotExist($this->modulesPath.'/pricey');
     }

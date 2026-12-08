@@ -45,6 +45,19 @@ function buildRelease(array $options): void
     if (! is_dir($output) && ! mkdir($output, 0755, true)) {
         throw new RuntimeException('Cannot create output directory.');
     }
+    // A release trusts production keys only: a development or staging key would accept licenses or catalog entries
+    // signed outside production, and a release without a license key could not verify any license.
+    foreach (['resources/license-keys.json', 'resources/module-keys.json'] as $file) {
+        $keys = is_file($source.'/'.$file) ? (json_decode(file_get_contents($source.'/'.$file), true, flags: JSON_THROW_ON_ERROR)['keys'] ?? null) : null;
+        if (! is_array($keys) || $keys === []) {
+            throw new RuntimeException($file.' lists no key. A release needs the production public keys.');
+        }
+        foreach (array_keys($keys) as $id) {
+            if (preg_match('/dev|staging|test/i', (string) $id)) {
+                throw new RuntimeException($file.' trusts the key '.$id.', which is not a production key. Restore the committed file before building.');
+            }
+        }
+    }
     $geoManifest = json_decode(file_get_contents($source.'/resources/geoip/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
     if (! hash_equals($geoManifest['sha256'], hash_file('sha256', $source.'/resources/geoip/country.mmdb'))) {
         throw new RuntimeException('Bundled country database checksum mismatch.');

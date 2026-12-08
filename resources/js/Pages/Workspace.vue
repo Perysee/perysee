@@ -28,6 +28,7 @@ const HealthPage = defineAsyncComponent(
 );
 const ConfigurationAuditPage = defineAsyncComponent(() => import("../Components/ConfigurationAuditPage.vue"));
 const MailSettingsPage =defineAsyncComponent(() => import("../Components/MailSettingsPage.vue"));
+const LicensePage = defineAsyncComponent(() => import("../Components/LicensePage.vue"));
 const SecurityPage = defineAsyncComponent(() => import("../Components/SecurityPage.vue"));
 const SecuritySettingsPage = defineAsyncComponent(() => import("../Components/SecuritySettingsPage.vue"));
 const TwoFactorChallengePage = defineAsyncComponent(() => import("../Components/TwoFactorChallengePage.vue"));
@@ -124,6 +125,7 @@ const moduleScreen = computed(() => moduleHost.screens[p.value.screen]);
         <HealthPage v-else-if="p.screen === 'health'" v-bind="p" />
         <ConfigurationAuditPage v-else-if="p.screen === 'health.audit'" v-bind="p" />
         <MailSettingsPage v-else-if="p.screen === 'settings.mail'" v-bind="p" />
+        <LicensePage v-else-if="p.screen === 'settings.license'" v-bind="p" />
         <ModulesPage v-else-if="p.screen === 'modules'" v-bind="p" />
         <ModuleSettingsPage v-else-if="p.screen === 'modules.settings'" v-bind="p" />
         <AccountPage v-else-if="p.screen === 'auth.password'" v-bind="p" />

@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from "vue";
-import { router } from "@inertiajs/vue3";
+import { router, usePage } from "@inertiajs/vue3";
 const props = defineProps(["installed", "invalid", "path", "installer", "modulesEnabled", "moduleApi", "catalog"]);
+const page = usePage();
 const busy = ref("");
 const installing = ref(false);
 const updating = ref(null);
@@ -61,6 +62,10 @@ const stabilityOf = (module) => {
     if (module.stability === "beta") return { label: "Beta", color: "warning" };
     return { label: "Stable", color: "neutral" };
 };
+const planName = (plan) => plan.charAt(0).toUpperCase() + plan.slice(1);
+const planOf = (entry) =>
+    entry.included ? { label: "Included in your license", color: "success" } : { label: `Needs the ${planName(entry.requiredPlan)} plan`, color: "neutral" };
+const licenseLink = computed(() => page.props.links?.["settings.license"]);
 const stabilityNote = (module) => {
     if (module.stability === "experimental") return "Experimental: it may break or lose data, and it can change without notice.";
     if (module.stability === "beta") return "Beta: it is still being tested and may change between versions.";
@@ -69,6 +74,7 @@ const stabilityNote = (module) => {
 const stateOf = (module) => {
     if (module.quarantine) return { label: "In quarantine", color: "error" };
     if (module.failure) return { label: "Failed to load", color: "error" };
+    if (module.enabled && module.unlicensed) return { label: "Not loaded: license", color: "warning" };
     if (module.api !== props.moduleApi) return { label: "Other module API", color: "warning" };
     if (!module.compatible) return { label: "Needs a newer Perysee", color: "warning" };
     return module.enabled ? { label: "Enabled", color: "success" } : { label: "Disabled", color: "neutral" };
@@ -201,6 +207,16 @@ const enabledCount = computed(() => props.installed.filter((module) => module.en
                         class="mt-3"
                     />
                     <UAlert
+                        v-if="module.enabled && module.unlicensed"
+                        color="warning"
+                        variant="soft"
+                        icon="i-tabler-license"
+                        title="Not loaded: the license does not include this module"
+                        description="Its data is kept and Perysee keeps collecting. It loads again once the license of this instance includes it."
+                        :actions="[{ label: 'License', to: licenseLink, color: 'neutral', variant: 'outline' }]"
+                        class="mt-3"
+                    />
+                    <UAlert
                         v-if="module.failure"
                         color="error"
                         variant="soft"
@@ -249,7 +265,7 @@ const enabledCount = computed(() => props.installed.filter((module) => module.en
                 <div>
                     <h2 class="text-sm font-medium">Available modules</h2>
                     <p class="text-xs text-muted">
-                        Free modules published by Perysee. Each one is checked against Perysee's signature before it is installed. Perysee sends nothing about your instance to look them up.
+                        Modules published by Perysee; paid ones need the license of this instance. Each one is checked against Perysee's signature before it is installed. Perysee sends nothing about your instance to look them up.
                     </p>
                 </div>
                 <UButton
@@ -282,10 +298,14 @@ const enabledCount = computed(() => props.installed.filter((module) => module.en
                         <span class="text-xs text-muted">v{{ entry.version }}</span>
                         <UBadge label="Official" color="primary" variant="subtle" size="sm" />
                         <UBadge v-bind="stabilityOf(entry)" variant="outline" size="sm" />
+                        <UBadge v-if="entry.requiredPlan !== 'free'" v-bind="planOf(entry)" variant="subtle" size="sm" />
                     </div>
                     <p v-if="entry.description" class="text-sm text-muted mt-1">{{ entry.description }}</p>
                     <p v-if="stabilityNote(entry)" class="text-xs text-muted mt-1">{{ stabilityNote(entry) }}</p>
-                    <p v-if="entry.reason" class="text-xs text-dimmed mt-1">{{ entry.reason }}</p>
+                    <p v-if="entry.reason" class="text-xs text-dimmed mt-1">
+                        {{ entry.reason }}
+                        <ULink v-if="entry.needsLicense" :to="licenseLink" class="underline">License</ULink>
+                    </p>
                 </div>
                 <div class="flex items-center gap-2">
                     <span v-if="entry.state === 'installed'" class="text-xs text-muted">Installed v{{ entry.installed }}</span>
