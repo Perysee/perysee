@@ -3,60 +3,53 @@ import WorkspaceLayout from "../Components/WorkspaceLayout.vue";
 export default { layout: WorkspaceLayout };
 </script>
 <script setup>
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onErrorCaptured, ref, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { moduleHost } from "../module-runtime.js";
 import { accentCss, brandState } from "../branding.mjs";
 import ModuleSlot from "../Components/ModuleSlot.vue";
-const ReportPage = defineAsyncComponent(
-    () => import("../Components/ReportPage.vue"),
-);
-const SiteDirectory = defineAsyncComponent(
-    () => import("../Components/SiteDirectory.vue"),
-);
-const DashboardPage = defineAsyncComponent(
-    () => import("../Components/DashboardPage.vue"),
-);
-const SiteHomePage = defineAsyncComponent(
-    () => import("../Components/SiteHomePage.vue"),
-);
-const SiteForm = defineAsyncComponent(
-    () => import("../Components/SiteForm.vue"),
-);
-const HealthPage = defineAsyncComponent(
-    () => import("../Components/HealthPage.vue"),
-);
-const ConfigurationAuditPage = defineAsyncComponent(() => import("../Components/ConfigurationAuditPage.vue"));
-const MailSettingsPage =defineAsyncComponent(() => import("../Components/MailSettingsPage.vue"));
-const LicensePage = defineAsyncComponent(() => import("../Components/LicensePage.vue"));
-const SecurityPage = defineAsyncComponent(() => import("../Components/SecurityPage.vue"));
-const SecuritySettingsPage = defineAsyncComponent(() => import("../Components/SecuritySettingsPage.vue"));
-const TwoFactorChallengePage = defineAsyncComponent(() => import("../Components/TwoFactorChallengePage.vue"));
-const AccountPage = defineAsyncComponent(
-    () => import("../Components/AccountPage.vue"),
-);
-const InstallerPage = defineAsyncComponent(
-    () => import("../Components/InstallerPage.vue"),
-);
-const TrackingPage = defineAsyncComponent(
-    () => import("../Components/TrackingPage.vue"),
-);
-const TrackingVerifyPage = defineAsyncComponent(() => import("../Components/TrackingVerifyPage.vue"));
-const TeamPage = defineAsyncComponent(() => import("../Components/TeamPage.vue"));
-const InvitationPage = defineAsyncComponent(() => import("../Components/InvitationPage.vue"));
-const ModulesPage = defineAsyncComponent(
-    () => import("../Components/ModulesPage.vue"),
-);
-const ModuleSettingsPage = defineAsyncComponent(
-    () => import("../Components/ModuleSettingsPage.vue"),
-);
-const SharingPage = defineAsyncComponent(() => import("../Components/SharingPage.vue"));
-const ApiTokensPage = defineAsyncComponent(() => import("../Components/ApiTokensPage.vue"));
-const FunnelsPage =defineAsyncComponent(() => import("../Components/FunnelsPage.vue"));
-const JourneyPage = defineAsyncComponent(() => import("../Components/JourneyPage.vue"));
-const GoalsPage = defineAsyncComponent(() => import("../Components/GoalsPage.vue"));
-const GoalReport = defineAsyncComponent(() => import("../Components/GoalReport.vue"));
-const EventPropertiesPage = defineAsyncComponent(() => import("../Components/EventPropertiesPage.vue"));
+import PageLoadError from "../Components/PageLoadError.vue";
+import EmptyState from "../Components/EmptyState.vue";
+import { isChunkLoadError, reloadOnce } from "../page-errors.mjs";
+// A screen whose file is gone after an update reloads the page once; otherwise it shows an error, never a blank page.
+const lazyScreen = (loader) =>
+    defineAsyncComponent({
+        loader,
+        errorComponent: PageLoadError,
+        onError(error, retry, fail) {
+            if (!(isChunkLoadError(error) && reloadOnce())) {
+                console.error(error);
+                fail();
+            }
+        },
+    });
+const ReportPage = lazyScreen(() => import("../Components/ReportPage.vue"));
+const SiteDirectory = lazyScreen(() => import("../Components/SiteDirectory.vue"));
+const DashboardPage = lazyScreen(() => import("../Components/DashboardPage.vue"));
+const SiteHomePage = lazyScreen(() => import("../Components/SiteHomePage.vue"));
+const SiteForm = lazyScreen(() => import("../Components/SiteForm.vue"));
+const HealthPage = lazyScreen(() => import("../Components/HealthPage.vue"));
+const ConfigurationAuditPage = lazyScreen(() => import("../Components/ConfigurationAuditPage.vue"));
+const MailSettingsPage =lazyScreen(() => import("../Components/MailSettingsPage.vue"));
+const LicensePage = lazyScreen(() => import("../Components/LicensePage.vue"));
+const SecurityPage = lazyScreen(() => import("../Components/SecurityPage.vue"));
+const SecuritySettingsPage = lazyScreen(() => import("../Components/SecuritySettingsPage.vue"));
+const TwoFactorChallengePage = lazyScreen(() => import("../Components/TwoFactorChallengePage.vue"));
+const AccountPage = lazyScreen(() => import("../Components/AccountPage.vue"));
+const InstallerPage = lazyScreen(() => import("../Components/InstallerPage.vue"));
+const TrackingPage = lazyScreen(() => import("../Components/TrackingPage.vue"));
+const TrackingVerifyPage = lazyScreen(() => import("../Components/TrackingVerifyPage.vue"));
+const TeamPage = lazyScreen(() => import("../Components/TeamPage.vue"));
+const InvitationPage = lazyScreen(() => import("../Components/InvitationPage.vue"));
+const ModulesPage = lazyScreen(() => import("../Components/ModulesPage.vue"));
+const ModuleSettingsPage = lazyScreen(() => import("../Components/ModuleSettingsPage.vue"));
+const SharingPage = lazyScreen(() => import("../Components/SharingPage.vue"));
+const ApiTokensPage = lazyScreen(() => import("../Components/ApiTokensPage.vue"));
+const FunnelsPage =lazyScreen(() => import("../Components/FunnelsPage.vue"));
+const JourneyPage = lazyScreen(() => import("../Components/JourneyPage.vue"));
+const GoalsPage = lazyScreen(() => import("../Components/GoalsPage.vue"));
+const GoalReport = lazyScreen(() => import("../Components/GoalReport.vue"));
+const EventPropertiesPage = lazyScreen(() => import("../Components/EventPropertiesPage.vue"));
 const page = usePage();
 const p = computed(() => page.props);
 const failedModuleFiles = ref([]);
@@ -84,6 +77,17 @@ watch(
     { immediate: true },
 );
 const moduleScreen = computed(() => moduleHost.screens[p.value.screen]);
+// An error while a screen renders replaces that screen with an error, until the next visit.
+const screenError = ref(null);
+onErrorCaptured((error) => {
+    console.error(error);
+    screenError.value = error;
+    return false;
+});
+watch(
+    () => page.url,
+    () => (screenError.value = null),
+);
 </script>
 <template>
     <template v-if="!p.auth || p.screen === 'install'">
@@ -93,7 +97,8 @@ const moduleScreen = computed(() => moduleHost.screens[p.value.screen]);
         <AccountPage v-else v-bind="p" />
     </template>
     <template v-else>
-        <template v-if="p.screen === 'sites.show'"
+        <PageLoadError v-if="screenError" :title="isChunkLoadError(screenError) ? undefined : 'This page could not be shown'" />
+        <template v-else-if="p.screen === 'sites.show'"
             ><ReportPage
                 :key="p.website.id + ':' + (p.section || 'overview')"
                 v-bind="p"
@@ -155,17 +160,19 @@ const moduleScreen = computed(() => moduleHost.screens[p.value.screen]);
             v-else-if="p.screen.startsWith('module:') && moduleScreen"
             v-bind="p"
         />
-        <UEmpty
+        <EmptyState
             v-else-if="p.screen.startsWith('module:')"
             :title="failedModuleFiles.length ? 'This module could not be loaded' : 'Loading module'"
             :description="failedModuleFiles.length ? 'Its files are missing or unreachable. Disable the module from the Modules page, or check the instance logs.' : undefined"
             icon="i-tabler-puzzle"
+            :actions="[]"
         />
-        <UEmpty
+        <EmptyState
             v-else
             :title="p.title || 'Coming soon'"
             :description="p.message"
             icon="i-tabler-clock"
+            :actions="[]"
         />
     </template>
 </template>

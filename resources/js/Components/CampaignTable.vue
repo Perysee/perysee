@@ -45,11 +45,12 @@ const columns = [
         :columns="columns"
         :ui="{
             thead: 'border-b border-muted [&>tr]:after:hidden',
-            th: 'h-9 py-0 px-4 first:ps-[22px] last:pe-[22px] font-mono text-[11px] text-dimmed font-normal lowercase',
-            td: 'h-[52px] py-0 px-4 first:ps-[22px] last:pe-[22px] text-sm tabular-nums',
+            th: 'h-9 py-0 px-4 first:ps-6 last:pe-6 font-mono text-[11px] text-dimmed font-normal lowercase',
+            td: 'h-[52px] py-0 px-4 first:ps-6 last:pe-6 text-sm tabular-nums',
         }"
         ><template #empty
             ><EmptyState
+                inset
                 title="No campaigns measured"
                 description="UTM-tagged pageviews will appear here."
                 icon="i-tabler-speakerphone" /></template
@@ -69,7 +70,7 @@ const columns = [
         ><template #share-cell="{ row }"
             ><ShareValue :count="row.original.count" :total="total" /></template
     ></UTable>
-    <p class="text-xs text-muted p-5 border-t border-default">
+    <p class="text-xs text-muted px-6 py-4 border-t border-default">
         {{ rows.length }} campaigns shown · only tagged pageviews
     </p>
 </template>

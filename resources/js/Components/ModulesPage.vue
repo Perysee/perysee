@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
+import EmptyState from "./EmptyState.vue";
 const props = defineProps(["installed", "invalid", "path", "installer", "modulesEnabled", "moduleApi", "catalog"]);
 const page = usePage();
 const busy = ref("");
@@ -170,11 +171,12 @@ const enabledCount = computed(() => props.installed.filter((module) => module.en
             </div>
         </template>
     </UModal>
-    <UEmpty
+    <EmptyState
         v-if="!installed.length && !invalid.length"
         title="No module installed"
         description="Modules add features to Perysee, such as white label. Install one in the modules folder, then enable it here."
         icon="i-tabler-puzzle"
+        :actions="[]"
     />
     <UCard v-else-if="installed.length">
         <ul class="divide-y divide-default">

@@ -8,6 +8,7 @@ import DateRange from "./DateRange.vue";
 import BreakdownTable from "./BreakdownTable.vue";
 import ClientReport from "./ClientReport.vue";
 import CampaignTable from "./CampaignTable.vue";
+import EmptyState from "./EmptyState.vue";
 import { queryUrl, reportFilters } from "../interface-query.mjs";
 import { describeComparison, comparisonRows } from "../comparison.mjs";
 import { chartMarkers, describeContinuity } from "../continuity.mjs";
@@ -291,7 +292,7 @@ const lastConsolidation = computed(() =>
             />
         </template>
     </ReportHeader>
-    <UAlert v-if="report.segment_coverage && report.segment_coverage.status !== 'available'" color="warning" :description="report.segment_coverage.message" class="mb-5" />
+    <UAlert v-if="report.segment_coverage && report.segment_coverage.status !== 'available'" color="warning" variant="subtle" :description="report.segment_coverage.message" class="mb-5" />
     <UAlert
         v-if="!isRecent && report.freshness.pending"
         icon="i-tabler-clock"
@@ -375,7 +376,7 @@ const lastConsolidation = computed(() =>
                             })
                         "
                     />
-                    <p class="text-xs text-muted px-5 pb-4">
+                    <p class="text-xs text-muted px-6 pb-4">
                         <a
                             href="https://db-ip.com"
                             rel="noreferrer"
@@ -511,7 +512,7 @@ const lastConsolidation = computed(() =>
                             format(dimensionReport.distinct_values)
                         }}</strong>
                     </div>
-                    <p class="data-note hidden sm:flex items-center p-5">
+                    <p class="data-note hidden sm:flex items-center px-6 py-5">
                         {{
                             value
                                 ? "Filtered by exact value. Chart and CSV use the same selection."
@@ -548,7 +549,7 @@ const lastConsolidation = computed(() =>
                     :comparison="comparison?.series"
                     :markers="markers"
                 />
-                <p v-if="markers.length" class="text-xs text-muted px-5 pb-3">
+                <p v-if="markers.length" class="text-xs text-muted px-6 pb-3">
                     Dotted lines mark a change after which figures are not
                     comparable: {{ markers.map((marker) => marker.description).join("; ") }}.
                 </p>
@@ -586,6 +587,13 @@ const lastConsolidation = computed(() =>
                         :report-url="page.props.currentUrl"
                         :query="query"
                     />
+                    <EmptyState
+                        v-else-if="dimension === 'event' && !overview && !rows.length"
+                        inset
+                        title="No custom events yet"
+                        description="Named actions will appear here when your website sends them."
+                        icon="i-tabler-bolt"
+                    />
                     <div
                         v-else-if="dimension === 'event' && !overview"
                         class="event-grid"
@@ -621,12 +629,7 @@ const lastConsolidation = computed(() =>
                                 }}% of events
                                 <UIcon name="i-tabler-arrow-up-right"
                             /></span></button
-                        ><UEmpty
-                            v-if="!rows.length"
-                            title="No custom events yet"
-                            description="Named actions will appear here when your website sends them."
-                            icon="i-tabler-bolt"
-                        />
+                        >
                     </div>
                     <BreakdownTable
                         v-else

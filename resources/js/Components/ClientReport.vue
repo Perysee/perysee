@@ -4,6 +4,7 @@ import { usePage, router } from "@inertiajs/vue3";
 import { queryUrl, reportFilters, selectFilter } from "../interface-query.mjs";
 import { describeClient } from "../client-labels.mjs";
 import BreakdownTable from "./BreakdownTable.vue";
+import EmptyState from "./EmptyState.vue";
 import TrafficChart from "./TrafficChart.vue";
 const props = defineProps([
     "dimension",
@@ -122,8 +123,9 @@ const filter = (value) =>
                     /></span>
                 </button>
             </div>
-            <UEmpty
+            <EmptyState
                 v-else
+                inset
                 title="No device data in this period"
                 description="Device categories become available as compatible pageviews are collected."
                 icon="i-tabler-devices"

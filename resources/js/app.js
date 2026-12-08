@@ -3,6 +3,13 @@ import { createInertiaApp } from "@inertiajs/vue3";
 import ui from "@nuxt/ui/vue-plugin";
 import { brandState, pageTitle } from "./branding.mjs";
 import { registerModuleComponents } from "./module-components.js";
+import { reloadOnce } from "./page-errors.mjs";
+// A file of the application that disappeared after an update: reload once to fetch the new ones.
+window.addEventListener("vite:preloadError", (event) => {
+    if (reloadOnce()) {
+        event.preventDefault();
+    }
+});
 createInertiaApp({
     title: (title) => pageTitle(title, brandState.name),
     // Public share pages are standalone; every other screen goes through the workspace shell.

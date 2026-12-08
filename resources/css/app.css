@@ -1071,20 +1071,45 @@ button.metric-cell:hover {
     font-family: var(--font-mono);
 }
 
-/* Rhythm: 24 px between the blocks of a screen, whatever utility class a screen used for it. */
+/* Rhythm: 24 px between the blocks of a screen, whatever utility class a screen used for it, and 24 px inside a panel,
+   where titles, rows, empty states and footers start on the same line. */
+:root {
+    --pz-gap: 24px;
+    --pz-gap-sm: 16px;
+    --pz-inset: 24px;
+}
 .perysee-content {
-    padding-top: 24px;
+    padding-top: var(--pz-gap);
 }
 .perysee-content.is-home {
     padding-top: 12px;
 }
 .perysee-content .mb-5,
 .perysee-content .mb-6 {
-    margin-bottom: 24px;
+    margin-bottom: var(--pz-gap);
 }
 .perysee-content .mt-5,
 .perysee-content .mt-6 {
-    margin-top: 24px;
+    margin-top: var(--pz-gap);
+}
+/* The table of pages, campaigns and events comes first on its screen: no gap above it (more specific than the rhythm). */
+.perysee-content .composition-pages > .mt-6,
+.perysee-content .composition-campaigns > .mt-6,
+.perysee-content .composition-events > .mt-6 {
+    margin-top: 0;
+}
+/* A one-line snippet wraps inside its block instead of running off its right edge. */
+.code-block.code-wrap {
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+/* Empty states: a panel on their own, no frame of their own inside a card or a table. */
+.perysee-content .empty-panel {
+    padding: 40px var(--pz-inset);
+}
+.perysee-content .empty-inset {
+    padding: 32px var(--pz-inset);
+    border-radius: 0;
 }
 .report-head {
     gap: 12px;
@@ -1108,11 +1133,11 @@ button.metric-cell:hover {
 }
 .perysee-content table th:first-child,
 .perysee-content table td:first-child {
-    padding-left: 22px;
+    padding-left: var(--pz-inset);
 }
 .perysee-content table th:last-child,
 .perysee-content table td:last-child {
-    padding-right: 22px;
+    padding-right: var(--pz-inset);
 }
 /* The line under the headings is a row of its own in the table component. */
 .perysee-content thead tr.absolute {
