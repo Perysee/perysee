@@ -134,7 +134,7 @@ const enabledCount = computed(() => props.installed.filter((module) => module.en
                 type="file"
                 accept=".zip,application/zip"
                 aria-label="Module archive"
-                class="block w-full text-sm file:mr-4 file:border file:border-default file:bg-default file:px-3 file:py-1.5 file:text-sm"
+                class="block w-full text-sm file:mr-4 file:border file:border-default file:rounded-md file:bg-default file:px-3 file:py-1.5 file:text-sm"
                 @change="bundle = $event.target.files?.[0] ?? null"
             />
             <p class="text-xs text-muted mt-2">ZIP file, {{ installer.maxMb }} MB at most, with a module.json at its top.</p>

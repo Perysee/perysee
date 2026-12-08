@@ -212,7 +212,7 @@
 .sh-bar:last-child{background:#fff}
 .sh-feed{margin-top:auto}
 .sh-feed li{display:flex;align-items:center;gap:10px;height:34px;border-top:1px solid rgb(255 255 255 / .08);font-size:13px}
-.sh-feed li span:first-child{width:36px;flex:none;font-size:11px;color:#a1a8b8}
+.sh-feed li span:first-child{width:40px;flex:none;white-space:nowrap;font-size:11px;color:#a1a8b8}
 .sh-feed li span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sh-feed li span:last-child{margin-left:auto;flex:none;font-size:11px;color:#a1a8b8}
 .sh-feed li.is-new span:nth-child(2){color:#8cbae8}
@@ -318,6 +318,7 @@
 .fun-tile p{margin-top:14px;font-size:13px;color:var(--muted)}
 .fun-tile.is-brand{background:var(--brand-action);color:#fff}
 .fun-tile.is-brand .metric-label,.fun-tile.is-brand p{color:rgb(255 255 255 / .85)}
+.fun-tile.is-brand .metric-value{color:#fff}
 @media (max-width:760px){.fun-tiles{grid-template-columns:minmax(0,1fr);gap:12px}}
 
 .source-stack{display:flex;gap:2px;height:36px;margin:0 24px 24px}
@@ -365,3 +366,13 @@
 .dir-pages{display:flex;justify-content:center;padding:16px;border-top:1px solid var(--hair)}
 .dir-search input{background:var(--ui-bg-accented)}
 @media (max-width:640px){.dir-hide-s{display:none}}
+
+/* Corners: the radius tokens of the theme. */
+.pd-btn,.st-addbtn,.pd-seg button,.pd-pick,.pd-alert,.pd-state,.sh-met,.st-av,.source-stack{border-radius:var(--brand-radius-control)}
+.pd-seg{border-radius:calc(var(--brand-radius-control) + 3px)}
+/* The line under the chosen figure stays straight. */
+.sh-met[aria-pressed="true"]{border-radius:var(--brand-radius-control) var(--brand-radius-control) 0 0}
+.pd-status,.dir-tag,.step-n,.pd-compare .pd-switch{border-radius:var(--ui-radius)}
+.pd-compare .pd-switch::after{border-radius:calc(var(--ui-radius) / 2)}
+.st-card,.sh-tile,.fun-tile,.pd-tip,.sh-tip{border-radius:var(--brand-radius-panel)}
+.source-stack{overflow:hidden}
