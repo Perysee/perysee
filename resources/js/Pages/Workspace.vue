@@ -9,6 +9,7 @@ import { moduleHost } from "../module-runtime.js";
 import { accentCss, brandState } from "../branding.mjs";
 import ModuleSlot from "../Components/ModuleSlot.vue";
 import PageLoadError from "../Components/PageLoadError.vue";
+import EmptyState from "../Components/EmptyState.vue";
 import { isChunkLoadError, reloadOnce } from "../page-errors.mjs";
 // A screen whose file is gone after an update reloads the page once; otherwise it shows an error, never a blank page.
 const lazyScreen = (loader) =>
@@ -159,17 +160,19 @@ watch(
             v-else-if="p.screen.startsWith('module:') && moduleScreen"
             v-bind="p"
         />
-        <UEmpty
+        <EmptyState
             v-else-if="p.screen.startsWith('module:')"
             :title="failedModuleFiles.length ? 'This module could not be loaded' : 'Loading module'"
             :description="failedModuleFiles.length ? 'Its files are missing or unreachable. Disable the module from the Modules page, or check the instance logs.' : undefined"
             icon="i-tabler-puzzle"
+            :actions="[]"
         />
-        <UEmpty
+        <EmptyState
             v-else
             :title="p.title || 'Coming soon'"
             :description="p.message"
             icon="i-tabler-clock"
+            :actions="[]"
         />
     </template>
 </template>

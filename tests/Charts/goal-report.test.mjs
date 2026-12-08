@@ -67,10 +67,17 @@ for (const type of ["path", "event"]) {
             assert.match(html, /<h1[^>]*>Pricing<\/h1>/);
             assert.match(html, type === "path" ? /Page \/pricing/ : /Event signup/);
             assert.match(html, mode === "sessions" ? /Conversions/ : /Goal hits/);
-            assert.match(html, /rebuilding/i, "the coverage of the figures is shown");
+            assert.match(html, /Figures being rebuilt/, "incomplete figures are announced");
         });
     }
 }
+
+test("complete figures need no notice", async () => {
+    const complete = props("event", "sessions");
+    complete.report.coverage = { status: "available", message: "" };
+    const html = await render(GoalReport, complete);
+    assert.doesNotMatch(html, /Figures being rebuilt|Partial coverage|Coverage:/);
+});
 
 test("a version given as text still selects the version", async () => {
     const html = await render(GoalReport, props("event", "sessions", { version: "2", versions: [1, 2] }));

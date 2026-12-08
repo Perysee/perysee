@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { usePage, router, Link } from "@inertiajs/vue3";
 import SiteCard from "./Home/SiteCard.vue";
+import EmptyState from "./EmptyState.vue";
 import { currentRange } from "../period-shift.mjs";
 import { figure } from "../home/metrics.mjs";
 import { rangeLabel } from "../home/site-home.mjs";
@@ -56,12 +57,12 @@ const visit = (number) => {
                 <span><UIcon name="i-tabler-plus" class="st-plus" aria-hidden="true" />Add site</span>
             </Link>
         </div>
-        <UEmpty
+        <EmptyState
             v-else
             title="Your first insight starts with a site"
             description="Add your website and connect Lueur."
             icon="i-tabler-chart-line"
-            :actions="[{ label: 'Add your first site', to: page.props.links['sites.create'] }]"
+            :actions="[{ label: 'Add your first site', to: page.props.links['sites.create'], icon: 'i-tabler-plus' }]"
         />
         <div v-if="sites.last_page > 1" class="pd-pages">
             <UPagination :page="sites.current_page" :total="sites.total" :items-per-page="sites.per_page" @update:page="visit" />

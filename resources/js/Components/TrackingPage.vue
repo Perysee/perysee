@@ -46,7 +46,7 @@ async function copy() {
         <p class="text-sm text-muted mb-5">
             Add this script to the pages you want to measure.
         </p>
-        <p v-if="copyFailed" role="alert" class="text-sm text-warning mb-3">Copy unavailable. Select the snippet below and copy it manually.</p><pre class="code-block select-all" tabindex="0" aria-label="Tracking snippet"><code>{{snippet}}</code></pre>
+        <p v-if="copyFailed" role="alert" class="text-sm text-warning mb-3">Copy unavailable. Select the snippet below and copy it manually.</p><pre class="code-block code-wrap select-all" tabindex="0" aria-label="Tracking snippet"><code>{{snippet}}</code></pre>
         <UAlert
             class="mt-5"
             color="neutral"
