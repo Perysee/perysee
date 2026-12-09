@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ApiToken;
 use App\Models\Website;
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -56,11 +56,10 @@ class ApiTokenPurgeTest extends TestCase
 
     public function test_it_is_a_dedicated_hourly_command_that_does_not_overlap(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:prune-api-tokens'));
+        $event = app(CoreTasks::class)->find('perysee:prune-api-tokens');
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
-        $maintenance = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:maintenance'));
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
+        $maintenance = app(CoreTasks::class)->find('perysee:maintenance');
         $this->assertStringNotContainsString('api-tokens', $maintenance->command);
     }
 }

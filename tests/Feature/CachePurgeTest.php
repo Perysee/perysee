@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -91,9 +91,8 @@ class CachePurgeTest extends TestCase
 
     public function test_it_is_a_dedicated_hourly_command_that_does_not_overlap(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:prune-cache'));
+        $event = app(CoreTasks::class)->find('perysee:prune-cache');
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
     }
 }

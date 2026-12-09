@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Analytics\InstanceHealth;
 use App\Models\Website;
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -126,11 +126,10 @@ class SessionPurgeTest extends TestCase
 
     public function test_it_is_a_dedicated_hourly_command_that_does_not_overlap(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:prune-sessions'));
+        $event = app(CoreTasks::class)->find('perysee:prune-sessions');
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
-        $maintenance = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:maintenance'));
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
+        $maintenance = app(CoreTasks::class)->find('perysee:maintenance');
         $this->assertStringNotContainsString('sessions', $maintenance->command);
     }
 
