@@ -6,8 +6,11 @@ use App\Analytics\Aggregation\Aggregator;
 use App\Analytics\Aggregation\Segments;
 use App\Analytics\Reporting\JourneyReports;
 use App\Models\Website;
+use App\Scheduling\Tick;
+use App\Scheduling\TickReport;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -119,5 +122,30 @@ class IdleSchedulerCostTest extends TestCase
         $budget = in_array(DB::getDriverName(), ['mariadb', 'mysql'], true) ? 40 : 30;
 
         $this->assertLessThanOrEqual($budget, count($seen['queries']), count($seen['queries']).' queries: '.implode(' | ', $seen['queries']));
+    }
+
+    public function test_an_idle_tick_stays_within_the_same_budget_and_takes_no_extra_transaction(): void
+    {
+        Website::factory()->create();
+        app(Segments::class)->rebuild(500);
+        // Every frequent task is due at a minute multiple of five; the tick also checks for a requested update.
+        Carbon::setTestNow(Carbon::parse('2026-12-09 10:05:00', 'UTC'));
+
+        $report = null;
+        $tick = $this->observe(function () use (&$report): void {
+            $report = app(Tick::class)->run();
+        });
+        $direct = $this->observe(function (): void {
+            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:rebuild-goals --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:update --requested --yes'] as $command) {
+                $this->artisan($command)->assertSuccessful();
+            }
+        });
+        Carbon::setTestNow();
+
+        $this->assertSame(['aggregate', 'maintenance', 'rebuild-segments', 'rebuild-goals', 'journey-reports'], $report->tasks(TickReport::RAN));
+        $this->assertSame([], $report->tasks(TickReport::FAILED));
+        $budget = in_array(DB::getDriverName(), ['mariadb', 'mysql'], true) ? 40 : 30;
+        $this->assertLessThanOrEqual($budget, count($tick['queries']), count($tick['queries']).' queries: '.implode(' | ', $tick['queries']));
+        $this->assertLessThanOrEqual($direct['transactions'], $tick['transactions'], 'The tick adds no transaction of its own.');
     }
 }

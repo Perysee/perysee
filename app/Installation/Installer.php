@@ -3,6 +3,8 @@
 namespace App\Installation;
 
 use App\Models\User;
+use App\Support\FrameworkCaches;
+use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +83,13 @@ class Installer
         }
     }
 
-    public function createAdministrator(array $data): void
+    /**
+     * Creates the first account and locks the installation, then caches the configuration: nothing writes the
+     * environment file after this point (the installer refuses to run again once locked).
+     *
+     * @param  (Closure(string): void)|null  $log  receives a line when the caches could not be built
+     */
+    public function createAdministrator(array $data, ?Closure $log = null): void
     {
         $this->assertAvailable();
         DB::transaction(function () use ($data): void {
@@ -89,6 +97,7 @@ class Installer
             $administrator->forceFill(['is_admin' => true])->save();
         });
         app(InstallationState::class)->complete();
+        app(FrameworkCaches::class)->warm($log);
     }
 
     public function configurationFingerprint(): string

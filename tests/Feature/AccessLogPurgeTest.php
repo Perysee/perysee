@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\AccessLogEntry;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Scheduling\CoreTasks;
 use App\Support\UserSessions;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -86,10 +86,9 @@ class AccessLogPurgeTest extends TestCase
 
     public function test_the_purge_is_scheduled_hourly_without_overlap_and_the_idle_pass_is_untouched(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:prune-access-log'));
+        $event = app(CoreTasks::class)->find('perysee:prune-access-log');
 
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
     }
 }

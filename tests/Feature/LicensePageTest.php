@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Installation\InstallationState;
 use App\Licensing\Licensing;
 use App\Models\User;
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
@@ -104,7 +104,7 @@ class LicensePageTest extends TestCase
     public function test_the_schedule_refreshes_the_license_daily_without_noise_when_none_is_active(): void
     {
         Http::fake();
-        $scheduled = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'perysee:license refresh'));
+        $scheduled = app(CoreTasks::class)->find('perysee:license refresh');
 
         $this->assertNotNull($scheduled);
         $this->assertMatchesRegularExpression('/^\d+ \d+ \* \* \*$/', $scheduled->expression);

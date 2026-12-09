@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\TrackingController;
 use Tests\TestCase;
 
 /**
@@ -45,6 +46,34 @@ class TrackerConstantsTest extends TestCase
         $this->assertStringNotContainsString('Domain=', $script, 'A Domain attribute would share the identifier between subdomains.');
         $this->assertMatchesRegularExpression("/const cookieName = 'perysee_lueur_' \+ site\./", $script);
         $this->assertStringContainsString("'; Path=/; SameSite=Lax; Max-Age='", $script);
+    }
+
+    public function test_the_tab_storage_holds_no_identifier_and_nothing_shared_between_domains(): void
+    {
+        $script = $this->script();
+
+        // sessionStorage belongs to one origin and one tab; the key is the per-site name of the cookie.
+        $this->assertStringNotContainsString('localStorage', $script);
+        $this->assertSame(1, substr_count($script, 'window.sessionStorage.setItem('), 'One place writes the tab storage.');
+        $this->assertStringContainsString('window.sessionStorage.setItem(cookieName, ', $script);
+        // What waits there is the payload without its session identifier, which is read again from the cookie when it leaves.
+        $this->assertStringContainsString('Object.assign({}, payload, { session: undefined })', $script);
+    }
+
+    public function test_the_delivery_limits_are_the_collector_ones(): void
+    {
+        $script = $this->script();
+
+        $this->assertSame(TrackingController::BATCH_ITEMS, $this->constant('/pending\.length > (\d+)\) pending\.shift\(\)/', 'the size of the queue'));
+        $this->assertSame(TrackingController::BATCH_ITEMS - 1, $this->constant('/else if \(pending\.length > (\d+)\) flush\(\)/', 'the immediate send'));
+        $this->assertSame(TrackingController::MAX_AGE_SECONDS * 1000, (int) (float) $this->constant('/now - item\[1\] <= (\d+e\d+)/', 'the oldest event sent'));
+        $this->assertStringContainsString('[429, 503, 508].includes(status)', $script);
+    }
+
+    public function test_the_tracker_version_follows_the_delivery_change(): void
+    {
+        // 1.2.0 groups the sends and stores them with an `age` (ADR 015): received_at may move back by up to 15 minutes.
+        $this->assertTrue(version_compare(config('perysee.tracker_version'), '1.2.0', '>='));
     }
 
     public function test_the_values_are_whole_and_ordered(): void

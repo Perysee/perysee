@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Modules\Catalog\CatalogEntry;
 use App\Modules\Catalog\CatalogSignature;
 use App\Modules\Catalog\ModuleCatalog;
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -144,7 +144,7 @@ class ModuleCatalogTest extends TestCase
             ->expectsOutputToContain('example 1.0.0 official beta')
             ->assertSuccessful();
 
-        $scheduled = collect(app(Schedule::class)->events())->map(fn ($event) => $event->command)->implode("\n");
+        $scheduled = collect(app(CoreTasks::class)->all())->map(fn ($task) => $task->command)->implode("\n");
         $this->assertStringContainsString('perysee:modules catalog --refresh-only', $scheduled);
     }
 

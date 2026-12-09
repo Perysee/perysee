@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Website;
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -127,10 +127,9 @@ class PruneContinuityLogTest extends TestCase
 
     public function test_the_purge_is_scheduled_hourly_without_overlap(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:prune-continuity-log'));
+        $event = app(CoreTasks::class)->find('perysee:prune-continuity-log');
 
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
     }
 }

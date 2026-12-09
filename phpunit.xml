@@ -22,6 +22,11 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_KEY" value="base64:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!-- Framework caches of the tests: a folder that does not exist, so a developer instance whose configuration
+             is cached (with its real database) is never what the tests load, and no test can write one. -->
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/phpunit/config.php"/>
+        <env name="APP_EVENTS_CACHE" value="bootstrap/cache/phpunit/events.php"/>
+        <env name="APP_ROUTES_CACHE" value="bootstrap/cache/phpunit/routes.php"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>

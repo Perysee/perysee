@@ -5,6 +5,25 @@
 
     RewriteEngine On
 
+    # Lueur (ADR 015): /lueur.js is the built file of public/tracker, served without PHP. Only with mod_headers, which
+    # gives it its headers below; without it, without the build or without mod_rewrite, the Laravel route answers.
+    # Relative rules: they also work when Perysee is installed in a sub-folder. An address with its fingerprint (?v=)
+    # is marked here for a long cache: a plain environment variable, which Apache and LiteSpeed both read.
+    <IfModule mod_headers.c>
+        RewriteCond %{QUERY_STRING} (^|&)v(=|&|$)
+        RewriteRule ^lueur\.js$ - [E=LUEUR_VERSIONED:1]
+
+        RewriteCond %{HTTP:Accept-Encoding} gzip
+        RewriteCond %{HTTP:Accept-Encoding} !gzip\s*;\s*q=0(\.0*)?\s*(,|$)
+        RewriteCond %{REQUEST_FILENAME} ^(.*/)lueur\.js$
+        RewriteCond %1tracker/lueur.v1.js.gz -f
+        RewriteRule ^lueur\.js$ tracker/lueur.v1.js.gz [L]
+
+        RewriteCond %{REQUEST_FILENAME} ^(.*/)lueur\.js$
+        RewriteCond %1tracker/lueur.v1.js -f
+        RewriteRule ^lueur\.js$ tracker/lueur.v1.js [L]
+    </IfModule>
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -22,4 +41,30 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# Lueur: the headers of the built script, whether reached through /lueur.js or directly. After the internal rewrite
+# Apache renames the variable REDIRECT_LUEUR_VERSIONED while LiteSpeed keeps its name: both are read.
+<IfModule mod_headers.c>
+    <FilesMatch "^lueur\.v1\.js(\.gz)?$">
+        <IfModule mod_mime.c>
+            ForceType "application/javascript; charset=UTF-8"
+        </IfModule>
+        Header set Content-Type "application/javascript; charset=UTF-8"
+        Header set Vary "Accept-Encoding"
+        Header set Access-Control-Allow-Origin "*"
+        Header set X-Content-Type-Options "nosniff"
+        Header set Cache-Control "public, max-age=3600"
+        Header set Cache-Control "public, max-age=31536000, immutable" env=LUEUR_VERSIONED
+        Header set Cache-Control "public, max-age=31536000, immutable" env=REDIRECT_LUEUR_VERSIONED
+    </FilesMatch>
+    <FilesMatch "^lueur\.v1\.js\.gz$">
+        <IfModule mod_mime.c>
+            RemoveEncoding .gz
+        </IfModule>
+        <IfModule mod_env.c>
+            SetEnv no-gzip 1
+        </IfModule>
+        Header set Content-Encoding "gzip"
+    </FilesMatch>
 </IfModule>

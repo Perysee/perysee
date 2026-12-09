@@ -23,7 +23,7 @@ class UpdateApplication extends Command
 
     public function handle(UpdateRunner $runner, UpdateStatus $status): int
     {
-        if (config('perysee.install_mode') === 'docker') {
+        if ($status->managedByImage()) {
             if ($this->option('requested')) {
                 return self::SUCCESS;
             }

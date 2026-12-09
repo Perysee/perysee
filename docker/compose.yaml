@@ -19,6 +19,7 @@ x-environment: &environment
   PERYSEE_INSTALL_MODE: docker
   PERYSEE_UPDATE_CHECK: "false"
   PERYSEE_TRUSTED_PROXIES: ${PERYSEE_TRUSTED_PROXIES:-}
+  PERYSEE_FRAMEWORK_CACHES: ${PERYSEE_FRAMEWORK_CACHES:-true}
 
 x-application: &application
   image: perysee-local:${PERYSEE_TAG:-latest}

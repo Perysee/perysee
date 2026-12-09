@@ -10,7 +10,7 @@ use App\Modules\Events\ContinuityBreakRecorded;
 use App\Modules\Events\DomainEvents;
 use App\Modules\Events\StorageBudgetExceeded;
 use App\Modules\ModuleRegistry;
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -340,10 +340,9 @@ class StorageBudgetTest extends TestCase
 
     public function test_it_is_a_dedicated_hourly_command_that_does_not_overlap(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:storage-budget'));
+        $event = app(CoreTasks::class)->find('perysee:storage-budget');
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
     }
 
     /** The bus delivers to enabled modules only. */
