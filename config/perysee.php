@@ -1,11 +1,12 @@
 <?php
 
 return [
-    'version' => '0.11.0',
+    'version' => '0.12.0',
     // Version of the tracker script (public/tracker/lueur.v1.js, built from resources/js/lueur.js), which has no version of
     // its own: raise it when a change of the script can move the figures. 1.0.0 counted pageviews and events; 1.1.0 added
-    // the value, props and id of an event. FinalizeUpdate writes a continuity note when it changes (ADR 009).
-    'tracker_version' => '1.1.0',
+    // the value, props and id of an event; 1.2.0 groups the sends, backs off and sends again what waited, with its `age`
+    // (ADR 015). FinalizeUpdate writes a continuity note when it changes (ADR 009).
+    'tracker_version' => '1.2.0',
     // What the tracker does with its session cookie, as the configuration audit reads it. resources/js/lueur.js has the
     // same numbers written in its code and does not read this file; TrackerConstantsTest fails when they differ, so
     // change both together (and raise tracker_version, since the figures of a session depend on them).

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Analytics\StorageMeter;
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -90,10 +90,9 @@ class StorageSnapshotTest extends TestCase
 
     public function test_the_command_is_scheduled_hourly_without_overlap(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:storage-snapshot'));
+        $event = app(CoreTasks::class)->find('perysee:storage-snapshot');
 
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
     }
 }

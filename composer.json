@@ -69,7 +69,10 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
-        "test:mariadb": "@php vendor/bin/phpunit -c phpunit.mariadb.xml"
+        "test:mariadb": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/phpunit -c phpunit.mariadb.xml"
+        ]
     },
     "extra": {
         "laravel": {

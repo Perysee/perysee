@@ -24,13 +24,60 @@ class RejectionLog
         $this->write($rejection->cause, $rejection->websiteId, $rejection->siteKey, $rejection->origin);
     }
 
+    /**
+     * Files the refusals of one request (the elements of a batch). The site they name is looked up once per key, not
+     * once per refusal.
+     *
+     * @param  iterable<CollectionRejected>  $rejections
+     */
+    public function recordAll(iterable $rejections): void
+    {
+        /** @var array<string, int|null|false> $sites */
+        $sites = [];
+        foreach ($rejections as $rejection) {
+            $websiteId = $rejection->websiteId;
+            if ($websiteId === null && $rejection->siteKey !== null) {
+                if (! array_key_exists($rejection->siteKey, $sites)) {
+                    $sites[$rejection->siteKey] = $this->siteId($rejection->siteKey);
+                }
+                $websiteId = $sites[$rejection->siteKey];
+            }
+            if ($websiteId !== false) {
+                $this->file($rejection->cause, $websiteId, $rejection->origin);
+            }
+        }
+    }
+
     public function write(RejectionCause $cause, ?int $websiteId, ?string $siteKey = null, ?string $origin = null): void
     {
+        if ($websiteId === null && $siteKey !== null) {
+            $websiteId = $this->siteId($siteKey);
+        }
+        if ($websiteId !== false) {
+            $this->file($cause, $websiteId, $origin);
+        }
+    }
+
+    /** The site a refused request named; null for a key that is not a real site, false when the lookup failed. */
+    private function siteId(string $siteKey): int|null|false
+    {
+        if (! preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $siteKey)) {
+            return null;
+        }
         try {
-            if ($websiteId === null && $siteKey !== null && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $siteKey)) {
-                // Only requests that named a real site are filed under it; a forged key never reaches the table.
-                $websiteId = DB::table('websites')->where('public_id', $siteKey)->whereNull('deleting_at')->value('id');
-            }
+            // Only requests that named a real site are filed under it; a forged key never reaches the table.
+            $id = DB::table('websites')->where('public_id', $siteKey)->whereNull('deleting_at')->value('id');
+
+            return $id !== null ? (int) $id : null;
+        } catch (Throwable) {
+            // A diagnostic must never replace the answer given to the tracker; nothing is filed.
+            return false;
+        }
+    }
+
+    private function file(RejectionCause $cause, ?int $websiteId, ?string $origin): void
+    {
+        try {
             // The budget is per site (0 = no site), so the noise of one site cannot starve the evidence of another.
             if (! app(Coordination::class)->throttle('rejlog:'.(int) ($websiteId ?? 0).':'.$cause->value, self::WRITES_PER_MINUTE, 60)) {
                 return;

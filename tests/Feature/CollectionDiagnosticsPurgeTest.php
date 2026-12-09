@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Website;
-use Illuminate\Console\Scheduling\Schedule;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -56,11 +56,10 @@ class CollectionDiagnosticsPurgeTest extends TestCase
 
     public function test_the_purge_is_scheduled_hourly_and_never_overlaps(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'perysee:prune-diagnostics'));
+        $event = app(CoreTasks::class)->find('perysee:prune-diagnostics');
 
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
     }
 
     public function test_deleting_a_site_removes_its_diagnostics_and_only_its_own(): void

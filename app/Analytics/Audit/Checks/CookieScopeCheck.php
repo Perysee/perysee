@@ -10,7 +10,10 @@ use App\Analytics\Audit\Finding;
 /**
  * A static statement about the tracker, checked by TrackerConstantsTest against the text of lueur.js: the cookie is
  * named after the site and has no Domain attribute, so the browser sends it to the exact host that set it and no
- * identifier is shared between sites, domains or subdomains. Only the profiles that ask for it list this check.
+ * identifier is shared between sites, domains or subdomains. Since tracker 1.2.0 (ADR 015) the events that wait after a
+ * refusal of the collector are kept in sessionStorage under the same per-site name: that storage belongs to one origin
+ * and one tab and disappears with it, and the events are kept without their session identifier. Only the profiles
+ * that ask for it list this check.
  */
 final class CookieScopeCheck extends AbstractCheck
 {
@@ -25,7 +28,7 @@ final class CookieScopeCheck extends AbstractCheck
             Finding::OK,
             __('Cookie specific to the site'),
             __('one cookie per site, with no Domain attribute'),
-            __('The name of the cookie carries the identifier of the site and it is set for the host of the page only, so no identifier is shared between sites, domains or subdomains.'),
+            __('The name of the cookie carries the identifier of the site and it is set for the host of the page only, so no identifier is shared between sites, domains or subdomains. Events waiting after a refusal of the collector stay in the session storage of the tab, which belongs to the page origin alone and is erased when the tab closes; they are kept without the session identifier.'),
             __('no identifier shared between domains'),
         );
     }

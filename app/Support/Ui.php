@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Analytics\Ingestion\TrackerAsset;
 use App\Models\Website;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -39,6 +40,10 @@ class Ui
         }
         if (in_array($screen, ['sites.tracking', 'sites.verify'], true)) {
             $data['snippet'] = '<script defer crossorigin="anonymous" referrerpolicy="no-referrer" src="'.route('tracker.script').'" data-site="'.$site->public_id.'" data-mode="'.$site->tracking_mode.'" data-consent-required="'.($site->consent_required ? 'true' : 'false').'"'.($site->excluded_paths ? ' data-exclude-paths="'.e(implode(',', $site->excluded_paths)).'"' : '').'></script>';
+        }
+        if ($screen === 'sites.verify') {
+            // The check loads the script at its fingerprinted address, as the pages of the Core do (ADR 015).
+            $data['trackerFingerprint'] = app(TrackerAsset::class)->fingerprint();
         }
         if ($screen === 'install' && $data['authorized'] && ! $data['migrated']) {
             $data['databaseDefaults'] = collect(config('database.connections.mariadb'))->only(['host', 'port', 'database', 'username'])->all();

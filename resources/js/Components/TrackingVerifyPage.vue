@@ -1,8 +1,8 @@
 <script setup>
 import { computed, ref } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
-import { classifyProbe, classifyScript, compareOrigins, formatVolume, probeRequest } from "../tracker-check.mjs";
-const props = defineProps(["website", "siteLinks", "canUpdate", "snippet", "check", "collectorRoot"]);
+import { classifyProbe, classifyScript, compareOrigins, formatVolume, probeRequest, scriptAddress } from "../tracker-check.mjs";
+const props = defineProps(["website", "siteLinks", "canUpdate", "snippet", "check", "collectorRoot", "trackerFingerprint"]);
 const page = usePage();
 const copied = ref(false),
     copyFailed = ref(false),
@@ -78,7 +78,7 @@ async function runTest() {
         const { url, init } = probeRequest(issued, props.collectorRoot);
         const [probed, loaded] = await Promise.all([
             fetch(url, init).then((response) => ({ status: response.status, echoed: response.headers.get("X-Perysee-Probe") === issued.token, contentType: response.headers.get("Content-Type") ?? "" })).catch(() => ({ error: true })),
-            fetch(props.collectorRoot.replace(/\/+$/, "") + "/lueur.js", { mode: "cors", credentials: "omit", cache: "no-store" })
+            fetch(scriptAddress(props.collectorRoot, props.trackerFingerprint), { mode: "cors", credentials: "omit", cache: "no-store" })
                 .then(async (response) => ({ status: response.status, contentType: response.headers.get("Content-Type") ?? "", body: (await response.text()).slice(0, 400) }))
                 .catch(() => ({ error: true })),
         ]);

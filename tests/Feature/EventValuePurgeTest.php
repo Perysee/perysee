@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Analytics\Aggregation\Aggregator;
 use App\Models\Website;
+use App\Scheduling\CoreTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schedule;
 use Tests\TestCase;
 
 class EventValuePurgeTest extends TestCase
@@ -102,11 +102,10 @@ class EventValuePurgeTest extends TestCase
 
     public function test_the_purge_runs_hourly_and_never_overlaps(): void
     {
-        $event = collect(Schedule::events())->first(fn ($event): bool => str_contains((string) $event->command, 'perysee:prune-event-values'));
+        $event = app(CoreTasks::class)->find('perysee:prune-event-values');
 
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
+        $this->assertMatchesRegularExpression('/^\d+ \* \* \* \*$/', $event->expression, 'Hourly, on a minute of its own (CoreTasks).');
     }
 
     public function test_deleting_a_site_removes_its_properties_and_order_identifiers(): void

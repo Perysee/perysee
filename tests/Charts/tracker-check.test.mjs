@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyProbe, classifyScript, compareOrigins, formatVolume, probeRequest } from "../../resources/js/tracker-check.mjs";
+import { classifyProbe, classifyScript, compareOrigins, formatVolume, probeRequest, scriptAddress } from "../../resources/js/tracker-check.mjs";
+
+test("the check loads the script at its fingerprinted address, or the plain one when the build is missing", () => {
+    assert.equal(scriptAddress("https://stats.example.org/", "5d0fa9d81d8b"), "https://stats.example.org/lueur.js?v=5d0fa9d81d8b");
+    assert.equal(scriptAddress("https://stats.example.org/perysee", null), "https://stats.example.org/perysee/lueur.js");
+});
 
 test("the probe goes to the real collector with the signed header and no credentials", () => {
     const { url, init } = probeRequest({ token: "123.abc", site: "uuid", mode: "sessions", host: "example.org" }, "https://stats.example.org/");

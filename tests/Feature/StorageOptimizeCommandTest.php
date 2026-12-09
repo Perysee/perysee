@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Maintenance\TableOptimizer;
 use App\Analytics\StorageMeter;
+use App\Scheduling\CoreTasks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -175,7 +176,8 @@ class StorageOptimizeCommandTest extends TestCase
 
     public function test_it_is_never_scheduled(): void
     {
-        $scheduled = collect(app(Schedule::class)->events())->contains(fn ($event) => str_contains($event->command, 'storage-optimize'));
+        $scheduled = collect(app(Schedule::class)->events())->contains(fn ($event) => str_contains((string) $event->command, 'storage-optimize'))
+            || app(CoreTasks::class)->find('perysee:storage-optimize') !== null;
 
         $this->assertFalse($scheduled);
     }

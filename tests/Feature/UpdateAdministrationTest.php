@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Analytics\InstanceHealth;
 use App\Installation\InstallationState;
 use App\Models\User;
+use App\Scheduling\CoreTasks;
 use App\Updates\ReleaseFeed;
 use App\Updates\UpdateStatus;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
@@ -205,8 +205,7 @@ class UpdateAdministrationTest extends TestCase
 
     public function test_the_scheduler_runs_the_requested_update_every_minute_and_the_check_daily(): void
     {
-        $events = collect($this->app->make(Schedule::class)->events());
-        $commands = $events->mapWithKeys(fn ($event): array => [$event->command => $event->expression]);
+        $commands = collect(app(CoreTasks::class)->all())->mapWithKeys(fn ($task): array => [$task->command => $task->expression]);
 
         $this->assertSame('* * * * *', $commands->first(fn ($expression, $command): bool => str_contains($command, 'perysee:update --requested')));
         $this->assertSame('17 4 * * *', $commands->first(fn ($expression, $command): bool => str_contains($command, 'perysee:update:check')));

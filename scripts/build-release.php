@@ -23,7 +23,7 @@ function buildRelease(array $options): void
     if (($installed['dev'] ?? true) !== false) {
         throw new RuntimeException('Install production dependencies with composer install --no-dev first.');
     }
-    foreach (['LICENSE', 'LICENSING.md', 'MODULE-EXCEPTION.md', 'vendor/autoload.php', 'vendor/composer/platform_check.php', 'public/index.php', 'public/.htaccess', 'public/build/manifest.json', 'public/tracker/lueur.v1.js', 'public/tracker/lueur.v1.js.gz'] as $file) {
+    foreach (['LICENSE', 'LICENSING.md', 'MODULE-EXCEPTION.md', 'vendor/autoload.php', 'vendor/composer/platform_check.php', 'public/index.php', 'public/.htaccess', 'public/build/manifest.json', 'public/tracker/lueur.v1.js', 'public/tracker/lueur.v1.js.gz', 'public/tracker/lueur.v1.json'] as $file) {
         if (! is_file($source.'/'.$file)) {
             throw new RuntimeException('Missing release file or asset: '.$file);
         }

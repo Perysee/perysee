@@ -59,6 +59,15 @@ final class UpdateStatus
         return is_array($request) ? $request : null;
     }
 
+    /**
+     * Whether the code lives in a Docker image: the instance is then updated with its image, never in place, and a
+     * request from the web page is ignored.
+     */
+    public function managedByImage(): bool
+    {
+        return config('perysee.install_mode') === 'docker';
+    }
+
     public function clearRequest(): void
     {
         $this->health->put(self::REQUEST, null);
