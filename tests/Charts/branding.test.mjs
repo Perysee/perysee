@@ -42,3 +42,12 @@ test("every page title of the workspace ends with the blue point, and no screen 
     assert.match(css, /\.perysee-content h1::after\s*\{[^}]*content:\s*"\."[^}]*color:\s*var\(--ui-primary\)/);
     assert.doesNotMatch(css, /brand-hero|\.share-band/, "the band of the previous design is gone");
 });
+
+test("a brand favicon replaces the Perysee icon, and anything unsafe keeps it", async () => {
+    const { faviconHref } = await import("../../resources/js/branding.mjs");
+    assert.equal(faviconHref({ favicon: "/modules/white-label/favicon?v=2" }, "/favicon.svg?v=5"), "/modules/white-label/favicon?v=2");
+    assert.equal(faviconHref({ favicon: "https://cdn.example.com/icon.png" }, "/favicon.svg?v=5"), "https://cdn.example.com/icon.png");
+    assert.equal(faviconHref({ favicon: "javascript:alert(1)" }, "/favicon.svg?v=5"), "/favicon.svg?v=5");
+    assert.equal(faviconHref(null, "/favicon.svg?v=5"), "/favicon.svg?v=5");
+});
+

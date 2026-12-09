@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lineOption } from "../../resources/js/chart-options.mjs";
-import { chartMarkers, describeContinuity, kindLabels, markerText } from "../../resources/js/continuity.mjs";
+import { chartMarkers, describeContinuity, kindLabels, markerText, moduleChartMarkers } from "../../resources/js/continuity.mjs";
 
 const series = [
     { date: "2026-10-18", label: "2026-10-18", pageviews: 4, sessions: 2 },
@@ -90,4 +90,38 @@ test("the echarts component that draws a marker is registered, or the line is si
     const option = lineOption(series, "pageviews", { markers: chartMarkers(series, [entry("2026-10-19", "consent")], "pageviews") });
     assert.ok(option.series[0].markLine, "the option carries a markLine");
     assert.match(registered, /\bMarkLineComponent\b/);
+});
+
+test("a module note becomes a note marker on its day, and days outside the chart draw nothing", () => {
+    const notes = [
+        { date: "2026-10-19", label: "Launch", description: "Launch of the new pricing" },
+        { date: "2026-10-01", label: "Too early" },
+    ];
+    assert.deepEqual(moduleChartMarkers(series, notes), [
+        { x: "2026-10-19", text: "Launch", description: "Launch of the new pricing (Oct 19, 2026)", kind: "note" },
+    ]);
+    assert.deepEqual(moduleChartMarkers(series, undefined), []);
+});
+
+test("module notes of the same day share one marker", () => {
+    const [marker] = moduleChartMarkers(series, [{ date: "2026-10-20", label: "Launch" }, { date: "2026-10-20", label: "Newsletter" }]);
+    assert.equal(marker.text, "Launch, Newsletter");
+    assert.equal(marker.description, "Launch; Newsletter (Oct 20, 2026)");
+});
+
+test("a note is drawn dashed and told apart from a break in the text alternative", () => {
+    const markers = [...chartMarkers(series, [entry("2026-10-19", "consent")], "pageviews"), ...moduleChartMarkers(series, [{ date: "2026-10-20", label: "Launch" }])];
+    const option = lineOption(series, "pageviews", { markers });
+    const [brk, note] = option.series[0].markLine.data;
+    assert.equal(brk.lineStyle, undefined, "a break keeps the dotted style of the line");
+    assert.equal(note.lineStyle.type, "dashed");
+    assert.equal(note.label.formatter, "Launch");
+    assert.match(option.aria.label.description, /not comparable: Consent changed on Oct 19, 2026\./);
+    assert.match(option.aria.label.description, /Dashed vertical lines mark notes: Launch \(Oct 20, 2026\)\./);
+});
+
+test("notes alone do not claim that figures are not comparable", () => {
+    const option = lineOption(series, "pageviews", { markers: moduleChartMarkers(series, [{ date: "2026-10-19", label: "Launch" }]) });
+    assert.doesNotMatch(option.aria.label.description, /not comparable/);
+    assert.match(option.aria.label.description, /mark notes: Launch/);
 });

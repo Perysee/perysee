@@ -19,7 +19,7 @@ final class ModuleExtensions
 {
     public const ZONES = ['workspace', 'admin', 'site'];
 
-    public const DEFAULT_BRANDING = ['name' => 'Perysee', 'logo' => null, 'accent' => null];
+    public const DEFAULT_BRANDING = ['name' => 'Perysee', 'logo' => null, 'accent' => null, 'logo_dark' => null, 'favicon' => null];
 
     public function __construct(private ModuleScope $scope) {}
 
@@ -29,11 +29,16 @@ final class ModuleExtensions
     /** @var array<string, Closure(Request): array<string, mixed>> */
     private array $data = [];
 
-    /** @var array<string, Closure(): array<string, mixed>> */
+    /** @var array<string, Closure(?Website): array<string, mixed>> */
     private array $branding = [];
 
     /** @var array<string, Closure(): array<string, mixed>> */
     private array $healthCards = [];
+
+    /** @var array<string, Closure(Website, string, string): array<int, mixed>> */
+    private array $chartMarkers = [];
+
+    public const MAX_MARKERS = 100;
 
     public function addNavigation(string $module, string $zone, string $label, string $icon, string $route): void
     {
@@ -52,7 +57,7 @@ final class ModuleExtensions
     }
 
     /**
-     * @param  Closure(): array<string, mixed>  $resolver
+     * @param  Closure(?Website): array<string, mixed>  $resolver
      */
     public function brand(string $module, Closure $resolver): void
     {
@@ -103,6 +108,52 @@ final class ModuleExtensions
         }
 
         return $cards;
+    }
+
+    /**
+     * @param  Closure(Website, string, string): array<int, mixed>  $resolver
+     */
+    public function chartMarkers(string $module, Closure $resolver): void
+    {
+        $this->chartMarkers[$module] = $resolver;
+    }
+
+    /**
+     * The dated notes modules draw on the charts of $site between two local days (Y-m-d, both included). Only modules
+     * active on the site are asked; each marker is checked here and reduced to plain text, at most MAX_MARKERS in all.
+     *
+     * @return list<array{module: string, date: string, label: string, description: string|null}>
+     */
+    public function markers(Website $site, string $from, string $to): array
+    {
+        $markers = [];
+        foreach ($this->chartMarkers as $module => $resolver) {
+            if (! $this->scope->isActiveFor($module, $site)) {
+                continue;
+            }
+            try {
+                $items = $resolver($site, $from, $to);
+            } catch (Throwable $exception) {
+                Log::warning("Module {$module} could not provide its chart markers.", ['exception' => $exception]);
+                app(ModuleFailures::class)->report($module, $exception, 'chart markers');
+
+                continue;
+            }
+            foreach (is_array($items) ? $items : [] as $item) {
+                $date = is_array($item) ? ($item['date'] ?? null) : null;
+                $label = is_array($item) && is_string($item['label'] ?? null) ? $this->plain($item['label'], 80) : '';
+                if (! is_string($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) || $date < $from || $date > $to || $label === '') {
+                    continue;
+                }
+                $description = is_string($item['description'] ?? null) ? $this->plain($item['description'], 200) : '';
+                $markers[] = ['module' => $module, 'date' => $date, 'label' => $label, 'description' => $description !== '' ? $description : null];
+                if (count($markers) === self::MAX_MARKERS) {
+                    return $markers;
+                }
+            }
+        }
+
+        return $markers;
     }
 
     private function plain(string $text, int $limit): string
@@ -156,10 +207,11 @@ final class ModuleExtensions
     }
 
     /**
-     * The first module with a valid branding wins. Each value is validated here, so a module can only
-     * change the name, an image address and one colour, never inject markup or styles.
+     * The first module with a valid branding wins. The resolver receives the site being viewed (null on the sign-in page
+     * and instance pages), so a module can give each client its own brand. Each value is validated here, so a module
+     * can only change the name, image addresses and one colour, never inject markup or styles.
      *
-     * @return array{name: string, logo: string|null, accent: string|null}
+     * @return array{name: string, logo: string|null, accent: string|null, logo_dark: string|null, favicon: string|null}
      */
     public function branding(?Website $site = null): array
     {
@@ -169,7 +221,7 @@ final class ModuleExtensions
                 continue;
             }
             try {
-                $custom = $resolver();
+                $custom = $resolver($site);
             } catch (Throwable $exception) {
                 Log::warning("Module {$module} could not provide its branding.", ['exception' => $exception]);
                 app(ModuleFailures::class)->report($module, $exception, 'branding');
@@ -177,16 +229,23 @@ final class ModuleExtensions
                 continue;
             }
             $name = is_string($custom['name'] ?? null) ? trim($custom['name']) : '';
-            $logo = $custom['logo'] ?? null;
             $accent = $custom['accent'] ?? null;
 
             return [
                 'name' => $name !== '' && mb_strlen($name) <= 40 && ! preg_match('/[\p{Cc}<>]/u', $name) ? $name : self::DEFAULT_BRANDING['name'],
-                'logo' => is_string($logo) && preg_match('#^(https://|/)[^\s"\'<>\\\\]+$#D', $logo) ? $logo : null,
+                'logo' => $this->imageAddress($custom['logo'] ?? null),
                 'accent' => is_string($accent) && preg_match('/^#[0-9a-fA-F]{6}$/D', $accent) ? $accent : null,
+                'logo_dark' => $this->imageAddress($custom['logo_dark'] ?? null),
+                'favicon' => $this->imageAddress($custom['favicon'] ?? null),
             ];
         }
 
         return self::DEFAULT_BRANDING;
+    }
+
+    /** An https or same-site image address with nothing that could leave an HTML attribute, or null. */
+    private function imageAddress(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('#^(https://|/)[^\s"\'<>\\\\]+$#D', $value) ? $value : null;
     }
 }

@@ -155,7 +155,7 @@ class ModuleExtensionTest extends TestCase
     public function test_branding_defaults_to_perysee_for_everyone_including_guests(): void
     {
         $this->get('/login')->assertInertia(fn (Assert $page) => $page
-            ->where('branding', ['name' => 'Perysee', 'logo' => null, 'accent' => null]));
+            ->where('branding', ['name' => 'Perysee', 'logo' => null, 'accent' => null, 'logo_dark' => null, 'favicon' => null]));
     }
 
     public function test_a_module_can_override_the_branding_and_the_core_keeps_only_safe_values(): void
@@ -171,7 +171,7 @@ class ModuleExtensionTest extends TestCase
         $this->enable('ext-brand');
 
         $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('branding', [
-            'name' => 'Acme Analytics', 'logo' => 'https://cdn.example.com/logo.svg', 'accent' => '#12ab34',
+            'name' => 'Acme Analytics', 'logo' => 'https://cdn.example.com/logo.svg', 'accent' => '#12ab34', 'logo_dark' => null, 'favicon' => null,
         ]));
     }
 
@@ -183,7 +183,7 @@ class ModuleExtensionTest extends TestCase
         $this->enable('ext-bad');
 
         $this->get('/login')->assertInertia(fn (Assert $page) => $page
-            ->where('branding', ['name' => 'Perysee', 'logo' => null, 'accent' => null]));
+            ->where('branding', ['name' => 'Perysee', 'logo' => null, 'accent' => null, 'logo_dark' => null, 'favicon' => null]));
     }
 
     public function test_a_failing_branding_resolver_never_breaks_pages(): void

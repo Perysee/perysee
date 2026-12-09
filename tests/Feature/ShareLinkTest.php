@@ -52,7 +52,7 @@ class ShareLinkTest extends TestCase
                 ->where('sections', ['overview']);
             $keys = array_keys($page->toArray()['props']);
             sort($keys);
-            $this->assertSame(['assets', 'currentUrl', 'dimension', 'dimensionOptions', 'dimensionReport', 'errors', 'flash', 'period', 'report', 'sections', 'series', 'site', 'today'], $keys);
+            $this->assertSame(['assets', 'branding', 'currentUrl', 'dimension', 'dimensionOptions', 'dimensionReport', 'errors', 'flash', 'period', 'report', 'sections', 'series', 'site', 'today'], $keys);
         })->assertDontSee($site->public_id);
     }
 
@@ -112,7 +112,7 @@ class ShareLinkTest extends TestCase
             $page->component('Share/Unlock');
             $keys = array_keys($page->toArray()['props']);
             sort($keys);
-            $this->assertSame(['assets', 'currentUrl', 'errors', 'flash'], $keys);
+            $this->assertSame(['assets', 'branding', 'currentUrl', 'errors', 'flash'], $keys);
         })->assertDontSee('Public blog');
         $this->getJson('/s/'.$token.'/api/overview')->assertNotFound();
 

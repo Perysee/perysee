@@ -115,3 +115,15 @@ export function smoothArea(values, width, height, max) {
     const spots = coordinates(known, width, height, max);
     return `M0.0 ${height.toFixed(1)}L${spots[0][0].toFixed(1)} ${spots[0][1].toFixed(1)}${curve(spots).join("")}L${width.toFixed(1)} ${height.toFixed(1)}Z`;
 }
+
+// Where each note marker ({x, text, description}, from moduleChartMarkers) stands on the home chart: the share of the
+// width of its day. A lone point sits in the middle, like the line itself.
+export function notePlaces(series, notes) {
+    const index = new Map(series.map((point, at) => [point.date, at]));
+    return (notes ?? []).flatMap((note) => {
+        const at = index.get(note.x);
+        if (at === undefined) return [];
+        const share = series.length === 1 ? 0.5 : at / (series.length - 1);
+        return [{ index: at, left: `${(share * 100).toFixed(2)}%`, text: note.text, description: note.description }];
+    });
+}

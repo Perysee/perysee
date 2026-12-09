@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Modules\BrandName;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
 
@@ -40,7 +41,7 @@ class InstanceMailer
         }
         $values === null ? $this->settings->apply() : $this->settings->apply($values);
         try {
-            $this->deliver($to, new InstanceTestMail(config('app.name')));
+            $this->deliver($to, new InstanceTestMail(app(BrandName::class)->for(null)));
         } catch (MailNotSent $failure) {
             return ['category' => $failure->category];
         }

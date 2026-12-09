@@ -23,3 +23,32 @@ export function accentCss(accent) {
 export function pageTitle(title, name = DEFAULT_NAME) {
     return title ? `${title} · ${name}` : name;
 }
+
+const IMAGE_PATTERN = /^(https:\/\/|\/)[^\s"'<>\\]+$/;
+
+/** The icon of the tab: the brand favicon when it is a safe address, else the Perysee icon. */
+export function faviconHref(branding, fallback) {
+    const favicon = branding?.favicon;
+    return typeof favicon === "string" && IMAGE_PATTERN.test(favicon) ? favicon : fallback;
+}
+
+/** Applies a brand to the document: the name of the titles, the accent colour and the tab icon. */
+export function applyBrand(branding, defaultIcon) {
+    brandState.name = branding?.name ?? DEFAULT_NAME;
+    let style = document.getElementById("perysee-accent");
+    if (!style) {
+        style = document.createElement("style");
+        style.id = "perysee-accent";
+        document.head.appendChild(style);
+    }
+    style.textContent = accentCss(branding?.accent);
+    const icon = document.querySelector("link[data-brand-icon]");
+    if (icon && defaultIcon) {
+        const href = faviconHref(branding, defaultIcon);
+        if (icon.getAttribute("href") !== href) {
+            icon.setAttribute("href", href);
+            if (href === defaultIcon) icon.setAttribute("type", "image/svg+xml");
+            else icon.removeAttribute("type");
+        }
+    }
+}

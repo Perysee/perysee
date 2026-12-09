@@ -7,7 +7,8 @@ import { figure, isWaiting, siteMetrics } from "../home/metrics.mjs";
 import { ageLabel, bars, changedSentence, rangeLabel, ringArc, sourceGroups, stepBars } from "../home/site-home.mjs";
 import { bubbles, landDots } from "../home/world-dots.mjs";
 import { queryUrl } from "../interface-query.mjs";
-const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "sources", "countries", "countryCount", "now", "goal", "funnels", "changed"]);
+import { moduleChartMarkers } from "../continuity.mjs";
+const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "sources", "countries", "countryCount", "now", "goal", "funnels", "changed", "moduleMarkers"]);
 const metric = ref("pageviews");
 const metrics = computed(() => siteMetrics(props.report, props.comparison ?? null));
 const lead = computed(() => metrics.value.find((item) => item.key === metric.value));
@@ -73,7 +74,7 @@ const eventLabel = (event) => event.label;
                         </button>
                     </div>
                 </div>
-                <BentoChart v-if="!waiting && series.length" :series="series" :previous="comparison?.series" :metric="metric" :name="names[metric]" />
+                <BentoChart v-if="!waiting && series.length" :series="series" :previous="comparison?.series" :metric="metric" :name="names[metric]" :notes="moduleChartMarkers(series, moduleMarkers)" />
                 <SiteState v-else :site="site" :summary="report" />
             </section>
             <section class="sh-tile sh-live" style="--n: 1" aria-label="Right now">

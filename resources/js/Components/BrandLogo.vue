@@ -2,22 +2,30 @@
 import { computed } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import brand from "../brand-version.json";
+// On a public share page there is no workspace to go back to: the brand is shown, not linked.
+const props = defineProps({ link: { type: Boolean, default: true } });
 const page = usePage();
+const branding = computed(() => page.props.branding ?? { name: "Perysee", logo: null, logo_dark: null });
 // The Perysee mark belongs to the stock identity only: a white label shows the client's name and logo, never both marks.
-const renamed = computed(() => page.props.branding.name !== "Perysee");
-const custom = computed(() => renamed.value || !!page.props.branding.logo);
+const renamed = computed(() => branding.value.name !== "Perysee");
+const custom = computed(() => renamed.value || !!branding.value.logo);
 </script>
 <template>
-    <Link
-        :href="page.props.links['sites.index']"
+    <component
+        :is="props.link ? Link : 'span'"
+        :href="props.link ? page.props.links['sites.index'] : undefined"
         class="perysee-brand"
-        :aria-label="page.props.branding.name"
-        ><img
-            v-if="page.props.branding.logo"
-            class="brand-logo-custom"
-            :src="page.props.branding.logo"
-            alt=""
-        /><template v-else-if="!custom"
+        :aria-label="branding.name"
+        ><template v-if="branding.logo"
+            ><img
+                :class="['brand-logo-custom', { 'brand-logo-light': branding.logo_dark }]"
+                :src="branding.logo"
+                alt="" /><img
+                v-if="branding.logo_dark"
+                class="brand-logo-custom brand-logo-dark"
+                :src="branding.logo_dark"
+                alt=""
+        /></template><template v-else-if="!custom"
             ><img
                 class="brand-logo-light"
                 :src="`${page.props.assets.logo}?v=${brand.version}`"
@@ -31,7 +39,7 @@ const custom = computed(() => renamed.value || !!page.props.branding.logo);
                 height="416"
                 alt=""
         /></template>
-        <span v-if="renamed">{{ page.props.branding.name }}</span
-        ><span v-else-if="!custom">Perysee</span></Link
+        <span v-if="renamed">{{ branding.name }}</span
+        ><span v-else-if="!custom">Perysee</span></component
     >
 </template>
