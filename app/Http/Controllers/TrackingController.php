@@ -15,8 +15,10 @@ use App\Analytics\InstanceHealth;
 use App\Analytics\Privacy\NormalizePath;
 use App\Installation\InstallationState;
 use App\Models\Website;
+use App\Support\BatchThrottle;
 use App\Support\Coordination;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -37,6 +39,12 @@ class TrackingController extends Controller
 
     /** The longest a tracker may hold an event before sending it; older ones are dropped by the tracker. */
     public const MAX_AGE_SECONDS = 900;
+
+    /**
+     * How long a stored send is remembered by its identifier (`b`), so that its replay is not stored twice: the
+     * tracker never replays an event older than MAX_AGE_SECONDS.
+     */
+    public const BATCH_MARK_SECONDS = 900;
 
     public function script(Request $request, TrackerAsset $asset): Response
     {
@@ -65,6 +73,8 @@ class TrackingController extends Controller
         $values = app(EventValues::class);
         $prepared = null;
         $duplicate = false;
+        $replayed = false;
+        $siteId = null;
         $siteKey = null;
         try {
             CollectionRejected::if(strlen($request->getContent()) > 4096, RejectionCause::InvalidPayload, 413);
@@ -81,7 +91,8 @@ class TrackingController extends Controller
                 }
             }
             $prepared = $values->prepare($extra, $data);
-            DB::transaction(function () use ($data, $request, $normalize, $values, $prepared, &$duplicate): void {
+            DB::transaction(function () use ($data, $request, $normalize, $values, $prepared, &$duplicate, &$replayed, &$siteId): void {
+                [$duplicate, $replayed, $siteId] = [false, false, null];
                 $site = Website::where('public_id', $data['site'])->sharedLock()->first();
                 CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
                 $origin = $request->header('Origin', '');
@@ -94,6 +105,12 @@ class TrackingController extends Controller
                 foreach ($site->excluded_paths ?? [] as $rule) {
                     CollectionRejected::if(str_ends_with($rule, '*') ? str_starts_with($path, substr($rule, 0, -1)) : $path === $rule, RejectionCause::PathExcluded, 403, $site);
                 }
+                if (isset($data['b']) && $this->replayed($site->id, $data['b'])) {
+                    $replayed = true;
+
+                    return;
+                }
+                $siteId = $site->id;
                 $key = 'collect:'.$site->id.':'.hash_hmac('sha256', $request->ip() ?? '', config('app.key'));
                 CollectionRejected::unless(app(Coordination::class)->throttle($key, (int) config('perysee.collect.rate_limit.max_attempts'), (int) config('perysee.collect.rate_limit.decay_seconds')), RejectionCause::Quota, 429, $site);
                 $received = now('UTC')->subSeconds($data['age'] ?? 0)->format('Y-m-d H:i:s.v');
@@ -111,6 +128,9 @@ class TrackingController extends Controller
                     'session_key' => $site->tracking_mode === 'sessions' ? hash_hmac('sha256', $site->public_id.':'.$data['session'], config('app.key')) : null,
                 ], app(Dimensions::class)->values($data, $request, $site), app(Geolocation::class)->lookup($request->ip() ?? ''), $prepared['columns']));
             }, 3);
+            if ($siteId !== null && isset($data['b'])) {
+                $this->markStored($siteId, [$data['b']]);
+            }
         } catch (ValidationException $exception) {
             app(InstanceHealth::class)->failure('collection_rejections');
             app(RejectionLog::class)->write(RejectionCause::InvalidPayload, null, $siteKey ?? null);
@@ -130,12 +150,12 @@ class TrackingController extends Controller
 
         $headers = ['Access-Control-Allow-Origin' => '*', 'Vary' => 'Origin', 'Cache-Control' => 'no-store'];
         // Event values: what was dropped or masked, and an order that was already counted. The event itself is kept.
-        if (! $duplicate && ($truncated = $values->header($prepared))) {
+        if (! $duplicate && ! $replayed && ($truncated = $values->header($prepared))) {
             app(InstanceHealth::class)->failure('property_truncations');
             $headers += ['X-Perysee-Truncated' => $truncated, 'Access-Control-Expose-Headers' => 'X-Perysee-Truncated'];
         }
-        if ($duplicate) {
-            $headers += ['X-Perysee-Duplicate' => 'order', 'Access-Control-Expose-Headers' => 'X-Perysee-Duplicate'];
+        if ($duplicate || $replayed) {
+            $headers += ['X-Perysee-Duplicate' => $replayed ? 'batch' : 'order', 'Access-Control-Expose-Headers' => 'X-Perysee-Duplicate'];
         }
 
         return CollectorHeaders::apply(response('', 204, $headers));
@@ -152,7 +172,7 @@ class TrackingController extends Controller
     {
         $extra = $values->take($data);
         $siteKey = is_string($data['site'] ?? null) ? $data['site'] : null;
-        CollectionRejected::if(array_diff(array_keys($data), ['v', 'site', 'type', 'mode', 'host', 'path', 'session', 'consent', 'event_name', 'ref', 'utm_source', 'utm_medium', 'utm_campaign', 'device_hint', 'age']), RejectionCause::InvalidPayload, 422, siteKey: $siteKey);
+        CollectionRejected::if(array_diff(array_keys($data), ['v', 'site', 'type', 'mode', 'host', 'path', 'session', 'consent', 'event_name', 'ref', 'utm_source', 'utm_medium', 'utm_campaign', 'device_hint', 'age', 'b']), RejectionCause::InvalidPayload, 422, siteKey: $siteKey);
         $data = Validator::make($data, [
             'v' => ['required', 'integer', 'in:1'], 'site' => ['required', 'uuid'], 'type' => ['required', 'in:pageview,event'],
             'mode' => ['required', 'in:pageviews,sessions'], 'host' => ['required', 'string', 'max:253'],
@@ -164,6 +184,8 @@ class TrackingController extends Controller
             'consent' => ['required', 'boolean'], 'session' => ['nullable', 'string', 'regex:/^[a-f0-9]{32}$/'],
             // Seconds the tracker held the event (a grouped or replayed send): received_at is moved back by as much.
             'age' => ['sometimes', 'integer', 'min:0', 'max:'.self::MAX_AGE_SECONDS],
+            // The send the event left in, kept when it is replayed: a send already stored is not stored again.
+            'b' => ['sometimes', 'required', 'string', 'regex:/^[0-9a-f]{16}$/D'],
         ])->validate();
 
         return [$data, $extra];
@@ -183,12 +205,17 @@ class TrackingController extends Controller
         $file = function () use (&$refused): void {
             foreach ($refused as $rejection) {
                 app(InstanceHealth::class)->failure('collection_rejections');
-                app(RejectionLog::class)->record($rejection);
             }
+            // The site named by the refused elements is looked up once for the whole batch.
+            app(RejectionLog::class)->recordAll($refused);
             $refused = [];
         };
         $stored = 0;
         $duplicate = false;
+        $replayed = false;
+        /** @var list<string> $sends the identifiers of the sends to remember once the transaction is committed */
+        $sends = [];
+        $siteId = null;
         $truncation = ['dropped' => 0, 'notes' => []];
         try {
             $content = $request->getContent();
@@ -215,9 +242,9 @@ class TrackingController extends Controller
             }
             $before = $refused;
             if ($accepted !== []) {
-                DB::transaction(function () use ($accepted, $siteKey, $request, $normalize, $values, $before, &$refused, &$stored, &$duplicate, &$truncation): void {
+                DB::transaction(function () use ($accepted, $siteKey, $request, $normalize, $values, $before, &$refused, &$stored, &$duplicate, &$replayed, &$sends, &$siteId, &$truncation): void {
                     // A retried transaction starts again from what was known before it.
-                    [$refused, $stored, $duplicate, $truncation] = [$before, 0, false, ['dropped' => 0, 'notes' => []]];
+                    [$refused, $stored, $duplicate, $replayed, $sends, $siteId, $truncation] = [$before, 0, false, false, [], null, ['dropped' => 0, 'notes' => []]];
                     $site = Website::where('public_id', $siteKey)->sharedLock()->first();
                     CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
                     $origin = $request->header('Origin', '');
@@ -239,11 +266,21 @@ class TrackingController extends Controller
                             $refused[] = $rejection;
                         }
                     }
+                    // A replayed send (a retry after a network error or a refusal) is dropped when it was already stored:
+                    // one cache read per distinct identifier, usually one for the whole batch.
+                    $sends = array_values(array_unique(array_filter(array_map(fn (array $element): ?string => $element[0]['b'] ?? null, $kept), 'is_string')));
+                    $known = array_values(array_filter($sends, fn (string $send): bool => $this->replayed($site->id, $send)));
+                    if ($known !== []) {
+                        $replayed = true;
+                        $sends = array_values(array_diff($sends, $known));
+                        $kept = array_values(array_filter($kept, fn (array $element): bool => ! in_array($element[0]['b'] ?? null, $known, true)));
+                    }
                     if ($kept === []) {
                         return;
                     }
+                    $siteId = $site->id;
                     $key = 'collect:'.$site->id.':'.hash_hmac('sha256', $request->ip() ?? '', config('app.key'));
-                    CollectionRejected::unless(app(Coordination::class)->throttle($key, (int) config('perysee.collect.rate_limit.max_attempts'), (int) config('perysee.collect.rate_limit.decay_seconds'), count($kept)), RejectionCause::Quota, 429, $site);
+                    CollectionRejected::unless($this->allows($key, count($kept)), RejectionCause::Quota, 429, $site);
                     $now = now('UTC');
                     if (! $site->first_collected_at) {
                         DB::table('websites')->where('id', $site->id)->whereNull('first_collected_at')->update(['first_collected_at' => $now->format('Y-m-d H:i:s.v')]);
@@ -273,6 +310,9 @@ class TrackingController extends Controller
                     }
                     $stored = count($rows);
                 }, 3);
+                if ($siteId !== null) {
+                    $this->markStored($siteId, $sends);
+                }
             }
         } catch (ValidationException|HttpExceptionInterface $exception) {
             $file();
@@ -290,7 +330,7 @@ class TrackingController extends Controller
         }
         $first = $refused[0] ?? null;
         $file();
-        if ($stored === 0 && ! $duplicate && $first) {
+        if ($stored === 0 && ! $duplicate && ! $replayed && $first) {
             // Nothing of the batch was kept: answer like the single refused event would have.
             return CollectorHeaders::apply(response('', $first->getStatusCode(), ['Cache-Control' => 'no-store']));
         }
@@ -301,8 +341,9 @@ class TrackingController extends Controller
             $headers['X-Perysee-Truncated'] = $truncated;
             $exposed[] = 'X-Perysee-Truncated';
         }
-        if ($duplicate) {
-            $headers['X-Perysee-Duplicate'] = 'order';
+        if ($duplicate || $replayed) {
+            // What was not stored again: an order already counted, a send already stored, or both.
+            $headers['X-Perysee-Duplicate'] = implode(', ', array_keys(array_filter(['order' => $duplicate, 'batch' => $replayed])));
             $exposed[] = 'X-Perysee-Duplicate';
         }
         if ($exposed !== []) {
@@ -310,6 +351,52 @@ class TrackingController extends Controller
         }
 
         return CollectorHeaders::apply(response('', 204, $headers));
+    }
+
+    /** Whether a send (its `b` identifier) of this site was already stored. */
+    private function replayed(int $siteId, string $send): bool
+    {
+        return Cache::get('collect:batch:'.$siteId.':'.$send) !== null;
+    }
+
+    /**
+     * Remembers the sends whose events were just committed, so that a replay is not stored again. Called only after
+     * the commit: a send that failed before it stays unmarked and its replay is stored. A failure of the cache here
+     * is swallowed, since the events are stored: at worst a later replay is stored twice.
+     *
+     * @param  list<string>  $sends
+     */
+    private function markStored(int $siteId, array $sends): void
+    {
+        foreach ($sends as $send) {
+            try {
+                Cache::put('collect:batch:'.$siteId.':'.$send, 1, self::BATCH_MARK_SECONDS);
+            } catch (Throwable) {
+                // The events are stored; only the protection against a replay is lost.
+            }
+        }
+    }
+
+    /**
+     * Asks the collection quota for `$hits` events at once. A Coordination bound by a module may implement only the
+     * three-parameter throttle(): it is then asked once per event and the batch is refused at the first refusal, so the
+     * events counted before that refusal stay counted although nothing is stored (the quota can be reached early).
+     */
+    private function allows(string $key, int $hits): bool
+    {
+        $coordination = app(Coordination::class);
+        $max = (int) config('perysee.collect.rate_limit.max_attempts');
+        $decay = (int) config('perysee.collect.rate_limit.decay_seconds');
+        if ($coordination instanceof BatchThrottle) {
+            return $coordination->throttleMany($key, $max, $decay, $hits);
+        }
+        for ($hit = 0; $hit < $hits; $hit++) {
+            if (! $coordination->throttle($key, $max, $decay)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** Answers a valid installation test; null when the site does not exist, so that the usual path refuses it. */

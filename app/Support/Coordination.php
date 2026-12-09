@@ -13,11 +13,9 @@ namespace App\Support;
 interface Coordination
 {
     /**
-     * Counts `$hits` attempts at once (a batch of events counts one per event) and tells whether they are allowed.
-     * They are allowed together or refused together: a refused group is not counted, and a group larger than
-     * `$maxAttempts` is always refused.
+     * Counts one attempt and tells whether it is allowed. A refused attempt is not counted.
      */
-    public function throttle(string $key, int $maxAttempts, int $decaySeconds, int $hits = 1): bool;
+    public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool;
 
     /**
      * Records one failure of the named kind. It must never throw: a diagnostic cannot replace the original error.

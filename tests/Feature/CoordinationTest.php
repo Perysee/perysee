@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Analytics\InstanceHealth;
 use App\Installation\InstallationState;
 use App\Models\Website;
+use App\Support\BatchThrottle;
 use App\Support\CacheCoordination;
 use App\Support\Coordination;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,9 +31,9 @@ class CoordinationTest extends TestCase
 
             public function __construct(private bool $allow) {}
 
-            public function throttle(string $key, int $maxAttempts, int $decaySeconds, int $hits = 1): bool
+            public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool
             {
-                $this->calls[] = ['throttle', $key, $maxAttempts, $decaySeconds, $hits];
+                $this->calls[] = ['throttle', $key, $maxAttempts, $decaySeconds];
 
                 return $this->allow;
             }
@@ -69,16 +70,68 @@ class CoordinationTest extends TestCase
         $this->assertTrue($coordination->throttle('t:b', 2, 60));
     }
 
-    public function test_the_default_throttle_counts_several_hits_at_once_and_refuses_a_group_that_would_pass_the_limit(): void
+    public function test_the_default_implementation_counts_several_hits_at_once_and_refuses_a_group_that_would_pass_the_limit(): void
     {
         $coordination = new CacheCoordination;
+        $this->assertInstanceOf(BatchThrottle::class, $coordination);
 
-        $this->assertTrue($coordination->throttle('t:c', 5, 60, 3));
-        $this->assertFalse($coordination->throttle('t:c', 5, 60, 3), 'Three more would make six out of five.');
-        $this->assertTrue($coordination->throttle('t:c', 5, 60, 2));
+        $this->assertTrue($coordination->throttleMany('t:c', 5, 60, 3));
+        $this->assertFalse($coordination->throttleMany('t:c', 5, 60, 3), 'Three more would make six out of five.');
+        $this->assertTrue($coordination->throttleMany('t:c', 5, 60, 2));
         $this->assertFalse($coordination->throttle('t:c', 5, 60));
-        $this->assertFalse($coordination->throttle('t:d', 5, 60, 6), 'A group larger than the limit is never allowed.');
-        $this->assertTrue($coordination->throttle('t:d', 5, 60, 5));
+        $this->assertFalse($coordination->throttleMany('t:d', 5, 60, 6), 'A group larger than the limit is never allowed.');
+        $this->assertTrue($coordination->throttleMany('t:d', 5, 60, 5));
+    }
+
+    /**
+     * Modules bind their own Coordination (the Redis module implements the three-parameter throttle): changing that
+     * signature is a fatal error as soon as the service is resolved. Batches use the separate BatchThrottle.
+     */
+    public function test_the_throttle_of_the_module_interface_keeps_its_three_parameters(): void
+    {
+        $parameters = (new \ReflectionMethod(Coordination::class, 'throttle'))->getParameters();
+
+        $this->assertSame(['key', 'maxAttempts', 'decaySeconds'], array_map(fn (\ReflectionParameter $parameter): string => $parameter->getName(), $parameters));
+        $this->assertSame(['string', 'int', 'int'], array_map(fn (\ReflectionParameter $parameter): string => (string) $parameter->getType(), $parameters));
+        $this->assertSame('bool', (string) (new \ReflectionMethod(Coordination::class, 'throttle'))->getReturnType());
+    }
+
+    public function test_a_coordination_without_batch_throttle_counts_a_batch_one_hit_at_a_time(): void
+    {
+        config(['perysee.collect.rate_limit' => ['max_attempts' => 5, 'decay_seconds' => 60]]);
+        $site = Website::factory()->create();
+        // The interface as a module implements it: three parameters, no BatchThrottle.
+        $this->app->instance(Coordination::class, new class implements Coordination
+        {
+            /** @var array<string, int> */
+            public array $counts = [];
+
+            public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool
+            {
+                if (($this->counts[$key] ?? 0) >= $maxAttempts) {
+                    return false;
+                }
+                $this->counts[$key] = ($this->counts[$key] ?? 0) + 1;
+
+                return true;
+            }
+
+            public function failure(string $name): void {}
+
+            public function failures(string $name): int
+            {
+                return 0;
+            }
+        });
+        $item = ['v' => 1, 'site' => $site->public_id, 'type' => 'pageview', 'mode' => 'pageviews', 'host' => $site->domain, 'path' => '/', 'consent' => true];
+        $send = fn (int $count) => $this->call('POST', '/api/collect', server: ['CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'https://'.$site->domain], content: json_encode(array_fill(0, $count, $item)));
+
+        $send(3)->assertNoContent();
+        $this->assertDatabaseCount('events', 3);
+        $send(3)->assertStatus(429);
+        $this->assertDatabaseCount('events', 3);
+        $send(1)->assertStatus(429);
+        $this->assertDatabaseCount('events', 3);
     }
 
     public function test_the_default_failure_counters_use_the_cache(): void

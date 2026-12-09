@@ -6,10 +6,15 @@ use App\Analytics\Aggregation\Aggregator;
 use App\Analytics\Ingestion\ProbeToken;
 use App\Installation\InstallationState;
 use App\Models\Website;
+use App\Support\BatchThrottle;
 use App\Support\Coordination;
+use Illuminate\Cache\Events\CacheHit;
+use Illuminate\Cache\Events\CacheMissed;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
@@ -183,11 +188,20 @@ class TrackingBatchTest extends TestCase
     {
         $site = Website::factory()->create();
         $calls = [];
-        $this->app->instance(Coordination::class, new class($calls) implements Coordination
+        $this->app->instance(Coordination::class, new class($calls) implements BatchThrottle, Coordination
         {
             public function __construct(private array &$calls) {}
 
-            public function throttle(string $key, int $maxAttempts, int $decaySeconds, int $hits = 1): bool
+            public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool
+            {
+                if (str_starts_with($key, 'collect:')) {
+                    $this->calls[] = 'one';
+                }
+
+                return true;
+            }
+
+            public function throttleMany(string $key, int $maxAttempts, int $decaySeconds, int $hits): bool
             {
                 if (str_starts_with($key, 'collect:')) {
                     $this->calls[] = $hits;
@@ -279,5 +293,148 @@ class TrackingBatchTest extends TestCase
 
         $this->assertDatabaseCount('events', 1);
         $this->assertSame(0, DB::table('collection_diagnostics')->where('cause', 'probe_ok')->count());
+    }
+
+    /** @return list<string> the cache operations on the batch marks: "read" or "write", in order */
+    private function batchMarkOperations(callable $work): array
+    {
+        $operations = [];
+        Event::listen([CacheHit::class, CacheMissed::class, KeyWritten::class], function ($event) use (&$operations): void {
+            if (str_starts_with($event->key, 'collect:batch:')) {
+                $operations[] = $event instanceof KeyWritten ? 'write' : 'read';
+            }
+        });
+        $work();
+
+        return $operations;
+    }
+
+    public function test_a_replayed_batch_is_stored_once_and_acknowledged_as_a_duplicate(): void
+    {
+        $site = Website::factory()->create();
+        $batch = [$this->item($site, ['path' => '/a', 'b' => '0123456789abcdef']), $this->item($site, ['path' => '/b', 'b' => '0123456789abcdef'])];
+
+        $this->send($site, $batch)->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+        $replay = $this->send($site, $batch)->assertNoContent()->assertHeader('X-Perysee-Duplicate', 'batch');
+
+        $this->assertContains('X-Perysee-Duplicate', array_map('trim', explode(',', (string) $replay->headers->get('Access-Control-Expose-Headers'))));
+        $this->assertSame(['/a', '/b'], DB::table('events')->orderBy('id')->pluck('path')->all());
+    }
+
+    public function test_a_replay_mixed_with_new_elements_stores_only_the_new_ones(): void
+    {
+        $site = Website::factory()->create();
+        $old = '00000000000000aa';
+        $new = '00000000000000bb';
+        $this->send($site, [$this->item($site, ['path' => '/old-1', 'b' => $old]), $this->item($site, ['path' => '/old-2', 'b' => $old])])->assertNoContent();
+
+        $this->send($site, [$this->item($site, ['path' => '/old-1', 'b' => $old]), $this->item($site, ['path' => '/old-2', 'b' => $old]), $this->item($site, ['path' => '/new', 'b' => $new])])
+            ->assertNoContent()->assertHeader('X-Perysee-Duplicate', 'batch');
+        $this->send($site, [$this->item($site, ['path' => '/new', 'b' => $new])])->assertNoContent()->assertHeader('X-Perysee-Duplicate', 'batch');
+
+        $this->assertSame(['/old-1', '/old-2', '/new'], DB::table('events')->orderBy('id')->pluck('path')->all());
+    }
+
+    public function test_a_replayed_single_object_is_stored_once(): void
+    {
+        $site = Website::factory()->create();
+        $event = $this->item($site, ['b' => 'ffffffffffffffff', 'age' => 30]);
+
+        $this->send($site, $event)->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+        $this->send($site, $event)->assertNoContent()->assertHeader('X-Perysee-Duplicate', 'batch');
+
+        $this->assertDatabaseCount('events', 1);
+    }
+
+    public function test_a_batch_mark_lasts_fifteen_minutes_under_the_site_and_the_batch(): void
+    {
+        Carbon::setTestNow('2026-12-09 10:00:00');
+        $site = Website::factory()->create();
+        $other = Website::factory()->create();
+        $b = '1234567890abcdef';
+
+        $this->send($site, [$this->item($site, ['b' => $b])])->assertNoContent();
+
+        $this->assertTrue(Cache::has("collect:batch:{$site->id}:{$b}"));
+        $this->send($other, [$this->item($other, ['b' => $b])])->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+        Carbon::setTestNow('2026-12-09 10:14:59');
+        $this->assertTrue(Cache::has("collect:batch:{$site->id}:{$b}"));
+        Carbon::setTestNow('2026-12-09 10:15:01');
+        $this->assertFalse(Cache::has("collect:batch:{$site->id}:{$b}"));
+        $this->assertDatabaseCount('events', 2);
+    }
+
+    public function test_a_batch_identifier_costs_one_cache_read_and_one_write(): void
+    {
+        $site = Website::factory()->create();
+        $b = 'abcdefabcdefabcd';
+
+        $operations = $this->batchMarkOperations(fn () => $this->send($site, array_fill(0, 5, $this->item($site, ['b' => $b])))->assertNoContent());
+
+        $this->assertSame(['read', 'write'], $operations);
+        $this->assertSame(['read'], $this->batchMarkOperations(fn () => $this->send($site, array_fill(0, 5, $this->item($site, ['b' => $b])))->assertNoContent()));
+        $this->assertSame([], $this->batchMarkOperations(fn () => $this->send($site, array_fill(0, 5, $this->item($site)))->assertNoContent()));
+    }
+
+    public function test_a_malformed_batch_identifier_makes_the_element_invalid(): void
+    {
+        $site = Website::factory()->create();
+
+        foreach (['0123456789ABCDEF', '0123456789abcde', '0123456789abcdef0', 123, '', null, "0123456789abcdef\n"] as $b) {
+            $this->send($site, $this->item($site, ['b' => $b]))->assertUnprocessable();
+        }
+        $this->send($site, [$this->item($site, ['path' => '/kept']), $this->item($site, ['path' => '/bad', 'b' => 'not-hex-at-all!!'])])->assertNoContent();
+
+        $this->assertSame(['/kept'], DB::table('events')->pluck('path')->all());
+    }
+
+    public function test_elements_without_a_batch_identifier_are_never_taken_for_replays(): void
+    {
+        $site = Website::factory()->create();
+
+        $this->send($site, [$this->item($site), $this->item($site)])->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+        $this->send($site, [$this->item($site), $this->item($site)])->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+        $this->send($site, $this->item($site))->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+
+        $this->assertDatabaseCount('events', 5);
+    }
+
+    public function test_a_batch_that_was_not_committed_is_not_marked_and_its_replay_is_stored(): void
+    {
+        $site = Website::factory()->create();
+        $b = 'aaaaaaaaaaaaaaaa';
+        $batch = [$this->item($site, ['b' => $b]), $this->item($site, ['b' => $b])];
+        $fail = true;
+        DB::connection()->beforeExecuting(function (string $query) use (&$fail): void {
+            if ($fail && str_starts_with(strtolower($query), 'insert into "events"')) {
+                throw new \RuntimeException('disk full');
+            }
+        });
+
+        $this->send($site, $batch)->assertStatus(503);
+        $this->send($site, $this->item($site, ['b' => $b]))->assertStatus(503);
+        $this->assertFalse(Cache::has("collect:batch:{$site->id}:{$b}"));
+
+        config(['perysee.collect.rate_limit' => ['max_attempts' => 1, 'decay_seconds' => 60]]);
+        $fail = false;
+        $this->send($site, $batch)->assertStatus(429);
+        $this->assertFalse(Cache::has("collect:batch:{$site->id}:{$b}"));
+
+        config(['perysee.collect.rate_limit' => ['max_attempts' => 120, 'decay_seconds' => 60]]);
+        $this->send($site, $batch)->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+        $this->assertDatabaseCount('events', 2);
+    }
+
+    public function test_twenty_invalid_elements_of_one_site_read_the_site_once(): void
+    {
+        $site = Website::factory()->create();
+
+        $statements = $this->statements(fn () => $this->send($site, array_fill(0, 20, $this->item($site, ['type' => 'bogus'])))->assertUnprocessable());
+
+        $reads = array_values(array_filter($statements, fn (string $sql): bool => str_contains($sql, 'from "websites"')));
+        $this->assertCount(1, $reads, implode(' | ', $statements));
+        // The site, then one diagnostics upsert per refusal (capped at RejectionLog::WRITES_PER_MINUTE).
+        $this->assertCount(21, $statements, implode(' | ', $statements));
+        $this->assertSame(20, (int) DB::table('collection_diagnostics')->where('website_id', $site->id)->where('cause', 'invalid_payload')->value('hits'));
     }
 }

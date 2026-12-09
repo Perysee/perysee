@@ -98,9 +98,9 @@ class TrackingBackoffTest extends TestCase
         {
             public function __construct(private array &$calls) {}
 
-            public function throttle(string $key, int $maxAttempts, int $decaySeconds, int $hits = 1): bool
+            public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool
             {
-                $this->calls[] = $hits;
+                $this->calls[] = 1;
 
                 return true;
             }
