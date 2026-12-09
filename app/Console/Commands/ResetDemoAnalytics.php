@@ -83,9 +83,14 @@ class ResetDemoAnalytics extends Command
                         $this->prepareReports($site, $health);
                     }
                 }
+                // Bounded by the work, not by the clock: each report scans its events by batches of 500, then reduces
+                // its sessions five at a time (JourneyReports::tick). A slow database takes longer but still finishes;
+                // a report that never advances stops at the limit and the check below rolls the reset back.
                 $jobs = app(JourneyReports::class);
-                $deadline = microtime(true) + 120;
-                while (microtime(true) < $deadline && $jobs->tick(500, $sites->modelKeys())) {
+                $reports = DB::table('journey_reports')->whereIn('website_id', $sites->modelKeys())->count();
+                $events = DB::table('events')->whereIn('website_id', $sites->modelKeys());
+                $work = (int) ceil((clone $events)->count() / 500) + (int) ceil((clone $events)->distinct()->count('session_key') / 5) + 10;
+                for ($passes = $reports * $work; $passes > 0 && $jobs->tick(500, $sites->modelKeys()); $passes--) {
                 }
                 if (DB::table('journey_reports')->whereIn('website_id', $sites->modelKeys())->where('status', '!=', 'ready')->exists()) {
                     throw new RuntimeException('Demo session-flow calculations did not finish. The reset was rolled back.');
