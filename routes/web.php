@@ -76,7 +76,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/funnels/{funnel}', [FunnelController::class, 'show'])->name('sites.funnels.show');
         Route::put('/sites/{website}/funnels/{funnel}', [FunnelController::class, 'update'])->name('sites.funnels.update');
         Route::delete('/sites/{website}/funnels/{funnel}', [FunnelController::class, 'archive'])->name('sites.funnels.archive');
-        Route::get('/sites/{website}/journeys', [FunnelController::class, 'journeys'])->middleware('throttle:journey-reports')->name('sites.journeys');
+        Route::get('/sites/{website}/journeys', [FunnelController::class, 'journeys'])->middleware('throttle:journey-pages')->name('sites.journeys');
         Route::get('/api/sites/{website}/journey-reports/{report}', [FunnelController::class, 'status'])->name('sites.journeys.status');
         Route::get('/sites/{website}/journey-reports/{report}/export', [FunnelController::class, 'export'])->name('sites.journeys.export');
         Route::get('/sites/{website}/goals', [GoalController::class, 'index'])->name('sites.goals.index');

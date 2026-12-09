@@ -15,6 +15,9 @@ class SiteFavicon
 {
     private const MAX_BYTES = 262144;
 
+    /** Outbound requests for one site: favicon.ico, the home page and two declared icons. Each one waits 2 s at most. */
+    private const MAX_REQUESTS = 4;
+
     private int $requests = 0;
 
     /** @var array<string, array<int, string>> */
@@ -81,7 +84,7 @@ class SiteFavicon
             if ($response && ($image = $this->image($response['body']))) {
                 return $image;
             }
-            if ($this->requests >= 6) {
+            if ($this->requests >= self::MAX_REQUESTS) {
                 break;
             }
         }
@@ -92,7 +95,7 @@ class SiteFavicon
     /** @return array{body: string, url: string}|null */
     private function fetch(string $url, int $redirects = 0): ?array
     {
-        if ($this->requests >= 6 || strlen($url) > 2048 || ! extension_loaded('curl')) {
+        if ($this->requests >= self::MAX_REQUESTS || strlen($url) > 2048 || ! extension_loaded('curl')) {
             return null;
         }
         $parts = parse_url($url);
@@ -117,7 +120,7 @@ class SiteFavicon
         $this->requests++;
         try {
             // Pin the validated address so a second DNS lookup cannot target a private network.
-            $response = Http::withoutRedirecting()->setHandler(new CurlHandler)->connectTimeout(2)->timeout(3)
+            $response = Http::withoutRedirecting()->setHandler(new CurlHandler)->connectTimeout(1)->timeout(2)
                 ->withUserAgent('Perysee favicon cache')->withHeaders(['Accept' => 'image/*, text/html;q=0.5', 'Accept-Encoding' => 'identity'])
                 ->withOptions([
                     'proxy' => '',

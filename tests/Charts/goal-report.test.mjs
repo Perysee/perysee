@@ -79,6 +79,19 @@ test("complete figures need no notice", async () => {
     assert.doesNotMatch(html, /Figures being rebuilt|Partial coverage|Coverage:/);
 });
 
+test("a stopped scheduler is announced on the goal page", async () => {
+    const html = await render(GoalReport, props("event", "sessions", { schedulerStopped: true }));
+    assert.match(html, /The scheduler is not running/);
+    const running = await render(GoalReport, props("event", "sessions", { schedulerStopped: false }));
+    assert.doesNotMatch(running, /The scheduler is not running/);
+});
+
+test("in pageview mode the page points to the site settings", async () => {
+    const html = await render(GoalReport, props("path", "pageviews", { siteLinks: { edit: "/sites/4/edit" } }));
+    assert.match(html, /Session measurement required/);
+    assert.match(html, /href="\/sites\/4\/edit"/);
+});
+
 test("a version given as text still selects the version", async () => {
     const html = await render(GoalReport, props("event", "sessions", { version: "2", versions: [1, 2] }));
     assert.match(html, /Version 2/);

@@ -6,6 +6,7 @@ use App\Models\Website;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,7 +37,10 @@ class SiteActivity
      */
     public static function states(Collection $sites): array
     {
-        $last = self::lastEvents($sites);
+        // Shown on every page and measured in days: read at most once a minute for the same list of sites.
+        $ids = $sites->pluck('id')->sort()->values()->all();
+        $last = collect(Cache::remember('site-activity:'.sha1(implode(',', $ids)), 60, fn (): array => self::lastEvents($sites)->map(fn (Carbon $at): string => $at->toIso8601String())->all()))
+            ->map(fn (string $at): Carbon => Carbon::parse($at)->utc());
 
         return $sites->mapWithKeys(fn (Website $site): array => [$site->id => match (true) {
             self::isSilent($site, $last[$site->id] ?? null) => 'silent',

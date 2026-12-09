@@ -47,4 +47,23 @@ class Website extends Model
     {
         return $this->belongsToMany(User::class, 'site_members')->withPivot('role')->withTimestamps();
     }
+
+    /** @var array<int, ?string> Roles read during this request, by user id: the policies ask several times per page. */
+    private array $roles = [];
+
+    /** The role of this user on the site ('owner', 'viewer', …), or null when not a member. One read per user and instance. */
+    public function roleOf(User $user): ?string
+    {
+        if (! array_key_exists($user->id, $this->roles)) {
+            $this->roles[$user->id] = $this->members()->whereKey($user->id)->first()?->pivot->role;
+        }
+
+        return $this->roles[$user->id];
+    }
+
+    /** Forgets the roles read, after the members of the site changed. */
+    public function forgetRoles(): void
+    {
+        $this->roles = [];
+    }
 }

@@ -69,6 +69,8 @@ class AppServiceProvider extends ServiceProvider
             'two-factor-challenge' => 30,
             'instance-updates' => 6,
             'journey-reports' => 30,
+            // Browsing Journeys: far above quick navigation, still a bound on the reports a user can queue.
+            'journey-pages' => 240,
             'mail-test' => 5,
             'license' => 6,
             'site-favicon' => 120,

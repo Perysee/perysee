@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Website;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -67,6 +68,8 @@ class Ui
         return match (true) {
             is_string($value) => str_starts_with($value, $root.'/') ? substr($value, strlen($root)) : $value,
             is_array($value) => array_map(fn (mixed $item): mixed => self::relativize($item), $value),
+            // A list built with collect() (goals, funnels) carries links too.
+            $value instanceof Collection => $value->map(fn (mixed $item): mixed => self::relativize($item)),
             default => $value,
         };
     }

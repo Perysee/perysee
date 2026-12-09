@@ -12,15 +12,30 @@ class JourneyReports
 {
     public function request(Website $site, array $payload): object
     {
-        $snapshot = (int) DB::table('events')->where('website_id', $site->id)->max('id');
         $payload['at'] = now('UTC')->toDateTimeString();
         $keyData = $payload;
         unset($keyData['at']);
-        $window = $site->is_demo ? 'demo-snapshot' : intdiv(now()->timestamp, 300);
-        $key = hash('sha256', json_encode([$site->id, $keyData, $snapshot, $window], JSON_THROW_ON_ERROR));
+        // One report per five-minute window: on an active site the newest event id changes all the time, so it is
+        // only read for a new report, never part of the key. A demo site keeps its report until its events change.
+        if ($site->is_demo) {
+            $snapshot = $this->snapshot($site);
+            $key = hash('sha256', json_encode([$site->id, $keyData, $snapshot, 'demo-snapshot'], JSON_THROW_ON_ERROR));
+        } else {
+            $key = hash('sha256', json_encode([$site->id, $keyData, intdiv(now()->timestamp, 300)], JSON_THROW_ON_ERROR));
+            $existing = DB::table('journey_reports')->where('cache_key', $key)->first();
+            if ($existing) {
+                return $existing;
+            }
+            $snapshot = $this->snapshot($site);
+        }
         DB::table('journey_reports')->insertOrIgnore(['website_id' => $site->id, 'cache_key' => $key, 'snapshot_id' => $snapshot, 'payload' => json_encode($payload, JSON_THROW_ON_ERROR), 'created_at' => now('UTC'), 'updated_at' => now('UTC')]);
 
         return DB::table('journey_reports')->where('cache_key', $key)->first();
+    }
+
+    private function snapshot(Website $site): int
+    {
+        return (int) DB::table('events')->where('website_id', $site->id)->max('id');
     }
 
     /**
