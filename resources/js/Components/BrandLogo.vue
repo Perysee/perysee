@@ -7,8 +7,8 @@ const props = defineProps({ link: { type: Boolean, default: true } });
 const page = usePage();
 const branding = computed(() => page.props.branding ?? { name: "Perysee", logo: null, logo_dark: null });
 // The Perysee mark belongs to the stock identity only: a white label shows the client's name and logo, never both marks.
-const renamed = computed(() => branding.name !== "Perysee");
-const custom = computed(() => renamed.value || !!branding.logo);
+const renamed = computed(() => branding.value.name !== "Perysee");
+const custom = computed(() => renamed.value || !!branding.value.logo);
 </script>
 <template>
     <component
