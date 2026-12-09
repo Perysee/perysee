@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Updates;
 
+use App\Support\FrameworkCaches;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Client\ConnectionException;
@@ -17,7 +18,8 @@ use Throwable;
 
 /**
  * Updates the application to a published release: download, integrity check, unpacking into a staging folder,
- * pre-flight checks, backup, maintenance mode, file swap, then migrations by the new version in a fresh process.
+ * pre-flight checks, backup, maintenance mode, file swap, removal of the framework caches of the old version, then
+ * migrations and new caches by the new version in a fresh process.
  *
  * Nothing changes before the backup exists. If anything fails after the files were swapped, the previous files
  * are put back. The database is never rolled back automatically: a half-applied migration cannot be undone
@@ -33,6 +35,7 @@ final class UpdateRunner
         private readonly Backup $backup,
         private readonly CodeSwapper $swapper,
         private readonly UpdateStatus $status,
+        private readonly FrameworkCaches $caches,
     ) {}
 
     /**
@@ -100,6 +103,12 @@ final class UpdateRunner
             $log('Replacing the application files');
             $this->swapper->swap($work.'/staged', base_path(), $previous);
             $swapped = true;
+            // The new version must not start with the configuration, events, routes or package list of the old one:
+            // finalize would read the old version number from a cached configuration and refuse the update.
+            $left = $this->caches->clear();
+            if ($left !== []) {
+                throw new UpdateException('The caches of the previous version cannot be deleted: '.implode(', ', $left));
+            }
             $this->status->put('running', ['step' => 'migrate']);
             $log("Applying {$target} (migrations, caches)");
             $this->finalize($target, $log);
@@ -142,7 +151,11 @@ final class UpdateRunner
 
             return $text;
         }
+        // The new version may have cached its own configuration or package list: removed with plain PHP first, so
+        // that the restored code can start at all, then the caches are built again for it.
+        $this->caches->clear();
         $this->artisan(['optimize:clear']);
+        $this->caches->warm($log);
         if ($this->migrationCount() === $migrationsBefore) {
             $this->artisan(['up']);
             $text = "{$message}\nThe previous version was restored and no migration had run: the instance is back online.";
@@ -279,9 +292,10 @@ final class UpdateRunner
      */
     private function preload(): void
     {
-        foreach ([Process::class, UpdateException::class, CodeSwapper::class, UpdateStatus::class, Backup::class, DB::class, Artisan::class, Carbon::class, Builder::class] as $class) {
+        foreach ([Process::class, UpdateException::class, CodeSwapper::class, FrameworkCaches::class, UpdateStatus::class, Backup::class, DB::class, Artisan::class, Carbon::class, Builder::class] as $class) {
             class_exists($class);
         }
+        $this->caches->preload();
     }
 
     /**

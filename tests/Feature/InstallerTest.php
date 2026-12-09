@@ -7,9 +7,12 @@ use App\Installation\InstallationState;
 use App\Installation\Installer;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -71,6 +74,27 @@ class InstallerTest extends TestCase
         $this->assertFileDoesNotExist(app(InstallationState::class)->secretPath());
         $this->get('/install')->assertStatus(409);
         $this->post('/install/database', $this->databasePayload())->assertStatus(409);
+    }
+
+    public function test_the_framework_caches_are_built_once_the_installation_is_locked(): void
+    {
+        $this->unlock();
+        $this->post('/install/database', $this->databasePayload())->assertSessionHasNoErrors();
+        // Outside the tests the CSRF check is on; the token itself is not what this test is about.
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $this->app['env'] = 'production';
+        $ran = [];
+        Process::fake(function (PendingProcess $process) use (&$ran) {
+            $ran[] = $process->command[2].(app(InstallationState::class)->isLocked() ? ' after locking' : ' before locking');
+
+            return Process::result();
+        });
+
+        config(['app.debug' => false]);
+
+        $this->post('https://localhost/install/administrator', ['name' => 'Owner', 'email' => 'owner@example.com', 'password' => 'Strong-password-123!', 'password_confirmation' => 'Strong-password-123!'])->assertSessionHasNoErrors()->assertRedirect('/login');
+
+        $this->assertSame(['config:cache after locking', 'view:cache after locking'], $ran);
     }
 
     public function test_existing_user_blocks_reinstallation_even_if_file_lock_is_missing(): void

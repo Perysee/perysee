@@ -9,6 +9,7 @@ use App\Updates\UpdateStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -42,12 +43,41 @@ class UpdateRunnerTest extends TestCase
         $this->archive = $this->release('9.9.9', finalize: 0);
     }
 
-    /** What `php artisan ...` does in the fixture: `up` and the finalize command reopen the site. */
-    private function fakeArtisan(string $label, int $finalize): string
+    /**
+     * What `php artisan ...` does in the fixture: `up` and the finalize command reopen the site. Every call is
+     * recorded as "{label} {command}", and the finalize command says whether a cached configuration is still there.
+     */
+    private function fakeArtisan(string $label, int $finalize, int $configCache = 0): string
     {
         $down = var_export($this->live.'/storage/framework/down', true);
+        $calls = var_export($this->installationDirectory.'/artisan-calls.log', true);
+        $config = var_export($this->live.'/bootstrap/cache/phpunit/config.php', true);
 
-        return "<?php\n\$arguments = \$argv;\nif (in_array('perysee:update:finalize', \$arguments, true)) {\n    echo \"finalizing {$label}\\n\";\n    if ({$finalize} === 0) { @unlink({$down}); }\n    exit({$finalize});\n}\nif (in_array('up', \$arguments, true)) { @unlink({$down}); }\nexit(0);\n";
+        return "<?php\n\$arguments = \$argv;\nfile_put_contents({$calls}, '{$label} '.(\$argv[1] ?? '').\"\\n\", FILE_APPEND);\nif (in_array('perysee:update:finalize', \$arguments, true)) {\n    echo \"finalizing {$label}\\n\";\n    echo file_exists({$config}) ? \"stale configuration cache\\n\" : \"no configuration cache\\n\";\n    if ({$finalize} === 0) { @unlink({$down}); }\n    exit({$finalize});\n}\nif (in_array('config:cache', \$arguments, true)) { exit({$configCache}); }\nif (in_array('up', \$arguments, true)) { @unlink({$down}); }\nexit(0);\n";
+    }
+
+    /** @return list<string> the artisan calls of the fixture, in order */
+    private function artisanCalls(): array
+    {
+        $log = $this->installationDirectory.'/artisan-calls.log';
+
+        return is_file($log) ? explode("\n", trim((string) file_get_contents($log))) : [];
+    }
+
+    /** Cache files the previous version left behind, at the paths phpunit.xml gives the framework. */
+    private function cacheFilesOfThePreviousVersion(): array
+    {
+        mkdir($this->live.'/bootstrap/cache/phpunit', 0755, true);
+        $files = [
+            $this->app->getCachedConfigPath(), $this->app->getCachedEventsPath(), $this->app->getCachedRoutesPath(),
+            $this->app->getCachedServicesPath(), $this->app->getCachedPackagesPath(),
+        ];
+        foreach ($files as $file) {
+            $this->assertStringStartsWith($this->live.'/bootstrap/cache/', $file);
+            file_put_contents($file, "<?php return ['perysee' => ['version' => '0.0.1']];");
+        }
+
+        return $files;
     }
 
     private function release(string $version, int $finalize, string $repository = 'Perysee/perysee'): string
@@ -138,6 +168,87 @@ class UpdateRunnerTest extends TestCase
         $this->assertSame('APP_KEY=base64:keep', file_get_contents($this->live.'/.env'));
         $this->assertFileDoesNotExist($this->live.'/storage/framework/down');
         $this->assertSame('failed', $this->app->make(UpdateStatus::class)->current()['state']);
+    }
+
+    public function test_the_caches_of_the_previous_version_are_removed_before_the_new_version_finalizes(): void
+    {
+        $files = $this->cacheFilesOfThePreviousVersion();
+        $this->publish($this->archive);
+
+        $lines = $this->runUpdate(new UpdateOptions(dump: 'php'));
+
+        $this->assertContains('  no configuration cache', $lines);
+        foreach ($files as $file) {
+            $this->assertFileDoesNotExist($file);
+        }
+        $this->assertSame(['new perysee:update:finalize'], $this->artisanCalls());
+    }
+
+    public function test_a_rollback_clears_the_caches_then_builds_them_for_the_restored_version_before_reopening(): void
+    {
+        $this->app['env'] = 'production';
+        $this->archive = $this->release('9.9.9', finalize: 1);
+        $this->publish($this->archive);
+
+        try {
+            $this->runUpdate(new UpdateOptions(dump: 'php'));
+            $this->fail('The update should have failed.');
+        } catch (UpdateException $exception) {
+            $this->assertStringContainsString('back online', $exception->getMessage());
+        }
+
+        $this->assertSame(['new perysee:update:finalize', 'old optimize:clear', 'old config:cache', 'old view:cache', 'old up'], $this->artisanCalls());
+        $this->assertFileDoesNotExist($this->live.'/storage/framework/down');
+    }
+
+    public function test_caches_that_cannot_be_built_after_a_rollback_do_not_keep_the_instance_closed(): void
+    {
+        $this->app['env'] = 'production';
+        file_put_contents($this->live.'/artisan', $this->fakeArtisan('old', finalize: 0, configCache: 1));
+        Log::spy();
+        $this->archive = $this->release('9.9.9', finalize: 1);
+        $this->publish($this->archive);
+
+        try {
+            $this->runUpdate(new UpdateOptions(dump: 'php'));
+            $this->fail('The update should have failed.');
+        } catch (UpdateException $exception) {
+            $this->assertStringContainsString('back online', $exception->getMessage());
+        }
+
+        $this->assertSame(['new perysee:update:finalize', 'old optimize:clear', 'old config:cache', 'old up'], $this->artisanCalls());
+        $this->assertFileDoesNotExist($this->live.'/storage/framework/down');
+        $this->assertNotEmpty(preg_grep('/framework caches could not be built \(config:cache/', $this->lines));
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_the_rollback_command_clears_the_caches_of_the_new_version_and_builds_those_of_the_restored_one(): void
+    {
+        $this->publish($this->archive);
+        $this->runUpdate(new UpdateOptions(dump: 'php'));
+        unlink($this->installationDirectory.'/artisan-calls.log');
+        $files = $this->cacheFilesOfThePreviousVersion();
+        $this->app['env'] = 'production';
+
+        $this->artisan('perysee:update:rollback', ['--yes' => true, '--up' => true])->assertSuccessful();
+
+        $this->assertSame('old', file_get_contents($this->live.'/app/Marker.php'));
+        foreach ($files as $file) {
+            $this->assertFileDoesNotExist($file);
+        }
+        $this->assertSame(['old optimize:clear', 'old config:cache', 'old view:cache', 'old up'], $this->artisanCalls());
+    }
+
+    public function test_the_rollback_command_leaves_the_instance_closed_unless_asked(): void
+    {
+        $this->publish($this->archive);
+        $this->runUpdate(new UpdateOptions(dump: 'php'));
+        unlink($this->installationDirectory.'/artisan-calls.log');
+        $this->app['env'] = 'production';
+
+        $this->artisan('perysee:update:rollback', ['--yes' => true])->assertSuccessful();
+
+        $this->assertSame(['old optimize:clear', 'old config:cache', 'old view:cache'], $this->artisanCalls());
     }
 
     public function test_an_archive_built_for_another_repository_is_refused_before_any_change(): void

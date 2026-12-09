@@ -7,7 +7,10 @@ use App\Installation\InstallationState;
 use App\Installation\Installer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
 class InstallCommandTest extends TestCase
@@ -70,6 +73,39 @@ class InstallCommandTest extends TestCase
         $values = app(EnvironmentFile::class)->values();
         $this->assertSame('https://stats.example.com', $values['APP_URL']);
         $this->assertNotSame('', $values['APP_KEY']);
+    }
+
+    public function test_the_framework_caches_are_built_once_the_installation_is_locked(): void
+    {
+        putenv('PERYSEE_DB_PASSWORD='.$this->databasePassword());
+        putenv('PERYSEE_ADMIN_PASSWORD=Strong-password-123!');
+        $this->app['env'] = 'production';
+        $ran = [];
+        Process::fake(function (PendingProcess $process) use (&$ran) {
+            $ran[] = $process->command[2].(app(InstallationState::class)->isLocked() ? ' after locking' : ' before locking');
+
+            return Process::result();
+        });
+
+        $this->artisan('perysee:install', $this->installOptions() + ['--no-interaction' => true])->assertSuccessful();
+
+        $this->assertSame(['config:cache after locking', 'view:cache after locking'], $ran);
+    }
+
+    public function test_caches_that_cannot_be_built_are_reported_and_leave_the_installation_complete(): void
+    {
+        putenv('PERYSEE_DB_PASSWORD='.$this->databasePassword());
+        putenv('PERYSEE_ADMIN_PASSWORD=Strong-password-123!');
+        $this->app['env'] = 'production';
+        Process::fake(fn () => Process::result(errorOutput: 'Unable to write the cache.', exitCode: 1));
+        Log::spy();
+
+        $this->artisan('perysee:install', $this->installOptions() + ['--no-interaction' => true])
+            ->expectsOutputToContain('The framework caches could not be built (config:cache: Unable to write the cache.)')
+            ->expectsOutputToContain('Perysee is installed')
+            ->assertSuccessful();
+
+        $this->assertTrue(app(InstallationState::class)->isLocked());
     }
 
     public function test_an_existing_installation_is_never_overwritten(): void

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\FrameworkCaches;
 use App\Updates\Backup;
 use App\Updates\CodeSwapper;
 use App\Updates\UpdateException;
@@ -15,7 +16,7 @@ class RollbackUpdate extends Command
 
     protected $description = 'Put back the application files replaced by the last update';
 
-    public function handle(Backup $backup, CodeSwapper $swapper, UpdateStatus $status): int
+    public function handle(Backup $backup, CodeSwapper $swapper, UpdateStatus $status, FrameworkCaches $caches): int
     {
         $folder = $backup->latestWithPreviousVersion();
         if ($folder === null) {
@@ -28,6 +29,7 @@ class RollbackUpdate extends Command
         if (! $this->option('yes') && $this->input->isInteractive() && ! $this->confirm('Restore the previous version?', false)) {
             return self::FAILURE;
         }
+        $caches->preload();
         try {
             $swapper->rollback(base_path(), $folder.'/previous');
         } catch (UpdateException $exception) {
@@ -35,12 +37,25 @@ class RollbackUpdate extends Command
 
             return self::FAILURE;
         }
-        foreach ($this->option('up') ? [['optimize:clear'], ['up']] : [['optimize:clear']] as $arguments) {
-            (new Process([PHP_BINARY, base_path('artisan'), ...$arguments, '--no-interaction'], base_path()))->run();
+        // The caches describe the version that wrote them: removed with plain PHP first (a package list of the newer
+        // version could keep the restored one from starting), then cleared and built again by the restored code.
+        foreach ($caches->clear() as $path) {
+            $this->warn("Delete {$path} by hand: it belongs to the version that was removed.");
+        }
+        $this->artisanProcess(['optimize:clear']);
+        $caches->warm(fn (string $line) => $this->warn($line));
+        if ($this->option('up')) {
+            $this->artisanProcess(['up']);
         }
         $status->put('rolled_back', ['step' => null, 'finished_at' => now('UTC')->toIso8601String(), 'message' => 'The previous files were restored.']);
         $this->info('The previous files are back.'.($this->option('up') ? '' : ' The instance is still in maintenance mode if it was: run `php artisan up` once the database is consistent.'));
 
         return self::SUCCESS;
+    }
+
+    /** @param  list<string>  $arguments */
+    private function artisanProcess(array $arguments): void
+    {
+        (new Process([PHP_BINARY, base_path('artisan'), ...$arguments, '--no-interaction'], base_path()))->run();
     }
 }

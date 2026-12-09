@@ -58,7 +58,7 @@ final class InstallApplication extends Command
             try {
                 $state->exclusive(function () use ($installer, $input): void {
                     $installer->prepareDatabase($input['database'], $input['url']);
-                    $installer->createAdministrator($input['administrator']);
+                    $installer->createAdministrator($input['administrator'], fn (string $line) => $this->warn($line));
                 });
             } catch (Throwable $exception) {
                 if ($resources !== null) {
