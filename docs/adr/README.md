@@ -16,5 +16,8 @@ Decisions that shape the code and that a contributor would otherwise have to red
 | [010](010-session-purge-beyond-statistics-retention.md) | Session purge beyond the statistics retention | proposed |
 | [011](011-storage-budget-and-adaptive-retention.md) | Storage budget and adaptive retention | proposed |
 | [012](012-instance-license-and-activation.md) | Instance license and activation | accepted |
+| [013](013-single-process-scheduler.md) | Single-process scheduler: one Core tick, catch-up of due tasks, update in its own process | proposed |
+| [014](014-framework-caches.md) | Framework caches after installation, update and rollback | proposed |
+| [015](015-tracker-delivery-batching-and-backoff.md) | Tracker delivery: static script, batched sends and back-off | proposed |
 
 To add one, copy the structure of an existing record (Context, Decision, Consequences), take the next number and update this table.
