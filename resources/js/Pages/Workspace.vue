@@ -6,7 +6,7 @@ export default { layout: WorkspaceLayout };
 import { computed, defineAsyncComponent, onErrorCaptured, ref, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { moduleHost } from "../module-runtime.js";
-import { accentCss, brandState } from "../branding.mjs";
+import { applyBrand } from "../branding.mjs";
 import ModuleSlot from "../Components/ModuleSlot.vue";
 import PageLoadError from "../Components/PageLoadError.vue";
 import EmptyState from "../Components/EmptyState.vue";
@@ -64,16 +64,7 @@ watch(
 );
 watch(
     () => p.value.branding,
-    (branding) => {
-        brandState.name = branding?.name ?? "Perysee";
-        let style = document.getElementById("perysee-accent");
-        if (!style) {
-            style = document.createElement("style");
-            style.id = "perysee-accent";
-            document.head.appendChild(style);
-        }
-        style.textContent = accentCss(branding?.accent);
-    },
+    (branding) => applyBrand(branding, p.value.assets?.favicon),
     { immediate: true },
 );
 const moduleScreen = computed(() => moduleHost.screens[p.value.screen]);

@@ -8,14 +8,18 @@ import UCard from "@nuxt/ui/components/Card.vue";
 import UCheckbox from "@nuxt/ui/components/Checkbox.vue";
 import UColorPicker from "@nuxt/ui/components/ColorPicker.vue";
 import UEmpty from "@nuxt/ui/components/Empty.vue";
+import UFileUpload from "@nuxt/ui/components/FileUpload.vue";
 import UFormField from "@nuxt/ui/components/FormField.vue";
 import UIcon from "@nuxt/ui/components/Icon.vue";
 import UInput from "@nuxt/ui/components/Input.vue";
+import UModal from "@nuxt/ui/components/Modal.vue";
+import UPagination from "@nuxt/ui/components/Pagination.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
 import USelect from "@nuxt/ui/components/Select.vue";
 import USeparator from "@nuxt/ui/components/Separator.vue";
 import USwitch from "@nuxt/ui/components/Switch.vue";
 import UTextarea from "@nuxt/ui/components/Textarea.vue";
+import UTooltip from "@nuxt/ui/components/Tooltip.vue";
 
 export const moduleComponents = {
     UAlert,
@@ -25,14 +29,18 @@ export const moduleComponents = {
     UCheckbox,
     UColorPicker,
     UEmpty,
+    UFileUpload,
     UFormField,
     UIcon,
     UInput,
+    UModal,
+    UPagination,
     UPopover,
     USelect,
     USeparator,
     USwitch,
     UTextarea,
+    UTooltip,
 };
 
 /**

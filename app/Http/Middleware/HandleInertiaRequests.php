@@ -26,8 +26,10 @@ class HandleInertiaRequests extends Middleware
             return [
                 'errors' => parent::share($request)['errors'],
                 'currentUrl' => $request->getBaseUrl().$request->getPathInfo(),
-                'assets' => ['logo' => asset('logo.svg'), 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
+                'assets' => ['logo' => asset('logo.svg'), 'favicon' => asset('favicon.svg').'?v=5', 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
                 'flash' => ['status' => null, 'warning' => null, 'error' => null],
+                // Only the brand of the shared site, so a client's report wears the client's brand.
+                'branding' => fn () => app(ModuleExtensions::class)->branding($this->currentSite($request)),
             ];
         }
         $user = $request->user();
@@ -42,7 +44,7 @@ class HandleInertiaRequests extends Middleware
 
         return [...parent::share($request),
             'currentUrl' => $request->getBaseUrl().$request->getPathInfo(),
-            'assets' => ['logo' => asset('logo.svg'), 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
+            'assets' => ['logo' => asset('logo.svg'), 'favicon' => asset('favicon.svg').'?v=5', 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
             'auth' => $user ? [...$user->only(['id', 'name', 'email']), 'is_admin' => (bool) $user->is_admin] : null,
             'navigation' => fn () => $user ? $this->navigation($user) : [],
             'consolidatedAt' => fn () => $user ? app(InstanceHealth::class)->get('aggregate_success') : null,
@@ -76,7 +78,8 @@ class HandleInertiaRequests extends Middleware
 
     private function currentSite(Request $request): ?Website
     {
-        $site = $request->route('website');
+        // A public share link names its site through ResolveShareLink, so the page wears the brand of that site.
+        $site = $request->route('website') ?? $request->attributes->get('share_site');
 
         return $site instanceof Website ? $site : null;
     }

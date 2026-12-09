@@ -6,6 +6,7 @@ namespace App\Modules\Notifications;
 
 use App\Mail\InstanceMailer;
 use App\Mail\ModuleNotificationMail;
+use App\Modules\BrandName;
 use App\Modules\Contracts\NotificationChannel;
 use InvalidArgumentException;
 
@@ -31,6 +32,6 @@ final class MailChannel implements NotificationChannel
         if (filter_var($target, FILTER_VALIDATE_EMAIL) === false) {
             throw new InvalidArgumentException('The target of the e-mail channel must be an e-mail address.');
         }
-        $this->mailer->send($target, new ModuleNotificationMail($notification, (string) config('app.name')));
+        $this->mailer->send($target, new ModuleNotificationMail($notification, app(BrandName::class)->for(null)));
     }
 }

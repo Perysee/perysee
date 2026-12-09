@@ -2,14 +2,17 @@
 import { computed, ref } from "vue";
 import { alignByRank, previousLabel } from "../../comparison.mjs";
 import { shortDate } from "../../chart-options.mjs";
-import { smoothArea, smoothLine } from "../../home/chart.mjs";
+import { notePlaces, smoothArea, smoothLine } from "../../home/chart.mjs";
 import { figure } from "../../home/metrics.mjs";
 const props = defineProps({
     series: { type: Array, required: true },
     previous: { type: Array, default: null },
     metric: { type: String, default: "pageviews" },
     name: { type: String, default: "Pageviews" },
+    // Note markers from moduleChartMarkers() (continuity.mjs), such as annotations.
+    notes: { type: Array, default: () => [] },
 });
+const places = computed(() => notePlaces(props.series, props.notes));
 const values = computed(() => props.series.map((point) => point[props.metric] ?? null));
 const aligned = computed(() => {
     const byRank = alignByRank(props.previous);
@@ -55,6 +58,7 @@ const tip = computed(() => {
         value: figure(point[props.metric]),
         side: at > 0.62 ? { right: `calc(${((1 - at) * 100).toFixed(2)}% + 12px)` } : { left: `calc(${(at * 100).toFixed(2)}% + 12px)` },
         previous: aligned.value[hover.value],
+        note: places.value.find((place) => place.index === hover.value)?.description,
     };
 });
 </script>
@@ -63,7 +67,7 @@ const tip = computed(() => {
         class="sh-chart"
         tabindex="0"
         role="group"
-        :aria-label="`${name} over the period. Use the arrow keys to read each point.`"
+        :aria-label="`${name} over the period.${places.length ? ` Dashed lines mark notes: ${places.map((place) => place.description).join('; ')}.` : ''} Use the arrow keys to read each point.`"
         @mousemove="move"
         @mouseleave="hover = -1"
         @keydown.left.prevent="step(-1)"
@@ -81,12 +85,16 @@ const tip = computed(() => {
             <path :d="paths.area" fill="url(#sh-fill)" />
             <path :d="paths.line" fill="none" stroke="var(--ui-primary)" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
         </svg>
+        <div v-for="place in places" :key="place.index" class="sh-note" :style="{ left: place.left }" aria-hidden="true">
+            <span>{{ place.text }}</span>
+        </div>
         <i v-if="dotTop && hover < 0" class="sh-dot" :style="{ top: dotTop }" />
         <template v-if="tip">
             <div class="sh-cross" :style="{ left: tip.at }" />
             <div class="sh-tip" :style="tip.side" role="status">
                 <span>{{ tip.label }}</span>
                 <b>{{ tip.value }}</b>
+                <span v-if="tip.note">{{ tip.note }}</span>
                 <span v-if="before.length && tip.previous">previous ({{ previousLabel(tip.previous) }}) {{ figure(tip.previous[metric]) }}</span>
             </div>
         </template>

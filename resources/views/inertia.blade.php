@@ -5,13 +5,18 @@
     <script src="{{ asset('color-mode.js') }}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=5">
+    @php($brand = $page['props']['branding'] ?? [])
+    @if (! empty($brand['favicon']))
+    <link rel="icon" href="{{ $brand['favicon'] }}" data-brand-icon>
+    @else
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=5" data-brand-icon>
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @inertiaHead
 </head>
 <body class="antialiased">
     {{-- Nuxt UI needs an isolated root so its popovers, drawers and toasts stack above the page. --}}
     <div class="isolate">@inertia</div>
-    <noscript><p>Perysee's interface requires JavaScript. Your tracking and scheduled consolidation remain independent of this interface.</p></noscript>
+    <noscript><p>{{ $brand['name'] ?? 'Perysee' }}'s interface requires JavaScript. Your tracking and scheduled consolidation remain independent of this interface.</p></noscript>
 </body>
 </html>
