@@ -49,6 +49,21 @@ export function chartMarkers(series, entries, metric) {
         description: `${kinds.map(markerText).join(", ")} changed on ${dayText(x)}`,
     }));
 }
+// One note marker per day from the dated notes of modules ({date, label, description?}), such as annotations.
+export function moduleChartMarkers(series, notes) {
+    const days = new Set(series.map((point) => point.date).filter((date) => typeof date === "string" && date.length === 10));
+    const byDay = new Map();
+    for (const note of notes ?? []) {
+        if (!days.has(note.date) || typeof note.label !== "string" || note.label === "") continue;
+        byDay.set(note.date, [...(byDay.get(note.date) ?? []), note]);
+    }
+    return [...byDay].map(([x, items]) => ({
+        x,
+        text: items.map((note) => note.label).join(", "),
+        description: `${items.map((note) => note.description || note.label).join("; ")} (${dayText(x)})`,
+        kind: "note",
+    }));
+}
 // Rows of the "About these numbers" list.
 export function describeContinuity(entries) {
     return (entries ?? []).map((entry) => {

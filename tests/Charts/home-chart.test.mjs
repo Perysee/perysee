@@ -58,3 +58,12 @@ test('the smooth area closes under the curve on the baseline', () => {
     assert.match(area, /^M0\.0 100\.0L0\.0 100\.0C/);
     assert.match(area, /L200\.0 100\.0Z$/);
 });
+
+test('a note sits at the share of the width of its day, and only days of the chart get one', async () => {
+    const { notePlaces } = await import('../../resources/js/home/chart.mjs');
+    const series = [{ date: '2026-10-18' }, { date: '2026-10-19' }, { date: '2026-10-20' }];
+    const notes = [{ x: '2026-10-19', text: 'Launch', description: 'Launch (Oct 19, 2026)' }, { x: '2026-09-01', text: 'Old' }];
+    assert.deepEqual(notePlaces(series, notes), [{ index: 1, left: '50.00%', text: 'Launch', description: 'Launch (Oct 19, 2026)' }]);
+    assert.deepEqual(notePlaces([{ date: '2026-10-19' }], [{ x: '2026-10-19', text: 'Solo', description: 'Solo' }]), [{ index: 0, left: '50.00%', text: 'Solo', description: 'Solo' }]);
+    assert.deepEqual(notePlaces(series, undefined), []);
+});

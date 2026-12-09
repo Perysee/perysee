@@ -6,6 +6,7 @@ use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\SiteHome;
 use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
+use App\Modules\ModuleExtensions;
 use App\Support\Ui;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,7 +23,7 @@ class SiteHomeController extends Controller
         $this->applyHomeDefaults($request);
         $period = $reports->period($request, $website);
         $report = $reports->overview($website, $period);
-        $props = ['website' => $website, 'period' => $period, 'report' => $report, 'series' => $reports->series($website, $period), 'continuity' => $reports->continuity($website, $period)] + $home->tiles($website, $period);
+        $props = ['website' => $website, 'period' => $period, 'report' => $report, 'series' => $reports->series($website, $period), 'continuity' => $reports->continuity($website, $period), 'moduleMarkers' => app(ModuleExtensions::class)->markers($website, $period['from'], $period['to'])] + $home->tiles($website, $period);
         if ($period['compare'] === 'previous') {
             $props['comparison'] = $reports->comparison($website, $period, $report, withSeries: true);
         }

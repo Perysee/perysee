@@ -35,6 +35,11 @@ final class ModuleExtensions
     /** @var array<string, Closure(): array<string, mixed>> */
     private array $healthCards = [];
 
+    /** @var array<string, Closure(Website, string, string): array<int, mixed>> */
+    private array $chartMarkers = [];
+
+    public const MAX_MARKERS = 100;
+
     public function addNavigation(string $module, string $zone, string $label, string $icon, string $route): void
     {
         if (! in_array($zone, self::ZONES, true)) {
@@ -103,6 +108,52 @@ final class ModuleExtensions
         }
 
         return $cards;
+    }
+
+    /**
+     * @param  Closure(Website, string, string): array<int, mixed>  $resolver
+     */
+    public function chartMarkers(string $module, Closure $resolver): void
+    {
+        $this->chartMarkers[$module] = $resolver;
+    }
+
+    /**
+     * The dated notes modules draw on the charts of $site between two local days (Y-m-d, both included). Only modules
+     * active on the site are asked; each marker is checked here and reduced to plain text, at most MAX_MARKERS in all.
+     *
+     * @return list<array{module: string, date: string, label: string, description: string|null}>
+     */
+    public function markers(Website $site, string $from, string $to): array
+    {
+        $markers = [];
+        foreach ($this->chartMarkers as $module => $resolver) {
+            if (! $this->scope->isActiveFor($module, $site)) {
+                continue;
+            }
+            try {
+                $items = $resolver($site, $from, $to);
+            } catch (Throwable $exception) {
+                Log::warning("Module {$module} could not provide its chart markers.", ['exception' => $exception]);
+                app(ModuleFailures::class)->report($module, $exception, 'chart markers');
+
+                continue;
+            }
+            foreach (is_array($items) ? $items : [] as $item) {
+                $date = is_array($item) ? ($item['date'] ?? null) : null;
+                $label = is_array($item) && is_string($item['label'] ?? null) ? $this->plain($item['label'], 80) : '';
+                if (! is_string($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) || $date < $from || $date > $to || $label === '') {
+                    continue;
+                }
+                $description = is_string($item['description'] ?? null) ? $this->plain($item['description'], 200) : '';
+                $markers[] = ['module' => $module, 'date' => $date, 'label' => $label, 'description' => $description !== '' ? $description : null];
+                if (count($markers) === self::MAX_MARKERS) {
+                    return $markers;
+                }
+            }
+        }
+
+        return $markers;
     }
 
     private function plain(string $text, int $limit): string

@@ -11,11 +11,12 @@ import CampaignTable from "./CampaignTable.vue";
 import EmptyState from "./EmptyState.vue";
 import { queryUrl, reportFilters } from "../interface-query.mjs";
 import { describeComparison, comparisonRows } from "../comparison.mjs";
-import { chartMarkers, describeContinuity } from "../continuity.mjs";
+import { chartMarkers, describeContinuity, moduleChartMarkers } from "../continuity.mjs";
 import { reportSummary } from "../report-summary.mjs";
 import { rangeLabel, sourceGroups } from "../home/site-home.mjs";
 const props = defineProps([
     "continuity",
+    "moduleMarkers",
     "website",
     "canUpdate",
     "siteLinks",
@@ -173,7 +174,9 @@ const chartColumns = computed(() => [
 const chartRows = computed(() =>
     comparisonRows(props.series, props.comparison?.series, chartKeys.value),
 );
-const markers = computed(() => chartMarkers(props.series, props.continuity, metric.value)),
+const breaks = computed(() => chartMarkers(props.series, props.continuity, metric.value)),
+    notes = computed(() => moduleChartMarkers(props.series, props.moduleMarkers)),
+    markers = computed(() => [...breaks.value, ...notes.value]),
     changes = computed(() => describeContinuity(props.continuity));
 const recentColumns = [
     { accessorKey: "event_name", header: "Event" },
@@ -549,9 +552,12 @@ const lastConsolidation = computed(() =>
                     :comparison="comparison?.series"
                     :markers="markers"
                 />
-                <p v-if="markers.length" class="text-xs text-muted px-6 pb-3">
+                <p v-if="breaks.length" class="text-xs text-muted px-6 pb-3">
                     Dotted lines mark a change after which figures are not
-                    comparable: {{ markers.map((marker) => marker.description).join("; ") }}.
+                    comparable: {{ breaks.map((marker) => marker.description).join("; ") }}.
+                </p>
+                <p v-if="notes.length" class="text-xs text-muted px-6 pb-3">
+                    Dashed lines mark notes: {{ notes.map((marker) => marker.description).join("; ") }}.
                 </p>
                 <UCollapsible
                     v-model:open="dataOpen"

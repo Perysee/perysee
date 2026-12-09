@@ -7,6 +7,7 @@ namespace App\Modules;
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\EnsureModuleActiveForSite;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Models\Website;
 use App\Modules\Contracts\DomainEvent;
 use App\Modules\Contracts\NotificationChannel;
 use App\Modules\Contracts\ReportSource;
@@ -106,6 +107,21 @@ abstract class ModuleProvider extends ServiceProvider
     protected function healthCard(Closure $resolver): void
     {
         $this->app->make(ModuleExtensions::class)->healthCard($this->module->manifest->id, $resolver);
+    }
+
+    /**
+     * Draws dated notes on the traffic charts of a site, such as a launch or a campaign. The resolver receives the site
+     * and the first and last local days of the period shown (Y-m-d) and returns a list of
+     * `['date' => 'Y-m-d', 'label' => 'Short text', 'description' => 'Optional longer text']`. It runs on every report
+     * of a site the module is active on: keep it to one query. Plain text only; at most 100 markers are drawn.
+     *
+     * Available from the Perysee release in {@see ModuleApi::CHART_MARKERS_SINCE}: `module.json` must require it in "core".
+     *
+     * @param  Closure(Website, string, string): array<int, array<string, string>>  $resolver
+     */
+    protected function chartMarkers(Closure $resolver): void
+    {
+        $this->app->make(ModuleExtensions::class)->chartMarkers($this->module->manifest->id, $resolver);
     }
 
     /**

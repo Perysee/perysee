@@ -197,6 +197,8 @@
 .sh-dot{position:absolute;right:20px;width:12px;height:12px;margin:-6px -6px 0 0;border-radius:50%;background:var(--ui-primary);box-shadow:0 0 0 4px var(--panel)}
 .sh-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ui-primary);animation:sh-ping 2s infinite}
 .sh-x{position:absolute;right:28px;bottom:12px;left:28px;display:flex;justify-content:space-between;font-size:11px;color:var(--sh-muted);pointer-events:none}
+.sh-note{position:absolute;top:0;bottom:30px;width:0;border-left:1px dashed var(--sh-muted);pointer-events:none}
+.sh-note span{position:absolute;top:4px;left:4px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--sh-muted)}
 .sh-cross{position:absolute;top:0;bottom:30px;width:0;border-left:1px solid var(--text);opacity:.25;pointer-events:none}
 .sh-tip{position:absolute;top:6px;padding:10px 12px;background:var(--panel);box-shadow:var(--shadowUp);font-size:12px;white-space:nowrap;pointer-events:none}
 .sh-tip b{display:block;font-size:18px;font-weight:600;letter-spacing:-.02em}

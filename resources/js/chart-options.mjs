@@ -110,7 +110,8 @@ export function lineOption(
     };
     let markerSentence = "";
     if (markers.length) {
-        // A dotted vertical line and a short text, so a break is never told by its colour alone.
+        // A vertical line and a short text, so a marker is never told by its colour alone: dotted for a break of the
+        // measurement, dashed and dimmer for a note from a module.
         option.series[0].markLine = {
             silent: true,
             symbol: "none",
@@ -119,9 +120,15 @@ export function lineOption(
             data: markers.map((marker) => ({
                 xAxis: marker.x,
                 label: { show: true, formatter: marker.text, position: "insideEndTop", color: text, fontSize: 11 },
+                ...(marker.kind === "note" ? { lineStyle: { color: dim, width: 1.5, type: "dashed", opacity: 0.7 } } : {}),
             })),
         };
-        markerSentence = `Dotted vertical lines mark changes after which figures are not comparable: ${markers.map((marker) => marker.description).join("; ")}.`;
+        const breaks = markers.filter((marker) => marker.kind !== "note");
+        const notes = markers.filter((marker) => marker.kind === "note");
+        markerSentence = [
+            breaks.length ? `Dotted vertical lines mark changes after which figures are not comparable: ${breaks.map((marker) => marker.description).join("; ")}.` : "",
+            notes.length ? `Dashed vertical lines mark notes: ${notes.map((marker) => marker.description).join("; ")}.` : "",
+        ].filter(Boolean).join(" ");
         option.aria.label = { description: `${metricLabels[metric]} over time. ${markerSentence}` };
     }
     if (!comparison) return option;

@@ -20,4 +20,10 @@ final class ModuleApi
      * the "core" field of `module.json`, and an older Core refuses to enable it instead of failing while it runs.
      */
     public const DOMAIN_EVENTS_SINCE = '0.4.0';
+
+    /**
+     * The first Perysee release with chart markers from modules (ModuleProvider::chartMarkers) and with the site given
+     * to a branding resolver (ModuleProvider::brand), with its optional favicon and dark logo. Additions inside API 1.
+     */
+    public const CHART_MARKERS_SINCE = '0.11.0';
 }
