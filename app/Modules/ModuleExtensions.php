@@ -19,7 +19,7 @@ final class ModuleExtensions
 {
     public const ZONES = ['workspace', 'admin', 'site'];
 
-    public const DEFAULT_BRANDING = ['name' => 'Perysee', 'logo' => null, 'accent' => null];
+    public const DEFAULT_BRANDING = ['name' => 'Perysee', 'logo' => null, 'accent' => null, 'logo_dark' => null, 'favicon' => null];
 
     public function __construct(private ModuleScope $scope) {}
 
@@ -29,7 +29,7 @@ final class ModuleExtensions
     /** @var array<string, Closure(Request): array<string, mixed>> */
     private array $data = [];
 
-    /** @var array<string, Closure(): array<string, mixed>> */
+    /** @var array<string, Closure(?Website): array<string, mixed>> */
     private array $branding = [];
 
     /** @var array<string, Closure(): array<string, mixed>> */
@@ -57,7 +57,7 @@ final class ModuleExtensions
     }
 
     /**
-     * @param  Closure(): array<string, mixed>  $resolver
+     * @param  Closure(?Website): array<string, mixed>  $resolver
      */
     public function brand(string $module, Closure $resolver): void
     {
@@ -207,10 +207,11 @@ final class ModuleExtensions
     }
 
     /**
-     * The first module with a valid branding wins. Each value is validated here, so a module can only
-     * change the name, an image address and one colour, never inject markup or styles.
+     * The first module with a valid branding wins. The resolver receives the site being viewed (null on the sign-in page
+     * and instance pages), so a module can give each client its own brand. Each value is validated here, so a module
+     * can only change the name, image addresses and one colour, never inject markup or styles.
      *
-     * @return array{name: string, logo: string|null, accent: string|null}
+     * @return array{name: string, logo: string|null, accent: string|null, logo_dark: string|null, favicon: string|null}
      */
     public function branding(?Website $site = null): array
     {
@@ -220,7 +221,7 @@ final class ModuleExtensions
                 continue;
             }
             try {
-                $custom = $resolver();
+                $custom = $resolver($site);
             } catch (Throwable $exception) {
                 Log::warning("Module {$module} could not provide its branding.", ['exception' => $exception]);
                 app(ModuleFailures::class)->report($module, $exception, 'branding');
@@ -228,16 +229,23 @@ final class ModuleExtensions
                 continue;
             }
             $name = is_string($custom['name'] ?? null) ? trim($custom['name']) : '';
-            $logo = $custom['logo'] ?? null;
             $accent = $custom['accent'] ?? null;
 
             return [
                 'name' => $name !== '' && mb_strlen($name) <= 40 && ! preg_match('/[\p{Cc}<>]/u', $name) ? $name : self::DEFAULT_BRANDING['name'],
-                'logo' => is_string($logo) && preg_match('#^(https://|/)[^\s"\'<>\\\\]+$#D', $logo) ? $logo : null,
+                'logo' => $this->imageAddress($custom['logo'] ?? null),
                 'accent' => is_string($accent) && preg_match('/^#[0-9a-fA-F]{6}$/D', $accent) ? $accent : null,
+                'logo_dark' => $this->imageAddress($custom['logo_dark'] ?? null),
+                'favicon' => $this->imageAddress($custom['favicon'] ?? null),
             ];
         }
 
         return self::DEFAULT_BRANDING;
+    }
+
+    /** An https or same-site image address with nothing that could leave an HTML attribute, or null. */
+    private function imageAddress(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('#^(https://|/)[^\s"\'<>\\\\]+$#D', $value) ? $value : null;
     }
 }

@@ -1,12 +1,14 @@
 <script setup>
 // Public, read-only report. This page deliberately does not use WorkspaceLayout or ReportPage: it only knows the
 // props listed below, which the server builds from the share link alone. Anything else is ignored.
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import TrafficChart from "../../Components/TrafficChart.vue";
 import BreakdownTable from "../../Components/BreakdownTable.vue";
 import DateRange from "../../Components/DateRange.vue";
 import ColorModeButton from "../../Components/ColorModeButton.vue";
+import BrandLogo from "../../Components/BrandLogo.vue";
+import { applyBrand } from "../../branding.mjs";
 import { queryUrl } from "../../interface-query.mjs";
 const props = defineProps({
     site: { type: Object, required: true },
@@ -20,6 +22,8 @@ const props = defineProps({
     dimensionReport: { type: Object, default: null },
 });
 const page = usePage();
+// The brand of the shared site, if a module gives it one: name of the tab, accent and icon.
+onMounted(() => applyBrand(page.props.branding, page.props.assets.favicon));
 const format = (value) => (value === null ? "—" : new Intl.NumberFormat("en").format(value));
 const totals = computed(() => [
     { key: "pageviews", label: "Pageviews" },
@@ -41,7 +45,11 @@ const freshness = computed(() =>
         <div class="share-shell min-h-screen text-default">
             <div class="bg-default">
                 <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-sm text-muted">
-                    <span class="flex items-center gap-2"><UIcon name="i-tabler-eye" aria-hidden="true" />Shared view, read-only</span>
+                    <span class="flex min-w-0 items-center gap-4"
+                        ><BrandLogo :link="false" /><span class="flex items-center gap-2"
+                            ><UIcon name="i-tabler-eye" aria-hidden="true" />Shared view, read-only</span
+                        ></span
+                    >
                     <ColorModeButton />
                 </div>
             </div>

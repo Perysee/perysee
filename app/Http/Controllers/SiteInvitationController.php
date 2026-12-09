@@ -7,6 +7,7 @@ use App\Mail\InstanceMailer;
 use App\Mail\SiteInvitationMail;
 use App\Models\SiteInvitation;
 use App\Models\Website;
+use App\Modules\BrandName;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -57,7 +58,7 @@ class SiteInvitationController extends Controller
         $back = redirect()->route('sites.team', $website);
         if ($mailer->configured()) {
             try {
-                $mailer->send($invitation->email, new SiteInvitationMail($url, $website->name, $invitation->role, auth()->user()?->name, $invitation->expires_at->toFormattedDateString(), config('app.name')));
+                $mailer->send($invitation->email, new SiteInvitationMail($url, $website->name, $invitation->role, auth()->user()?->name, $invitation->expires_at->toFormattedDateString(), app(BrandName::class)->for($website)));
                 $invitation->forceFill(['last_sent_at' => now('UTC')])->save();
 
                 return $back->with('status', __('Invitation sent to :email.', ['email' => $invitation->email]));

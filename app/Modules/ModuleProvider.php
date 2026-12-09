@@ -89,9 +89,11 @@ abstract class ModuleProvider extends ServiceProvider
     }
 
     /**
-     * Overrides the instance name, logo address and accent colour.
+     * Overrides the name, logo address and accent colour. The resolver receives the site being viewed, or null on the
+     * sign-in page and instance pages, and may also return `logo_dark` and `favicon` addresses. The site argument, the
+     * dark logo and the favicon are available from {@see ModuleApi::CHART_MARKERS_SINCE}.
      *
-     * @param  Closure(): array<string, mixed>  $resolver
+     * @param  Closure(?Website): array<string, mixed>  $resolver
      */
     protected function brand(Closure $resolver): void
     {
