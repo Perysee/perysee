@@ -93,10 +93,26 @@ class InstanceHealth
      *
      * @return list<array{code: string, message: string}>
      */
-    public function attention(): array
+    /**
+     * Minutes since the scheduler last ran, or null when it never has. One read.
+     */
+    public function schedulerSilentMinutes(): ?int
     {
         $heartbeat = $this->get('heartbeat');
-        $silentMinutes = $heartbeat === null ? null : intdiv(max(0, now('UTC')->timestamp - Carbon::parse($heartbeat)->timestamp), 60);
+
+        return $heartbeat === null ? null : intdiv(max(0, now('UTC')->timestamp - Carbon::parse($heartbeat)->timestamp), 60);
+    }
+
+    public function schedulerStopped(): bool
+    {
+        $silentMinutes = $this->schedulerSilentMinutes();
+
+        return $silentMinutes === null || $silentMinutes >= 10;
+    }
+
+    public function attention(): array
+    {
+        $silentMinutes = $this->schedulerSilentMinutes();
         if ($silentMinutes === null || $silentMinutes >= 10) {
             return [['code' => 'scheduler', 'message' => $silentMinutes === null
                 ? 'The scheduler has never run on this instance. Reports, funnels and journeys will not update until it does.'

@@ -106,4 +106,29 @@ class FunnelReportingTest extends TestCase
         DB::table('events')->insert(['website_id' => $site->id, 'received_at' => now('UTC'), 'path' => '/', 'consent_given' => true]);
         $this->assertNotSame($first->id, $service->request($site, $payload)->id);
     }
+
+    public function test_new_events_reuse_the_report_of_the_current_five_minute_window(): void
+    {
+        $this->travelTo(now('UTC')->setDate(2026, 10, 26)->setTime(12, 0));
+        $site = Website::factory()->create(['tracking_mode' => 'sessions']);
+        $service = app(JourneyReports::class);
+        $payload = ['kind' => 'funnel', 'steps' => $this->definition()['steps'], 'from' => '2026-10-24 00:00:00', 'to' => '2026-10-25 00:00:00', 'filters' => []];
+        $first = $service->request($site, $payload);
+        DB::table('events')->insert(['website_id' => $site->id, 'received_at' => now('UTC'), 'path' => '/', 'consent_given' => true]);
+        $this->travel(2)->minutes();
+        $this->assertSame($first->id, $service->request($site, $payload)->id, 'an active site does not queue a report per visit');
+        $this->assertDatabaseCount('journey_reports', 1);
+        $this->travel(5)->minutes();
+        $this->assertNotSame($first->id, $service->request($site, $payload)->id, 'the next window counts the new events');
+    }
+
+    public function test_browsing_journeys_is_not_rate_limited(): void
+    {
+        $site = Website::factory()->create(['tracking_mode' => 'sessions']);
+        $owner = User::factory()->create();
+        $site->members()->attach($owner, ['role' => 'owner']);
+        for ($i = 0; $i < 35; $i++) {
+            $this->actingAs($owner)->get('/sites/'.$site->id.'/journeys?start_type=path&start_value=/p'.$i)->assertOk();
+        }
+    }
 }

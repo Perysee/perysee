@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Analytics\Aggregation\Goals;
+use App\Analytics\InstanceHealth;
 use App\Analytics\Privacy\NormalizePath;
 use App\Analytics\Reporting\GoalReports;
 use App\Analytics\Reporting\Reports;
@@ -58,11 +59,17 @@ class GoalController extends Controller
     {
         $this->authorizeSite($website);
         $versions = DB::table('goal_versions')->where('website_id', $website->id)->get()->keyBy(fn ($row) => $row->goal_id.'|'.$row->version);
-        $goals = DB::table('goals')->where('website_id', $website->id)->orderBy('name')->get()->map(function ($goal) use ($website, $versions): array {
-            $current = $versions->get($goal->id.'|'.$goal->current_version);
+        $goals = DB::table('goals')->where('website_id', $website->id)->orderBy('name')->get()->map(function ($goal) use ($website, $versions): ?array {
+            // A goal whose current version row is gone is shown with its latest one rather than failing the list.
+            $current = $versions->get($goal->id.'|'.$goal->current_version)
+                ?? $versions->filter(fn ($row) => (int) $row->goal_id === (int) $goal->id)->sortByDesc('version')->first();
+            if ($current === null) {
+                return null;
+            }
+            $goal->current_version = (int) $current->version;
 
             return (array) $goal + ['type' => $current->type, 'value' => $current->value, 'threshold' => (int) $current->threshold, 'url' => route('sites.goals.show', [$website, $goal->id]), 'update_url' => route('sites.goals.update', [$website, $goal->id]), 'archive_url' => route('sites.goals.archive', [$website, $goal->id])];
-        });
+        })->filter()->values();
 
         return Ui::render('goals', ['website' => $website, 'goals' => $goals, 'limit' => self::MAX_ACTIVE, 'period' => $reports->period($request, $website), 'createUrl' => route('sites.goals.store', $website)]);
     }
@@ -130,7 +137,7 @@ class GoalController extends Controller
         [$definition, $version, $period, $report] = $this->load($request, $website, $goal, $reports, $goals);
         $query = $request->only(['period', 'from', 'to', 'filters', 'version']);
 
-        return Ui::render('goal.report', ['website' => $website, 'period' => $period, 'goal' => (array) $definition, 'definition' => (array) $version, 'report' => $report, 'versions' => DB::table('goal_versions')->where('goal_id', $goal)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'updateUrl' => route('sites.goals.update', [$website, $goal]), 'archiveUrl' => route('sites.goals.archive', [$website, $goal]), 'exportUrl' => route('sites.goals.export', ['website' => $website, 'goal' => $goal] + $query), 'apiUrl' => route('sites.goals.api', ['website' => $website, 'goal' => $goal] + $query)]);
+        return Ui::render('goal.report', ['website' => $website, 'period' => $period, 'goal' => (array) $definition, 'definition' => (array) $version, 'report' => $report, 'versions' => DB::table('goal_versions')->where('goal_id', $goal)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'updateUrl' => route('sites.goals.update', [$website, $goal]), 'archiveUrl' => route('sites.goals.archive', [$website, $goal]), 'exportUrl' => route('sites.goals.export', ['website' => $website, 'goal' => $goal] + $query), 'apiUrl' => route('sites.goals.api', ['website' => $website, 'goal' => $goal] + $query), 'schedulerStopped' => app(InstanceHealth::class)->schedulerStopped()]);
     }
 
     public function api(Request $request, Website $website, int $goal, Reports $reports, GoalReports $goals): JsonResponse

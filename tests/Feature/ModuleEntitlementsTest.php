@@ -180,4 +180,35 @@ class ModuleEntitlementsTest extends TestCase
 
         $this->assertTrue($this->booted('claimed'));
     }
+
+    public function test_loading_several_paid_modules_reads_the_license_once(): void
+    {
+        $reads = function (array $ids): int {
+            $sources = [];
+            foreach ($ids as $id) {
+                $this->makeModule($id);
+                $sources[$id] = ['tier' => 'official', 'version' => '1.0.0', 'sha256' => str_repeat('ab', 32), 'at' => now('UTC')->toIso8601String(), 'requiredPlan' => 'pro', 'entitlement' => $id];
+            }
+            app(InstanceHealth::class)->put(ModuleCatalog::SOURCES, $sources);
+            $this->holdLicense(['entitlements' => $ids]);
+            DB::table('modules')->update(['enabled' => false]);
+            $this->app->forgetInstance(ModuleRegistry::class);
+            foreach ($ids as $id) {
+                app(ModuleRegistry::class)->enable($id);
+            }
+            $loader = $this->freshLoader();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $loader->load();
+            $count = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'analytics_state'))->count();
+            DB::disableQueryLog();
+            $this->assertTrue($this->booted(end($ids)));
+
+            return $count;
+        };
+
+        $one = $reads(['paid-cost-a']);
+        $three = $reads(['paid-cost-b', 'paid-cost-c', 'paid-cost-d']);
+        $this->assertSame($one, $three, "the license is read {$one} times for one paid module and {$three} times for three");
+    }
 }

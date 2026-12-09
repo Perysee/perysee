@@ -20,6 +20,7 @@ class SiteTeam
                 $this->ensureAnotherOwner($website, $member);
             }
             $website->members()->updateExistingPivot($member->id, ['role' => $role]);
+            $website->forgetRoles();
         });
     }
 
@@ -28,6 +29,7 @@ class SiteTeam
         $this->locked($website, $member, function () use ($website, $member): void {
             $this->ensureAnotherOwner($website, $member);
             $website->members()->detach($member->id);
+            $website->forgetRoles();
         });
     }
 

@@ -283,6 +283,8 @@ const localStorageOrNull = () => {
         return null;
     }
 };
+// The mount and Inertia's first "navigate" both sync the period: one visit for one target, not two.
+let syncing = null;
 function syncPeriod() {
     const site = p.value.website?.id;
     if (!site || p.value.screen !== "sites.show" || p.value.section === "realtime")
@@ -295,7 +297,10 @@ function syncPeriod() {
     if (!restored) return;
     const next = new URLSearchParams(search);
     for (const [name, value] of new URLSearchParams(restored)) next.set(name, value);
-    router.get(`${path}?${next}`, {}, { replace: true, preserveScroll: true });
+    const target = `${path}?${next}`;
+    if (target === syncing) return;
+    syncing = target;
+    router.get(target, {}, { replace: true, preserveScroll: true, onFinish: () => (syncing = null) });
 }
 const stops = [
     router.on("navigate", () => {
