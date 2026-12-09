@@ -64,8 +64,87 @@
             if (!payload.session) return;
         }
         if (type === 'pageview') lastPath = cleaned;
+        restore();
+        pending.push([payload, Date.now()]);
+        if (pending.length > 20) pending.shift();
+        if (until > Date.now()) save();
+        else if (pending.length > 19) flush();
+        else if (!timer) arm(3000);
+    }
+    // Delivery (ADR 015): events wait up to 3 s and leave together, as one object or a list of up to 20. A refusal
+    // for load (429, 503, 508) or a network error pauses sending; the waiting events then stay in the tab's
+    // sessionStorage, without the session identifier, so that the next page can send them once the pause is over.
+    let pending = [], timer = 0, until = 0, fails = 0, restored = false, saved = false;
+    function arm(delay) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(flush, delay);
+    }
+    function forget() {
+        if (saved) {
+            saved = false;
+            try { window.sessionStorage.removeItem(cookieName); } catch (_) { /* Unavailable storage holds nothing. */ }
+        }
+    }
+    function save() {
         try {
-            window.fetch(endpoint, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload) }).then(response => { const cut = debug && response && response.headers && response.headers.get('X-Perysee-Truncated'); if (cut) warn('the server shortened the properties (' + cut + ')'); }).catch(() => {});
+            window.sessionStorage.setItem(cookieName, JSON.stringify({ until, fails, items: pending.map(([payload, at]) => [Object.assign({}, payload, { session: undefined }), at]) }));
+            saved = true;
+        } catch (_) { /* Without storage the pause lives in this page only. */ }
+    }
+    function restore() {
+        if (restored) return;
+        restored = true;
+        try {
+            const state = JSON.parse(window.sessionStorage.getItem(cookieName));
+            if (state && Array.isArray(state.items)) {
+                saved = true;
+                until = Math.min(+state.until || 0, Date.now() + 36e5);
+                fails = +state.fails || 0;
+                pending = state.items.filter(item => Array.isArray(item) && item[0] && item[0].site === site && item[1] > 0).concat(pending).slice(-20);
+                if (until > Date.now()) arm(until - Date.now());
+            }
+        } catch (_) { /* Unreadable storage: nothing to send again. */ }
+    }
+    function back(batch, retry) {
+        fails++;
+        let wait = retry ? (/^\d+$/.test(retry) ? retry * 1000 : Date.parse(retry) - Date.now()) : NaN;
+        wait = wait === wait ? Math.min(Math.max(wait, 1e4), 36e5) : Math.min(6e4 * 2 ** (fails - 1), 9e5);
+        until = Date.now() + wait;
+        if (!allowed) return;
+        pending = batch.concat(pending).slice(-20);
+        save();
+        arm(wait);
+    }
+    function flush(beacon) {
+        window.clearTimeout(timer);
+        timer = 0;
+        if (!allowed || blocked()) return;
+        restore();
+        const now = Date.now();
+        if (until > now) return arm(until - now);
+        let id;
+        const batch = pending.filter(item => now - item[1] <= 9e5);
+        pending = [];
+        forget();
+        const items = batch.map(([payload, at]) => {
+            const copy = Object.assign({}, payload), age = Math.floor((now - at) / 1000);
+            if (age > 0) copy.age = age;
+            if (mode === 'sessions' && !copy.session) copy.session = id === undefined ? (id = session()) : id;
+            return copy;
+        }).filter(copy => mode !== 'sessions' || copy.session);
+        if (!items.length) return;
+        const body = JSON.stringify(items[1] ? items : items[0]);
+        try {
+            if (beacon && navigator.sendBeacon(endpoint, new Blob([body], { type: 'text/plain;charset=UTF-8' }))) return;
+        } catch (_) { /* No beacon: fetch below. */ }
+        try {
+            window.fetch(endpoint, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).then(response => {
+                const status = response && response.status, read = name => response.headers && response.headers.get(name);
+                if ([429, 503, 508].includes(status)) return back(batch, read('Retry-After'));
+                if (status < 300) fails = 0;
+                const cut = debug && read('X-Perysee-Truncated');
+                if (cut) warn('the server shortened the properties (' + cut + ')');
+            }, () => back(batch)).catch(() => {});
         } catch (_) { /* Analytics must never break the host page. */ }
     }
     function pageview(path) { send('pageview', path); }
@@ -110,6 +189,10 @@
             allowed = given;
             if (!allowed) {
                 lastPath = null;
+                pending = [];
+                window.clearTimeout(timer);
+                timer = 0;
+                forget();
                 if (mode === 'sessions') {
                     try { document.cookie = cookieName + '=; Path=/; SameSite=Lax; Max-Age=0' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (_) { /* A blocked cookie cannot be cleared. */ }
                 }
@@ -131,6 +214,8 @@
         }; } catch (_) { /* Some routers protect their history methods. */ }
     });
     window.addEventListener('popstate', () => pageview());
+    window.addEventListener('pagehide', () => flush(true));
+    window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
     queue.forEach(command => api.push(command));
     pageview();
 })();

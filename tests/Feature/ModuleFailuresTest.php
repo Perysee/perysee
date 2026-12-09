@@ -198,7 +198,7 @@ class ModuleFailuresTest extends TestCase
             /** @var list<string> */
             public array $recorded = [];
 
-            public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool
+            public function throttle(string $key, int $maxAttempts, int $decaySeconds, int $hits = 1): bool
             {
                 return true;
             }

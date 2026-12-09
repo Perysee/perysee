@@ -30,9 +30,9 @@ class CoordinationTest extends TestCase
 
             public function __construct(private bool $allow) {}
 
-            public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool
+            public function throttle(string $key, int $maxAttempts, int $decaySeconds, int $hits = 1): bool
             {
-                $this->calls[] = ['throttle', $key, $maxAttempts, $decaySeconds];
+                $this->calls[] = ['throttle', $key, $maxAttempts, $decaySeconds, $hits];
 
                 return $this->allow;
             }
@@ -67,6 +67,18 @@ class CoordinationTest extends TestCase
         $this->assertTrue($coordination->throttle('t:a', 2, 60));
         $this->assertFalse($coordination->throttle('t:a', 2, 60));
         $this->assertTrue($coordination->throttle('t:b', 2, 60));
+    }
+
+    public function test_the_default_throttle_counts_several_hits_at_once_and_refuses_a_group_that_would_pass_the_limit(): void
+    {
+        $coordination = new CacheCoordination;
+
+        $this->assertTrue($coordination->throttle('t:c', 5, 60, 3));
+        $this->assertFalse($coordination->throttle('t:c', 5, 60, 3), 'Three more would make six out of five.');
+        $this->assertTrue($coordination->throttle('t:c', 5, 60, 2));
+        $this->assertFalse($coordination->throttle('t:c', 5, 60));
+        $this->assertFalse($coordination->throttle('t:d', 5, 60, 6), 'A group larger than the limit is never allowed.');
+        $this->assertTrue($coordination->throttle('t:d', 5, 60, 5));
     }
 
     public function test_the_default_failure_counters_use_the_cache(): void

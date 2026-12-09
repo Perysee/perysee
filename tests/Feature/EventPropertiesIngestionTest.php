@@ -166,6 +166,8 @@ class EventPropertiesIngestionTest extends TestCase
     {
         $site = Website::factory()->create();
 
-        $this->event($site, ['props' => ['email' => 'x']])->assertHeader('Access-Control-Expose-Headers', 'X-Perysee-Truncated');
+        $exposed = $this->event($site, ['props' => ['email' => 'x']])->headers->get('Access-Control-Expose-Headers');
+
+        $this->assertContains('X-Perysee-Truncated', array_map('trim', explode(',', (string) $exposed)));
     }
 }

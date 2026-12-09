@@ -10,12 +10,14 @@ use Throwable;
 
 final class CacheCoordination implements Coordination
 {
-    public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool
+    public function throttle(string $key, int $maxAttempts, int $decaySeconds, int $hits = 1): bool
     {
-        if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+        $hits = max(1, $hits);
+        // Refused when the attempts already counted plus this group would pass the limit.
+        if ($hits > $maxAttempts || RateLimiter::tooManyAttempts($key, $maxAttempts - $hits + 1)) {
             return false;
         }
-        RateLimiter::hit($key, $decaySeconds);
+        RateLimiter::increment($key, $decaySeconds, $hits);
 
         return true;
     }

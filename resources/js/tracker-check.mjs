@@ -1,6 +1,14 @@
 // Pure helpers of the "Verify the installation" page: they classify what the browser saw, so the page only
 // has to display the verdict.
 
+/**
+ * Where the check loads the script: the address of the snippet, with the fingerprint of the build that the pages of
+ * the Core use (served by the web server without PHP and cached for a year).
+ */
+export function scriptAddress(root, fingerprint) {
+    return String(root).replace(/\/+$/, "") + "/lueur.js" + (fingerprint ? "?v=" + encodeURIComponent(fingerprint) : "");
+}
+
 /** The request the "Test now" button sends to the real collector. */
 export function probeRequest(issued, root) {
     return {
