@@ -406,7 +406,7 @@ class TrackingBatchTest extends TestCase
         $batch = [$this->item($site, ['b' => $b]), $this->item($site, ['b' => $b])];
         $fail = true;
         DB::connection()->beforeExecuting(function (string $query) use (&$fail): void {
-            if ($fail && str_starts_with(strtolower($query), 'insert into "events"')) {
+            if ($fail && str_starts_with(strtolower(str_replace(['`', '"'], '', $query)), 'insert into events')) {
                 throw new \RuntimeException('disk full');
             }
         });
@@ -431,7 +431,7 @@ class TrackingBatchTest extends TestCase
 
         $statements = $this->statements(fn () => $this->send($site, array_fill(0, 20, $this->item($site, ['type' => 'bogus'])))->assertUnprocessable());
 
-        $reads = array_values(array_filter($statements, fn (string $sql): bool => str_contains($sql, 'from "websites"')));
+        $reads = array_values(array_filter($statements, fn (string $sql): bool => str_contains(str_replace(['`', '"'], '', $sql), 'from websites')));
         $this->assertCount(1, $reads, implode(' | ', $statements));
         // The site, then one diagnostics upsert per refusal (capped at RejectionLog::WRITES_PER_MINUTE).
         $this->assertCount(21, $statements, implode(' | ', $statements));
