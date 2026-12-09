@@ -8,13 +8,18 @@ use App\Installation\EnvironmentFile;
 use Closure;
 use Dotenv\Dotenv;
 use Illuminate\Foundation\Application;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Process\Factory;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Process\ProcessResult;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
+use Monolog\Handler\NullHandler;
+use Monolog\JsonSerializableDateTimeImmutable;
+use Monolog\LogRecord;
 use Symfony\Component\Process\Pipes\UnixPipes;
+use Symfony\Component\Process\ProcessUtils;
 use Throwable;
 
 /**
@@ -136,19 +141,38 @@ final class FrameworkCaches
 
     /**
      * Loads the classes warm() needs. An update or a rollback calls it before the files are replaced, so that warm()
-     * never mixes classes of the running version with those of the version now on disk.
+     * never mixes classes of the running version with those of the version now on disk. With a cached configuration
+     * Dotenv and the log stack are not loaded at start-up: they are loaded here by using them once, which also covers
+     * what this very environment file and this very log channel need (FrameworkCachesTest checks that warm() then
+     * autoloads nothing). Best effort: a failure here is left to warm(), which handles its own.
      */
     public function preload(): void
     {
         foreach ([
             Process::class, Log::class, Factory::class, PendingProcess::class,
             ProcessResult::class, ProcessTimedOutException::class,
-            \Symfony\Component\Process\Process::class, UnixPipes::class,
+            \Symfony\Component\Process\Process::class, UnixPipes::class, ProcessUtils::class,
             \Symfony\Component\Process\Exception\ProcessTimedOutException::class, EnvironmentFile::class, Dotenv::class,
+            LogRecord::class, JsonSerializableDateTimeImmutable::class, MessageLogged::class,
         ] as $class) {
             class_exists($class);
         }
         Process::getFacadeRoot();
+        now();
+        try {
+            // Dotenv's parser, on the file childEnvironment() reads.
+            $this->environment->values();
+        } catch (Throwable) {
+            // An unreadable file fails warm() again, which handles it.
+        }
+        try {
+            // The channel warm() logs to, built now; then one record written nowhere, which loads what a record needs
+            // (the record, its date, the context, the listeners of MessageLogged) without writing to the log.
+            Log::driver();
+            Log::build(['driver' => 'monolog', 'handler' => NullHandler::class])->debug('Framework caches: classes loaded before the files are replaced.');
+        } catch (Throwable) {
+            // A log channel that cannot be built fails warm()'s own log the same way: nothing to add here.
+        }
     }
 
     /** @return string|null the error, or null when the command succeeded */
@@ -183,9 +207,12 @@ final class FrameworkCaches
     }
 
     /**
-     * The child inherits the environment of this process, and the values that process loaded from the environment
-     * file win over the file in the child too. A key whose value here differs from the file (the installer has just
-     * rewritten it) is removed, so the child reads the file.
+     * The child inherits the environment of this process, including the values this process loaded from the
+     * environment file (Laravel writes them to `$_ENV` and `putenv()`), and those win over the file in the child too.
+     * A key that came from the file and whose value here differs from the file now (the installer has just rewritten
+     * it) is removed, so that the child reads the file. A key of the real environment of the process
+     * ({@see ProcessEnvironment}, noted before the file was loaded) is never removed: it wins over the file here and
+     * must win in the child as well (Docker sets LOG_CHANNEL=stderr while the file says daily).
      *
      * @return array<string, false>
      */
@@ -193,6 +220,9 @@ final class FrameworkCaches
     {
         $environment = [];
         foreach ($this->environment->values() as $name => $value) {
+            if (ProcessEnvironment::has($name)) {
+                continue;
+            }
             $loaded = $_ENV[$name] ?? getenv($name);
             if ($loaded !== false && $loaded !== $value) {
                 $environment[$name] = false;

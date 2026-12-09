@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Support\CliPhp;
 use App\Support\FrameworkCaches;
+use App\Support\ProcessEnvironment;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
@@ -145,6 +146,97 @@ class FrameworkCachesTest extends TestCase
 
         $this->assertCount(2, $environments);
         $this->assertSame(['PERYSEE_STALE_TEST' => false], $environments[0]);
+    }
+
+    /**
+     * Docker sets LOG_CHANNEL=stderr in the container while the .env written by perysee:install says daily: a variable
+     * of the real environment wins in this process and must reach the child as it is, whatever the file says.
+     */
+    public function test_a_variable_of_the_real_environment_is_passed_on_even_when_the_file_differs(): void
+    {
+        $this->app['env'] = 'production';
+        file_put_contents(config('perysee.environment_path'), "PERYSEE_REAL_TEST=daily\nPERYSEE_STALE_TEST=new\n");
+        putenv('PERYSEE_REAL_TEST=stderr');
+        putenv('PERYSEE_STALE_TEST=old');
+        $before = ProcessEnvironment::names();
+        ProcessEnvironment::remember([...$before, 'PERYSEE_REAL_TEST']);
+        $environments = [];
+        Process::fake(function (PendingProcess $process) use (&$environments) {
+            $environments[] = $process->environment;
+
+            return Process::result();
+        });
+
+        try {
+            $this->caches()->warm();
+        } finally {
+            ProcessEnvironment::remember($before);
+            putenv('PERYSEE_REAL_TEST');
+            putenv('PERYSEE_STALE_TEST');
+        }
+
+        $this->assertSame(['PERYSEE_STALE_TEST' => false], $environments[0]);
+    }
+
+    public function test_the_real_environment_is_noted_when_the_application_is_created_before_the_file_is_loaded(): void
+    {
+        $directory = $this->installationDirectory.'/environment';
+        mkdir($directory, 0755, true);
+        file_put_contents($directory.'/.env', "PERYSEE_FILE_TEST=file\nPERYSEE_REAL_TEST=file\n");
+        $script = <<<'PHP'
+            require $argv[1].'/vendor/autoload.php';
+            $app = require $argv[1].'/bootstrap/app.php';
+            putenv('PERYSEE_LATE_TEST=late');
+            $app->useEnvironmentPath($argv[2]);
+            $app->bootstrapWith([Illuminate\Foundation\Bootstrap\LoadEnvironmentVariables::class]);
+            echo json_encode([
+                'loaded' => getenv('PERYSEE_FILE_TEST'), 'real' => getenv('PERYSEE_REAL_TEST'),
+                'names' => array_map(fn ($name) => App\Support\ProcessEnvironment::has($name), ['PERYSEE_REAL_TEST', 'PERYSEE_FILE_TEST', 'PERYSEE_LATE_TEST']),
+            ]);
+            PHP;
+        $process = new SymfonyProcess([PHP_BINARY, '-r', $script, base_path(), $directory], base_path(), ['PERYSEE_REAL_TEST' => 'real', 'APP_CONFIG_CACHE' => $directory.'/missing-config.php']);
+        $process->run();
+
+        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput().$process->getOutput());
+        $this->assertSame(['loaded' => 'file', 'real' => 'real', 'names' => [true, false, false]], json_decode($process->getOutput(), true));
+    }
+
+    /**
+     * A rollback calls warm() in the process of the version it removes, once the restored files are on disk: nothing it
+     * needs may be autoloaded then (Dotenv's parser and the log stack would come from the restored vendor folder). With
+     * a cached configuration, as in production, Dotenv is not loaded at start-up.
+     */
+    public function test_after_preload_warm_autoloads_nothing_with_a_cached_configuration(): void
+    {
+        $directory = $this->installationDirectory.'/preload';
+        foreach (['bin', 'storage/framework/views', 'storage/framework/cache/data', 'storage/logs', 'storage/app'] as $folder) {
+            mkdir($directory.'/'.$folder, 0755, true);
+        }
+        // What perysee:install writes, with quoted values and a comment.
+        file_put_contents($directory.'/.env', "# Perysee\nAPP_NAME=Perysee\nAPP_ENV=production\nAPP_KEY=\"base64:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\"\nLOG_CHANNEL=daily\nCACHE_STORE=file\nDB_PASSWORD=\"p\\\\a\\\"ss\\\$\"\n");
+        file_put_contents($directory.'/bin/php', "#!/bin/sh\nexit 0\n");
+        chmod($directory.'/bin/php', 0755);
+        $environment = ['APP_ENV' => 'production', 'LOG_CHANNEL' => false, 'APP_CONFIG_CACHE' => $directory.'/config.php'];
+        $child = function (string $mode) use ($directory, $environment): SymfonyProcess {
+            $process = new SymfonyProcess([PHP_BINARY, base_path('tests/Support/framework-caches-preload-child.php'), $mode, $directory], base_path(), $environment);
+            $process->setTimeout(60);
+            $process->run();
+
+            return $process;
+        };
+
+        $cache = $child('cache');
+        $this->assertTrue($cache->isSuccessful(), $cache->getErrorOutput().$cache->getOutput());
+        $this->assertFileExists($directory.'/config.php');
+        $warm = $child('warm');
+
+        $this->assertTrue($warm->isSuccessful(), $warm->getErrorOutput().$warm->getOutput());
+        $result = json_decode($warm->getOutput(), true);
+        $this->assertIsArray($result, $warm->getOutput());
+        $this->assertTrue($result['built']);
+        $this->assertFalse($result['failed']);
+        $this->assertStringContainsString('cannot build', $result['lines'][0] ?? '');
+        $this->assertSame([], $result['autoloaded']);
     }
 
     /**

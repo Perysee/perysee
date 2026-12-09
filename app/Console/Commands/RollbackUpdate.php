@@ -29,6 +29,7 @@ class RollbackUpdate extends Command
         if (! $this->option('yes') && $this->input->isInteractive() && ! $this->confirm('Restore the previous version?', false)) {
             return self::FAILURE;
         }
+        // warm() runs below in this process, after the restored files are on disk: what it needs is loaded now.
         $caches->preload();
         try {
             $swapper->rollback(base_path(), $folder.'/previous');
