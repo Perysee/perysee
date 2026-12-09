@@ -33,7 +33,7 @@
             if (!record || !/^[a-f0-9]{32}$/.test(record.id) || !Number.isFinite(record.last) || !Number.isFinite(record.born) || now - record.last >= idle || now - record.born >= lifetime || record.born > now || record.last > now) {
                 const random = new Uint8Array(16);
                 window.crypto.getRandomValues(random);
-                record = { id: Array.from(random, byte => byte.toString(16).padStart(2, '0')).join(''), born: now, last: now };
+                record = { id: hex(random), born: now, last: now };
             }
             record.last = now;
             const seconds = Math.min(1800, Math.ceil((record.born + lifetime - now) / 1000));
@@ -71,28 +71,32 @@
         else if (pending.length > 19) flush();
         else if (!timer) arm(3000);
     }
-    // Delivery (ADR 015): events wait up to 3 s and leave together, as one object or a list of up to 20. A refusal
-    // for load (429, 503, 508) or a network error pauses sending; the waiting events then stay in the tab's
-    // sessionStorage, without the session identifier, so that the next page can send them once the pause is over.
+    // Delivery (ADR 015): events wait up to 3 s and leave together, as one object or a list, in sends of at most
+    // 30000 bytes, each element marked with the identifier `b` of the send that first carried it. A refusal for load
+    // (429, 503, 508) or a network error pauses sending. The waiting events stay in memory, and in the tab's
+    // sessionStorage (without the session identifier) only after an explicit consent or in sessions mode without
+    // consent required, so that the next page can send them once the pause is over.
     let pending = [], timer = 0, until = 0, fails = 0, restored = false, saved = false;
+    const keep = () => given || (mode === 'sessions' && !required);
+    const hex = values => Array.from(values, byte => byte.toString(16).padStart(2, '0')).join('');
+    const bytes = text => { try { return encodeURIComponent(text).replace(/%../g, '-').length; } catch (_) { return text.length * 3; } };
     function arm(delay) {
         window.clearTimeout(timer);
         timer = window.setTimeout(flush, delay);
     }
     function forget() {
-        if (saved) {
-            saved = false;
-            try { window.sessionStorage.removeItem(cookieName); } catch (_) { /* Unavailable storage holds nothing. */ }
-        }
+        saved = false;
+        try { window.sessionStorage.removeItem(cookieName); } catch (_) { /* Unavailable storage holds nothing. */ }
     }
     function save() {
+        if (!keep()) return;
         try {
             window.sessionStorage.setItem(cookieName, JSON.stringify({ until, fails, items: pending.map(([payload, at]) => [Object.assign({}, payload, { session: undefined }), at]) }));
             saved = true;
         } catch (_) { /* Without storage the pause lives in this page only. */ }
     }
     function restore() {
-        if (restored) return;
+        if (restored || !keep()) return;
         restored = true;
         try {
             const state = JSON.parse(window.sessionStorage.getItem(cookieName));
@@ -106,7 +110,7 @@
         } catch (_) { /* Unreadable storage: nothing to send again. */ }
     }
     function back(batch, retry) {
-        fails++;
+        if (until <= Date.now()) fails++;
         let wait = retry ? (/^\d+$/.test(retry) ? retry * 1000 : Date.parse(retry) - Date.now()) : NaN;
         wait = wait === wait ? Math.min(Math.max(wait, 1e4), 36e5) : Math.min(6e4 * 2 ** (fails - 1), 9e5);
         until = Date.now() + wait;
@@ -115,7 +119,7 @@
         save();
         arm(wait);
     }
-    function flush(beacon) {
+    function flush() {
         window.clearTimeout(timer);
         timer = 0;
         if (!allowed || blocked()) return;
@@ -123,29 +127,42 @@
         const now = Date.now();
         if (until > now) return arm(until - now);
         let id;
-        const batch = pending.filter(item => now - item[1] <= 9e5);
-        pending = [];
-        forget();
-        const items = batch.map(([payload, at]) => {
-            const copy = Object.assign({}, payload), age = Math.floor((now - at) / 1000);
+        const groups = [], parts = [];
+        // Elements that already left once keep their `b` and leave together again; the server drops a `b` it has seen.
+        pending.filter(item => now - item[1] <= 9e5).forEach(item => {
+            const copy = Object.assign({}, item[0]), age = Math.floor((now - item[1]) / 1000), b = copy.b;
             if (age > 0) copy.age = age;
             if (mode === 'sessions' && !copy.session) copy.session = id === undefined ? (id = session()) : id;
-            return copy;
-        }).filter(copy => mode !== 'sessions' || copy.session);
-        if (!items.length) return;
-        const body = JSON.stringify(items[1] ? items : items[0]);
-        try {
-            if (beacon && navigator.sendBeacon(endpoint, new Blob([body], { type: 'text/plain;charset=UTF-8' }))) return;
-        } catch (_) { /* No beacon: fetch below. */ }
-        try {
-            window.fetch(endpoint, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).then(response => {
-                const status = response && response.status, read = name => response.headers && response.headers.get(name);
-                if ([429, 503, 508].includes(status)) return back(batch, read('Retry-After'));
-                if (status < 300) fails = 0;
-                const cut = debug && read('X-Perysee-Truncated');
-                if (cut) warn('the server shortened the properties (' + cut + ')');
-            }, () => back(batch)).catch(() => {});
-        } catch (_) { /* Analytics must never break the host page. */ }
+            if (mode === 'sessions' && !copy.session) return;
+            const size = bytes(JSON.stringify(copy)) + (b ? 0 : 23);
+            if (size > 4096) return;
+            const group = b && groups.find(other => other.b === b);
+            if (group) { group.items.push([item, copy]); group.size += size + 1; } else groups.push({ b, items: [[item, copy]], size: size + 1 });
+        });
+        pending = [];
+        if (saved) forget();
+        groups.forEach(group => {
+            const part = parts[parts.length - 1];
+            if (part && part.size + group.size <= 3e4) { part.items.push(...group.items); part.size += group.size; } else parts.push({ items: group.items, size: group.size + 1 });
+        });
+        parts.forEach(part => {
+            const random = new Uint8Array(8);
+            try { window.crypto.getRandomValues(random); } catch (_) { random.forEach((_, i) => { random[i] = Math.random() * 256; }); }
+            const b = hex(random), items = part.items.map(([item, copy]) => { if (!item[0].b) item[0].b = copy.b = b; return copy; });
+            const batch = part.items.map(([item]) => item), body = JSON.stringify(items[1] ? items : items[0]);
+            try {
+                window.fetch(endpoint, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).then(response => {
+                    const status = response && response.status, read = name => response.headers && response.headers.get(name);
+                    if ([429, 503, 508].includes(status)) return back(batch, read('Retry-After'));
+                    if (status < 300) fails = 0;
+                    const cut = debug && read('X-Perysee-Truncated');
+                    if (cut) warn('the server shortened the properties (' + cut + ')');
+                }, () => back(batch)).catch(() => {});
+            } catch (_) {
+                // Last resort, without status: a beacon follows the page's referrer policy, which fetch overrides above.
+                try { navigator.sendBeacon(endpoint, new Blob([body], { type: 'text/plain;charset=UTF-8' })); } catch (_) { /* Analytics must never break the host page. */ }
+            }
+        });
     }
     function pageview(path) { send('pageview', path); }
     const debug = script.dataset.debug === 'true';
@@ -188,8 +205,10 @@
             given = value === true;
             allowed = given;
             if (!allowed) {
+                // Also what an earlier page of the tab kept: removed, and never read again in this page.
                 lastPath = null;
                 pending = [];
+                restored = true;
                 window.clearTimeout(timer);
                 timer = 0;
                 forget();
@@ -214,8 +233,8 @@
         }; } catch (_) { /* Some routers protect their history methods. */ }
     });
     window.addEventListener('popstate', () => pageview());
-    window.addEventListener('pagehide', () => flush(true));
-    window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
+    window.addEventListener('pagehide', () => flush());
+    window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
     queue.forEach(command => api.push(command));
     pageview();
 })();

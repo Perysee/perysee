@@ -175,34 +175,39 @@ for (const file of sources) {
         assert.equal(page.requests.length, 2);
         assert.equal(page.requests[1].batch, false);
     });
-    test(`${file}: leaving the page sends what waits with a beacon`, () => {
-        const page = loaded(source, { beacon: true });
-        page.api.track('signup');
-        page.dispatch('pagehide');
-        assert.equal(page.requests.length, 1);
-        assert.equal(page.requests[0].via, 'beacon');
-        assert.equal(page.requests[0].options.type, 'text/plain;charset=UTF-8');
-        assert.equal(page.requests[0].url, 'https://stats.example.com/api/collect');
-        assert.equal(page.requests[0].items.length, 2);
-        page.advance(10000); page.dispatch('pagehide');
-        assert.equal(page.requests.length, 1, 'Nothing waits any more.');
-    });
-    test(`${file}: a hidden tab sends what waits with a beacon`, () => {
-        const page = loaded(source, { beacon: true });
-        page.dispatch('visibilitychange');
-        assert.equal(page.requests.length, 0, 'A visible tab keeps waiting.');
-        page.hide();
-        assert.equal(page.requests.length, 1);
-        assert.equal(page.requests[0].via, 'beacon');
-    });
-    test(`${file}: without a beacon, or when it is refused, leaving uses a keepalive fetch`, () => {
-        for (const beacon of [undefined, false]) {
-            const page = loaded(source, { beacon });
-            page.dispatch('pagehide');
+    test(`${file}: leaving the page sends what waits with a keepalive fetch that carries no referrer, even with a beacon`, () => {
+        for (const leave of [page => page.dispatch('pagehide'), page => page.hide()]) {
+            const page = loaded(source, { beacon: true });
+            page.context.location.href = 'https://example.com/account?email=private';
+            page.api.track('signup');
+            page.dispatch('visibilitychange');
+            assert.equal(page.requests.length, 0, 'A visible tab keeps waiting.');
+            leave(page);
             assert.equal(page.requests.length, 1);
-            assert.equal(page.requests[0].via, 'fetch');
-            assert.equal(page.requests[0].options.keepalive, true);
+            const [request] = page.requests;
+            assert.equal(request.via, 'fetch');
+            assert.equal(request.url, 'https://stats.example.com/api/collect');
+            assert.equal(request.options.keepalive, true);
+            assert.equal(request.options.referrerPolicy, 'no-referrer');
+            assert.equal(request.options.credentials, 'omit');
+            assert.equal(request.options.method, 'POST');
+            assert.equal(request.options.headers['Content-Type'], 'text/plain;charset=UTF-8');
+            assert.equal(request.items.length, 2);
+            page.advance(10000); page.dispatch('pagehide');
+            assert.equal(page.requests.length, 1, 'Nothing waits any more.');
         }
+    });
+    test(`${file}: the beacon is the last resort, when fetch is missing or throws at once`, () => {
+        const missing = loaded(source, { beacon: true });
+        missing.context.window.fetch = undefined;
+        missing.dispatch('pagehide');
+        assert.deepEqual(missing.requests.map(request => [request.via, request.options.type]), [['beacon', 'text/plain;charset=UTF-8']]);
+        const throwing = loaded(source, { beacon: true, respond: () => 'throw' });
+        throwing.dispatch('pagehide');
+        assert.deepEqual(throwing.requests.map(request => request.via), ['beacon']);
+        const neither = loaded(source, { respond: () => 'throw' });
+        assert.doesNotThrow(() => neither.dispatch('pagehide'));
+        assert.equal(neither.requests.length, 0);
     });
     test(`${file}: a 429 pauses sending for Retry-After seconds, then everything is sent again with its age`, async () => {
         let status = 429;
@@ -270,13 +275,13 @@ for (const file of sources) {
     test(`${file}: the next page sends again what the previous one kept, once the pause is over`, async () => {
         const clock = { now: 100000000 };
         const shared = storage();
-        const first = loaded(source, { clock, session: shared, respond: () => ({ status: 429, headers: { 'Retry-After': '30' } }) });
+        const first = loaded(source, { clock, session: shared, queue: [['consent', true]], respond: () => ({ status: 429, headers: { 'Retry-After': '30' } }) });
         first.api.track('kept');
         first.advance(3000);
         await first.settle();
         assert.ok(shared.items.has(key), 'The pause and the waiting events are kept in the tab.');
         clock.now += 10000;
-        const early = loaded(source, { clock, session: shared });
+        const early = loaded(source, { clock, session: shared, queue: [['consent', true]] });
         early.advance(3000);
         assert.equal(early.requests.length, 0, 'Still paused on the next page.');
         early.advance(17000);
@@ -287,11 +292,11 @@ for (const file of sources) {
     test(`${file}: a page loaded after the pause sends the kept events with its own`, async () => {
         const clock = { now: 100000000 };
         const shared = storage();
-        const first = loaded(source, { clock, session: shared, respond: () => ({ status: 503, headers: { 'Retry-After': '10' } }) });
+        const first = loaded(source, { clock, session: shared, queue: [['consent', true]], respond: () => ({ status: 503, headers: { 'Retry-After': '10' } }) });
         first.advance(3000);
         await first.settle();
         clock.now += 60000;
-        const next = loaded(source, { clock, session: shared });
+        const next = loaded(source, { clock, session: shared, queue: [['consent', true]] });
         next.advance(3000);
         assert.equal(next.requests.length, 1);
         assert.deepEqual(next.requests[0].items.map(item => item.age), [66, 3]);

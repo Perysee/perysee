@@ -44,7 +44,7 @@ export function browser(source, {
     };
     const navigator = { globalPrivacyControl: signal };
     if (beacon !== undefined) navigator.sendBeacon = (url, blob) => { if (!beacon) return false; record('beacon', url, blob.text, { type: blob.type }); return true; };
-    class Blob { constructor(parts, options = {}) { this.text = parts.join(''); this.type = options.type; } }
+    class Blob { constructor(parts, options = {}) { this.text = parts.join(''); this.type = options.type; this.size = Buffer.byteLength(this.text); } }
     const context = { document, location, history, navigator, URL, Uint8Array, Blob, Date: class extends Date { static now() { return time.now; } } };
     context.window = {
         lueur: queue, console: { warn: message => warnings.push(message) },
@@ -52,6 +52,7 @@ export function browser(source, {
         fetch(url, options) {
             const request = record('fetch', url, options.body, options);
             const answer = respond(request);
+            if (answer === 'throw') { requests.pop(); throw new TypeError('Failed to execute fetch'); }
             if (answer === 'error') return Promise.reject(new Error('offline'));
             const all = { ...headers, ...(answer.headers ?? {}) };
             return Promise.resolve({ status: answer.status, headers: answer.noHeaders ? undefined : { get: name => all[name] ?? null } });

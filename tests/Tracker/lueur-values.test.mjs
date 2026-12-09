@@ -11,7 +11,7 @@ for (const file of sources) {
     test(`${file}: track(name) sends exactly the previous payload`, () => {
         const page = browser(source);
         page.api.track('signup');
-        assert.deepEqual(Object.keys(page.sent().at(-1).data), ['v', 'site', 'type', 'mode', 'host', 'path', 'consent', 'ref', 'event_name', 'utm_source', 'utm_medium', 'utm_campaign', 'age']); // age: the seconds it waited before leaving (ADR 015)
+        assert.deepEqual(Object.keys(page.sent().at(-1).data), ['v', 'site', 'type', 'mode', 'host', 'path', 'consent', 'ref', 'event_name', 'utm_source', 'utm_medium', 'utm_campaign', 'age', 'b']); // age: the seconds it waited before leaving; b: the identifier of the send (ADR 015)
         page.api.track('signup', undefined); page.api.track('signup', null); page.api.track('signup', {});
         for (const request of page.sent().slice(1)) assert.deepEqual(Object.keys(request.data), Object.keys(page.sent().at(-1).data));
         assert.equal(page.sent().length, 5);
