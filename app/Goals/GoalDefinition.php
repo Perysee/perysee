@@ -22,6 +22,12 @@ final readonly class GoalDefinition
 
     public const EVENT_NAME_MESSAGE = 'Use a named event of at most 64 letters, digits, dots, underscores, colons or hyphens.';
 
+    /** Since 0.14.0, shared with the path steps of a funnel. */
+    public const PATTERN_MESSAGE = 'In a pattern, * stands for whole segments: write /thanks/* rather than /thanks*.';
+
+    /** Since 0.14.0, shared with the steps of a funnel. */
+    public const MATCH_MESSAGE = 'Only a page path can be compared by prefix or pattern.';
+
     private function __construct(
         public string $name,
         public string $type,
@@ -52,10 +58,10 @@ final readonly class GoalDefinition
             // The stars of a pattern pass through the normalisation unchanged.
             $data['value'] = app(NormalizePath::class)($data['value']);
             if (! PathMatcher::validPattern($match, $data['value'])) {
-                throw ValidationException::withMessages(['value' => 'In a pattern, * stands for whole segments: write /thanks/* rather than /thanks*.']);
+                throw ValidationException::withMessages(['value' => self::PATTERN_MESSAGE]);
             }
         } elseif ($match !== 'exact') {
-            throw ValidationException::withMessages(['match' => 'Only a page path can be compared by prefix or pattern.']);
+            throw ValidationException::withMessages(['match' => self::MATCH_MESSAGE]);
         } elseif (! preg_match(self::EVENT_NAME, $data['value'])) {
             throw ValidationException::withMessages(['value' => self::EVENT_NAME_MESSAGE]);
         }

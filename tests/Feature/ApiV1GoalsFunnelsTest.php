@@ -151,7 +151,7 @@ class ApiV1GoalsFunnelsTest extends TestCase
         $this->assertCount(1, $json['data']);
         $this->assertSame(['id', 'name', 'archived', 'version', 'steps'], array_keys($json['data'][0]));
         $this->assertSame($id, $json['data'][0]['id']);
-        $this->assertSame([['type' => 'path', 'value' => '/', 'label' => null], ['type' => 'event', 'value' => 'signup', 'label' => null]], $json['data'][0]['steps']);
+        $this->assertSame([['type' => 'path', 'value' => '/', 'match' => 'exact', 'label' => null], ['type' => 'event', 'value' => 'signup', 'match' => 'exact', 'label' => null]], $json['data'][0]['steps']);
     }
 
     public function test_a_funnel_that_was_never_computed_is_a_404_and_nothing_is_written(): void
