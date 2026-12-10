@@ -130,6 +130,10 @@ final class MailOutboxTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-11 10:11:00', 'UTC'));
         $this->assertSame(1, $this->pass()['sent']);
         $this->assertSame(3, DB::table('outgoing_mail')->where('status', 'pending')->count());
+
+        // Raising the cap lifts the warning at once, before the next pass.
+        app(MailSettings::class)->saveHourlyCap(10);
+        $this->assertFalse(app(OutboxDelivery::class)->status()['capped']);
     }
 
     public function test_a_connection_failure_is_retried_after_5_minutes_30_minutes_and_2_hours_then_given_up(): void
@@ -164,7 +168,9 @@ final class MailOutboxTest extends TestCase
         $this->pass();
 
         $this->assertCount(1, $calls);
-        $this->assertSame(['failed', 'pending'], DB::table('outgoing_mail')->orderBy('id')->pluck('status')->all());
+        // The settings are at fault, not the message: it waits with the others and leaves once they are fixed.
+        $this->assertSame([['pending', 'authentication'], ['pending', null]], DB::table('outgoing_mail')->orderBy('id')->get()->map(fn ($row): array => [$row->status, $row->last_error])->all());
+        $this->assertSame(0, app(OutboxDelivery::class)->status()['failed']);
         $this->assertSame('authentication', app(OutboxDelivery::class)->status()['suspended']['category']);
         $this->assertContains('mail_queue', array_column(app(InstanceHealth::class)->attention(), 'code'));
 
@@ -172,8 +178,10 @@ final class MailOutboxTest extends TestCase
         $this->actingAs($admin)->put('/settings/mail', ['enabled' => true, 'host' => 'smtp.example.com', 'port' => 587, 'encryption' => 'starttls', 'username' => 'mailer', 'password' => 'the-right-password', 'from_address' => 'noreply@example.com', 'from_name' => 'Acme'])->assertRedirect();
 
         $this->assertNull(app(OutboxDelivery::class)->status()['suspended']);
-        $this->pass();
-        $this->assertCount(2, $calls);
+        app()->forgetInstance(InstanceMailer::class);
+        Mail::fake();
+        $this->assertSame(2, $this->pass()['sent']);
+        $this->assertCount(1, $calls);
     }
 
     public function test_a_pass_with_nothing_queued_reads_nothing(): void

@@ -20,8 +20,9 @@ use Throwable;
  *   finds the queue empty clears it, and the hourly purge sets it again if a message waits without it.
  * - Cap: at most the hourly cap of the mail settings in the last sixty minutes, counted from the sent messages.
  * - Retries: a connection or other failure is tried again after 5 minutes, 30 minutes, then 2 hours, then given up.
- *   An authentication or sender failure means the settings are wrong: the message fails and the whole queue stops
- *   until an administrator saves the mail settings or sends a test message that leaves.
+ *   An authentication or sender failure means the settings are wrong, not the message: it stays pending without
+ *   counting an attempt, and the whole queue stops until an administrator saves the mail settings or sends a test
+ *   message that leaves.
  * - Delivery is at least once: a process killed between the send and the update can send a message twice.
  */
 final class OutboxDelivery
@@ -75,7 +76,7 @@ final class OutboxDelivery
             foreach ($rows as $row) {
                 $outcome = $this->deliver($row);
                 $result[$outcome]++;
-                if ($outcome === 'failed' && $this->state->get(self::SUSPENDED) !== null) {
+                if ($outcome !== 'sent' && $this->state->get(self::SUSPENDED) !== null) {
                     break;
                 }
             }
@@ -137,14 +138,18 @@ final class OutboxDelivery
         $now = now('UTC');
         $state = $this->state->many([self::SUSPENDED, self::CAPPED]);
         $capped = $state[self::CAPPED] ?? null;
+        $cap = $this->settings->hourlyCap();
+        // The flag of the last pass, still true now: a raised cap lifts it without waiting for the next pass.
+        $capped = is_string($capped) && $now->copy()->subHour()->lessThan($capped)
+            && DB::table('outgoing_mail')->where('sent_at', '>', $now->copy()->subHour())->count() >= $cap;
 
         return [
             'pending' => DB::table('outgoing_mail')->where('status', 'pending')->count(),
             'sent_24h' => DB::table('outgoing_mail')->where('sent_at', '>', $now->copy()->subDay())->count(),
             'failed' => DB::table('outgoing_mail')->where('status', 'failed')->count(),
-            'capped' => is_string($capped) && $now->copy()->subHour()->lessThan($capped),
+            'capped' => $capped,
             'suspended' => $state[self::SUSPENDED] ?? null,
-            'hourly_cap' => $this->settings->hourlyCap(),
+            'hourly_cap' => $cap,
         ];
     }
 
@@ -173,17 +178,19 @@ final class OutboxDelivery
     /** @return 'failed'|'retried' */
     private function failed(object $row, string $category): string
     {
+        if (in_array($category, self::STOPPING, true)) {
+            DB::table('outgoing_mail')->where('id', $row->id)->update(['last_error' => $category, 'updated_at' => now('UTC')]);
+            $this->state->put(self::SUSPENDED, ['category' => $category, 'at' => now('UTC')->toIso8601String()]);
+
+            return 'retried';
+        }
         $attempts = $row->attempts + 1;
-        $stopping = in_array($category, self::STOPPING, true);
-        $final = $stopping || in_array($category, ['unavailable', 'invalid'], true) || $attempts > count(self::RETRY_MINUTES);
+        $final = in_array($category, ['unavailable', 'invalid'], true) || $attempts > count(self::RETRY_MINUTES);
         DB::table('outgoing_mail')->where('id', $row->id)->update([
             'status' => $final ? 'failed' : 'pending', 'attempts' => $attempts, 'last_error' => $category,
             'next_attempt_at' => $final ? null : now('UTC')->addMinutes(self::RETRY_MINUTES[$attempts - 1]),
             'updated_at' => now('UTC'),
         ]);
-        if ($stopping) {
-            $this->state->put(self::SUSPENDED, ['category' => $category, 'at' => now('UTC')->toIso8601String()]);
-        }
 
         return $final ? 'failed' : 'retried';
     }
