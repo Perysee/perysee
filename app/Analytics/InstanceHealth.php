@@ -3,6 +3,7 @@
 namespace App\Analytics;
 
 use App\Analytics\Ingestion\Geolocation;
+use App\Mail\Outbox\OutboxDelivery;
 use App\Support\Coordination;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -98,8 +99,11 @@ class InstanceHealth
      */
     public function schedulerSilentMinutes(): ?int
     {
-        $heartbeat = $this->get('heartbeat');
+        return $this->silentMinutes($this->get('heartbeat'));
+    }
 
+    private function silentMinutes(mixed $heartbeat): ?int
+    {
         return $heartbeat === null ? null : intdiv(max(0, now('UTC')->timestamp - Carbon::parse($heartbeat)->timestamp), 60);
     }
 
@@ -112,9 +116,16 @@ class InstanceHealth
 
     public function attention(): array
     {
-        $silentMinutes = $this->schedulerSilentMinutes();
+        // Set only when the mail server refused the credentials or the sender: retrying cannot help (ADR 016). It does
+        // not depend on the scheduler, so it is reported in every case.
+        $state = $this->many(['heartbeat', OutboxDelivery::SUSPENDED]);
+        $mail = $state[OutboxDelivery::SUSPENDED] ?? null;
+        $mailAlert = is_array($mail) ? [['code' => 'mail_queue', 'message' => ($mail['category'] ?? '') === 'authentication'
+            ? 'The mail server refused the login: alerts and reports are on hold. Check the mail settings.'
+            : 'The mail server refused the sender address: alerts and reports are on hold. Check the mail settings.']] : [];
+        $silentMinutes = $this->silentMinutes($state['heartbeat'] ?? null);
         if ($silentMinutes === null || $silentMinutes >= 10) {
-            return [['code' => 'scheduler', 'message' => $silentMinutes === null
+            return [...$mailAlert, ['code' => 'scheduler', 'message' => $silentMinutes === null
                 ? 'The scheduler has never run on this instance. Reports, funnels and journeys will not update until it does.'
                 : "The scheduler has not run for {$silentMinutes} minutes. Reports, funnels and journeys will not update until it does."]];
         }
@@ -129,7 +140,7 @@ class InstanceHealth
         // The budget alert reads the last hourly measurement, never the engine's statistics.
         $budget = app(StorageBudget::class)->alert();
 
-        return [...$attention, ...($storage === null ? [] : [$storage]), ...($budget === null ? [] : [$budget])];
+        return [...$attention, ...($storage === null ? [] : [$storage]), ...($budget === null ? [] : [$budget]), ...$mailAlert];
     }
 
     public function snapshot(): array
@@ -156,6 +167,7 @@ class InstanceHealth
             'raw_retention_days' => $this->retentionDays('raw_retention_days'),
             'stats_retention_days' => $this->retentionDays('stats_retention_days'),
             'deleting_sites' => DB::table('websites')->whereNotNull('deleting_at')->count(),
+            'mail_queue' => app(OutboxDelivery::class)->status(),
             'checked_at' => now('UTC')->toIso8601String(),
         ];
     }

@@ -28,6 +28,8 @@ final class CoreTasks
             // Without pending work, a single read.
             new Task('rebuild-goals', 'perysee:rebuild-goals --batch=500', '* * * * *'),
             new Task('journey-reports', 'perysee:journey-reports --batch=500 --budget=10', '* * * * *'),
+            // Outgoing e-mails (ADR 016): without a queued message, a cache read and no query.
+            new Task('mail-queue', 'perysee:mail-queue --limit=20', '* * * * *'),
 
             new Task('update-check', 'perysee:update:check --quiet-unless-new', '17 4 * * *'),
             new Task('modules-catalog', 'perysee:modules catalog --refresh-only', '43 4 * * *'),
@@ -55,6 +57,8 @@ final class CoreTasks
             new Task('prune-cache', 'perysee:prune-cache --limit=1000', '49 * * * *'),
             // Storage budget (ADR 011): one read when no budget is set; otherwise one measurement and, at most, a tier change.
             new Task('storage-budget', 'perysee:storage-budget', '56 * * * *'),
+            // Outgoing e-mails: sent ones after 7 days, failed ones after 30; also wakes a queue whose marker was lost.
+            new Task('prune-outbox', 'perysee:prune-outbox --limit=1000', '52 * * * *'),
 
             // Takes the update requested from the health page. It replaces the code: run last, in its own process.
             new Task('update-requested', 'perysee:update --requested --yes', '* * * * *', replacesCode: true),

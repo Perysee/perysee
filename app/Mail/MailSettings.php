@@ -18,6 +18,12 @@ class MailSettings
 
     public const TIMEOUT = 10;
 
+    public const HOURLY_CAP_KEY = 'mail_hourly_cap';
+
+    public const DEFAULT_HOURLY_CAP = 100;
+
+    public const MAX_HOURLY_CAP = 10000;
+
     public const ENCRYPTIONS = ['none', 'starttls', 'tls'];
 
     private const DEFAULT_PORTS = ['none' => 25, 'starttls' => 587, 'tls' => 465];
@@ -62,6 +68,7 @@ class MailSettings
             'from_address' => $values['from_address'],
             'from_name' => $values['from_name'],
             'timeout' => self::TIMEOUT,
+            'hourly_cap' => $this->hourlyCap(),
             'source' => $source,
         ];
     }
@@ -182,6 +189,19 @@ class MailSettings
             'mail.from.name' => $name,
         ]);
         app('mail.manager')->forgetMailers();
+    }
+
+    /** At most this many queued messages leave in any sixty minutes (ADR 016), saved or environment mailer alike. */
+    public function hourlyCap(): int
+    {
+        $cap = $this->state->get(self::HOURLY_CAP_KEY);
+
+        return is_int($cap) && $cap >= 1 ? $cap : self::DEFAULT_HOURLY_CAP;
+    }
+
+    public function saveHourlyCap(?int $cap): void
+    {
+        $cap === null ? $this->state->forget(self::HOURLY_CAP_KEY) : $this->state->put(self::HOURLY_CAP_KEY, max(1, min(self::MAX_HOURLY_CAP, $cap)));
     }
 
     public function reset(): void
