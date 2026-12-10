@@ -7,6 +7,7 @@ namespace App\Analytics\Audit;
 use App\Analytics\Audit\Checks\AddressStorageCheck;
 use App\Analytics\Audit\Checks\AdministratorCountCheck;
 use App\Analytics\Audit\Checks\AllowedDomainsCheck;
+use App\Analytics\Audit\Checks\AutoTrackingCheck;
 use App\Analytics\Audit\Checks\BackupCheck;
 use App\Analytics\Audit\Checks\ContinuityBreaksCheck;
 use App\Analytics\Audit\Checks\CookieCheck;
@@ -35,7 +36,7 @@ final class ConfigurationAudit
         return $this->checks ?? [
             new RawRetentionCheck, new StatsRetentionCheck,
             new MeasurementModeCheck, new CookieCheck, ...($profile->cnil === null ? [] : [new CookieScopeCheck]), new AddressStorageCheck,
-            new AllowedDomainsCheck,
+            new AllowedDomainsCheck, new AutoTrackingCheck,
             new HttpsCheck, new SchedulerCheck, new BackupCheck, new VersionCheck, new StorageBudgetCheck,
             new TwoFactorCheck, new AdministratorCountCheck,
             new ContinuityBreaksCheck,

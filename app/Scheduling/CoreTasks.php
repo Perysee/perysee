@@ -20,6 +20,8 @@ final class CoreTasks
         return [
             // Aggregation and maintenance exclude each other with a MariaDB named lock, independent of the cache.
             new Task('aggregate', 'perysee:aggregate --batch=500 --budget-seconds=15', '*/5 * * * *'),
+            // Exit pages and engaged sessions of the sessions idle for 30 minutes; idle, one indexed read.
+            new Task('close-sessions', 'perysee:close-sessions --limit=500', '*/5 * * * *'),
             // Also records the heartbeat of the scheduler, read by the health page and SchedulerCheck.
             new Task('maintenance', 'perysee:maintenance --limit=1000', '*/5 * * * *'),
             new Task('rebuild-segments', 'perysee:rebuild-segments --batch=500', '*/5 * * * *'),

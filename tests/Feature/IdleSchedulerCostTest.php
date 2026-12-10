@@ -113,13 +113,14 @@ class IdleSchedulerCostTest extends TestCase
         app(Segments::class)->rebuild(500);
 
         $seen = $this->observe(function (): void {
-            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:update --requested --yes'] as $command) {
+            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:close-sessions --limit=500', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:update --requested --yes'] as $command) {
                 $this->artisan($command)->assertSuccessful();
             }
         });
 
         // MariaDB adds a lock and an unlock around each command that serialises with the aggregator.
-        $budget = in_array(DB::getDriverName(), ['mariadb', 'mysql'], true) ? 40 : 30;
+        // 31 and 41 since 0.13.0: perysee:close-sessions adds one indexed read to the idle pass.
+        $budget = in_array(DB::getDriverName(), ['mariadb', 'mysql'], true) ? 41 : 31;
 
         $this->assertLessThanOrEqual($budget, count($seen['queries']), count($seen['queries']).' queries: '.implode(' | ', $seen['queries']));
     }
@@ -136,15 +137,16 @@ class IdleSchedulerCostTest extends TestCase
             $report = app(Tick::class)->run();
         });
         $direct = $this->observe(function (): void {
-            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:rebuild-goals --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:update --requested --yes'] as $command) {
+            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:close-sessions --limit=500', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:rebuild-goals --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:update --requested --yes'] as $command) {
                 $this->artisan($command)->assertSuccessful();
             }
         });
         Carbon::setTestNow();
 
-        $this->assertSame(['aggregate', 'maintenance', 'rebuild-segments', 'rebuild-goals', 'journey-reports'], $report->tasks(TickReport::RAN));
+        $this->assertSame(['aggregate', 'close-sessions', 'maintenance', 'rebuild-segments', 'rebuild-goals', 'journey-reports'], $report->tasks(TickReport::RAN));
         $this->assertSame([], $report->tasks(TickReport::FAILED));
-        $budget = in_array(DB::getDriverName(), ['mariadb', 'mysql'], true) ? 40 : 30;
+        // 31 and 41 since 0.13.0: perysee:close-sessions adds one indexed read to the idle pass.
+        $budget = in_array(DB::getDriverName(), ['mariadb', 'mysql'], true) ? 41 : 31;
         $this->assertLessThanOrEqual($budget, count($tick['queries']), count($tick['queries']).' queries: '.implode(' | ', $tick['queries']));
         $this->assertLessThanOrEqual($direct['transactions'], $tick['transactions'], 'The tick adds no transaction of its own.');
     }

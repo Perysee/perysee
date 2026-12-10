@@ -139,6 +139,27 @@ window.lueur.push(['track', 'signup']);</code></pre>
                         {{ website.allowed_domains.join(", ") }}
                     </dd>
                 </div>
+                <div>
+                    <dt class="text-muted">Automatic tracking</dt>
+                    <dd class="mt-1">
+                        {{
+                            [
+                                website.track_outbound && "Outbound links",
+                                website.track_downloads && "Downloads",
+                                website.track_404 && "Pages not found",
+                            ]
+                                .filter(Boolean)
+                                .join(", ") || "Off"
+                        }}
+                    </dd>
+                    <dd
+                        v-if="website.track_404"
+                        class="mt-1 text-muted">
+                        Add
+                        <code class="font-mono">&lt;meta name="perysee:status" content="404"&gt;</code>
+                        to your error page.
+                    </dd>
+                </div>
             </dl>
             <p class="data-note mt-5">
                 Reports update every five minutes when the scheduler is running.

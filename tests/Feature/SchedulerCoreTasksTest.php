@@ -14,6 +14,7 @@ class SchedulerCoreTasksTest extends TestCase
 
         $this->assertEqualsCanonicalizing([
             'perysee:aggregate --batch=500 --budget-seconds=15',
+            'perysee:close-sessions --limit=500',
             'perysee:maintenance --limit=1000',
             'perysee:rebuild-segments --batch=500',
             'perysee:rebuild-goals --batch=500',
@@ -40,8 +41,8 @@ class SchedulerCoreTasksTest extends TestCase
     {
         $tasks = app(CoreTasks::class)->all();
 
-        $this->assertSame(['aggregate', 'maintenance', 'rebuild-segments', 'rebuild-goals', 'journey-reports'], array_map(fn (Task $task): string => $task->name, array_slice($tasks, 0, 5)));
-        $this->assertSame(['*/5 * * * *', '*/5 * * * *', '*/5 * * * *', '* * * * *', '* * * * *'], array_map(fn (Task $task): string => $task->expression, array_slice($tasks, 0, 5)));
+        $this->assertSame(['aggregate', 'close-sessions', 'maintenance', 'rebuild-segments', 'rebuild-goals', 'journey-reports'], array_map(fn (Task $task): string => $task->name, array_slice($tasks, 0, 6)));
+        $this->assertSame(['*/5 * * * *', '*/5 * * * *', '*/5 * * * *', '*/5 * * * *', '* * * * *', '* * * * *'], array_map(fn (Task $task): string => $task->expression, array_slice($tasks, 0, 6)));
         $this->assertSame('17 4 * * *', app(CoreTasks::class)->find('perysee:update:check')->expression);
         $this->assertSame('43 4 * * *', app(CoreTasks::class)->find('perysee:modules catalog')->expression);
         $this->assertSame('* * * * *', app(CoreTasks::class)->find('perysee:update --requested')->expression);

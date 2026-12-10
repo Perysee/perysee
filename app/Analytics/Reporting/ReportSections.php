@@ -11,7 +11,7 @@ final class ReportSections
     /** Sections a share link can expose, and the dimension reports each one allows. */
     public const SECTIONS = [
         'overview' => [],
-        'pages' => ['path'],
+        'pages' => ['path', 'entry_path', 'exit_path'],
         'sources' => ['source'],
         'campaigns' => ['campaign'],
         'devices' => ['device', 'device_brand', 'browser'],

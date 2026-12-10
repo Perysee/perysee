@@ -16,13 +16,14 @@ class ComparisonReliability
      * @param  array<string, mixed>|null  $current  the overview of $period when the caller already has it
      * @param  bool  $totalsOnly  skip the series, and skip a site whose statistics are being rebuilt altogether
      * @param  bool  $withSeries  with $totalsOnly, still give the aligned series (the charts of the home page)
+     * @param  array<string, mixed>|null  $previous  the period to compare with; by default the one of the same length that ends the day before
      * @return array<string, mixed>
      */
-    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false): array
+    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false, ?array $previous = null): array
     {
         $report = app(SeriesReport::class);
         $current ??= $report->overview($site, $period);
-        $previous = app(PeriodResolver::class)->previousPeriod($period, $site);
+        $previous ??= app(PeriodResolver::class)->previousPeriod($period, $site);
         if ($totalsOnly && ($current['freshness']['pending'] ?? false)) {
             $reliability = array_fill_keys(['pageviews', 'sessions', 'custom_events'], ['percent_allowed' => false, 'reason' => 'rebuilding']);
 

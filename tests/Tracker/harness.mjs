@@ -21,19 +21,26 @@ export function storage({ throws = false } = {}) {
 export function browser(source, {
     mode = 'pageviews', required = true, jar = new Map(), signal = false, now = 100000000, queue = undefined, cookiesBlocked = false,
     debug = false, headers = {}, respond = () => ({ status: 204 }), beacon = undefined, session = storage(), clock = null,
+    attributes = {}, status = null, path = '/',
 } = {}) {
     let reads = 0, writes = 0;
     const time = clock ?? { now };
     const timers = [];
     let nextTimer = 1;
-    const requests = [], warnings = [], listeners = {};
-    const dataset = { site, mode, consentRequired: String(required), ...(debug ? { debug: 'true' } : {}) };
-    const document = { currentScript: { dataset, src: 'https://stats.example.com/lueur.js' }, visibilityState: 'visible' };
+    const requests = [], warnings = [], listeners = {}, documentListeners = {};
+    // Extra script attributes by their dataset name, e.g. { outbound: 'true', allowedDomains: 'shop.example.com' }.
+    const dataset = { site, mode, consentRequired: String(required), ...(debug ? { debug: 'true' } : {}), ...attributes };
+    const document = {
+        currentScript: { dataset, src: 'https://stats.example.com/lueur.js' }, visibilityState: 'visible',
+        addEventListener(name, callback, capture) { (documentListeners[name] ??= []).push({ callback, capture }); },
+        // Only the status meta tag of a page is modelled: <meta name="perysee:status" content="...">.
+        querySelector(selector) { return status !== null && selector.includes('perysee:status') ? { content: status, getAttribute: name => (name === 'content' ? status : null) } : null; },
+    };
     Object.defineProperty(document, 'cookie', {
         get() { reads++; if (cookiesBlocked) return ''; return [...jar].map(([key, value]) => key + '=' + value).join('; '); },
         set(value) { writes++; if (cookiesBlocked) return; const [pair] = value.split(';'); const index = pair.indexOf('='); if (value.includes('Max-Age=0')) jar.delete(pair.slice(0, index)); else jar.set(pair.slice(0, index), pair.slice(index + 1)); },
     });
-    const location = { protocol: 'https:', hostname: 'example.com', pathname: '/', href: 'https://example.com/' };
+    const location = { protocol: 'https:', hostname: 'example.com', pathname: new URL(path, 'https://example.com').pathname, href: new URL(path, 'https://example.com').href };
     const history = { pushState(_state, _title, path) { const url = new URL(path, location.href); location.pathname = url.pathname; location.href = url.href; }, replaceState(_state, _title, path) { const url = new URL(path, location.href); location.pathname = url.pathname; location.href = url.href; } };
     const record = (via, url, body, options) => {
         const parsed = JSON.parse(body);
@@ -68,6 +75,19 @@ export function browser(source, {
         api: context.window.lueur,
         reads: () => reads, writes: () => writes,
         dispatch(name) { (listeners[name] ?? []).forEach(callback => callback()); },
+        /** Listeners registered on document, with whether they capture. */
+        documentListeners,
+        /**
+         * A click on an element inside a link (or on nothing when href is null), as the capturing listeners on document
+         * see it. The link is resolved against the page address like an HTMLAnchorElement.
+         */
+        click(href, { inside = true } = {}) {
+            const link = href === null ? null : (() => { const url = new URL(href, location.href); return { href: url.href, hostname: url.hostname, pathname: url.pathname, protocol: url.protocol }; })();
+            const target = { closest: selector => (link && /a\[href\]|^a$/.test(selector) ? link : null) };
+            if (link) link.closest = () => link;
+            (documentListeners.click ?? []).forEach(({ callback }) => callback({ target: inside ? target : link, type: 'click' }));
+            return page;
+        },
         hide() { document.visibilityState = 'hidden'; page.dispatch('visibilitychange'); },
         /** Moves the clock, running the timers that fall due in order. */
         advance(milliseconds) {

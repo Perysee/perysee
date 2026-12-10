@@ -39,7 +39,7 @@ class Ui
             $data['today'] = now($site->timezone)->toDateString();
         }
         if (in_array($screen, ['sites.tracking', 'sites.verify'], true)) {
-            $data['snippet'] = '<script defer crossorigin="anonymous" referrerpolicy="no-referrer" src="'.route('tracker.script').'" data-site="'.$site->public_id.'" data-mode="'.$site->tracking_mode.'" data-consent-required="'.($site->consent_required ? 'true' : 'false').'"'.($site->excluded_paths ? ' data-exclude-paths="'.e(implode(',', $site->excluded_paths)).'"' : '').'></script>';
+            $data['snippet'] = self::snippet($site);
         }
         if ($screen === 'sites.verify') {
             // The check loads the script at its fingerprinted address, as the pages of the Core do (ADR 015).
@@ -98,5 +98,36 @@ class Ui
         $links['demo'] = $site->is_demo && app()->environment('local') ? route('demo.show', $site) : null;
 
         return $links;
+    }
+
+    /**
+     * The tag a site pastes in its pages. Automatic tracking is enabled by attributes (tracker 1.3.0): outbound links,
+     * with the other hosts of the site that are not outbound, downloads, and pages not found ("auto": the page says so
+     * with <meta name="perysee:status" content="404">).
+     */
+    public static function snippet(Website $site): string
+    {
+        $attributes = ['data-site' => $site->public_id, 'data-mode' => $site->tracking_mode, 'data-consent-required' => $site->consent_required ? 'true' : 'false'];
+        if ($site->excluded_paths) {
+            $attributes['data-exclude-paths'] = implode(',', $site->excluded_paths);
+        }
+        if ($site->track_outbound) {
+            $attributes['data-outbound'] = 'true';
+            if (count($site->allowed_domains ?? []) > 1) {
+                $attributes['data-allowed-domains'] = implode(',', $site->allowed_domains);
+            }
+        }
+        if ($site->track_downloads) {
+            $attributes['data-downloads'] = 'true';
+        }
+        if ($site->track_404) {
+            $attributes['data-not-found'] = 'auto';
+        }
+        $html = '';
+        foreach ($attributes as $name => $value) {
+            $html .= ' '.$name.'="'.e($value).'"';
+        }
+
+        return '<script defer crossorigin="anonymous" referrerpolicy="no-referrer" src="'.route('tracker.script').'"'.$html.'></script>';
     }
 }

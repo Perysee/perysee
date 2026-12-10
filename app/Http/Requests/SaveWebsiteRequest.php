@@ -42,6 +42,9 @@ class SaveWebsiteRequest extends FormRequest
         return [
             'tracking_mode' => ['sometimes', 'required', 'in:pageviews,sessions'],
             'consent_required' => ['sometimes', 'required', 'boolean'],
+            'track_outbound' => ['sometimes', 'required', 'boolean'],
+            'track_downloads' => ['sometimes', 'required', 'boolean'],
+            'track_404' => ['sometimes', 'required', 'boolean'],
             'excluded_paths' => ['sometimes', 'nullable', 'array', 'max:50'],
             'excluded_paths.*' => ['required', 'string', 'max:512', 'regex:/^\\/(?!\\/)[^?#]*$/D'],
             'name' => ['required', 'string', 'max:150'],

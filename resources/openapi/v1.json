@@ -170,6 +170,8 @@
               "type": "string",
               "enum": [
                 "path",
+                "entry_path",
+                "exit_path",
                 "source",
                 "campaign",
                 "device",
@@ -179,7 +181,7 @@
                 "event"
               ]
             },
-            "description": "path needs pages; source needs sources; campaign needs campaigns; device, device_brand and browser need devices; country needs countries; event needs events."
+            "description": "path, entry_path and exit_path need pages (entry_path and exit_path count sessions, in sessions mode only); source needs sources; campaign needs campaigns; device, device_brand and browser need devices; country needs countries; event needs events."
           },
           {
             "$ref": "#/components/parameters/period"
@@ -740,7 +742,11 @@
               "timezone",
               "retention_change",
               "retention_purge",
-              "storage_tier"
+              "storage_tier",
+              "measurement_start",
+              "auto_outbound",
+              "auto_downloads",
+              "auto_not_found"
             ]
           },
           "scope": {
@@ -870,6 +876,13 @@
                       "null"
                     ],
                     "description": "null means unavailable, never zero."
+                  },
+                  "engaged_sessions": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Sessions with at least two pageviews, a named event (not_found excepted) or a conversion, counted when the session closes after 30 idle minutes, on the day it started. null without session measurement or with filters. Measured since 0.13.0."
                   }
                 }
               },
@@ -1119,6 +1132,8 @@
                 "type": "string",
                 "enum": [
                   "path",
+                  "entry_path",
+                  "exit_path",
                   "source",
                   "campaign",
                   "device",
@@ -1153,6 +1168,10 @@
                     },
                     "custom_events": {
                       "type": "integer"
+                    },
+                    "sessions": {
+                      "type": "integer",
+                      "description": "Only for entry_path and exit_path, in place of pageviews and custom_events."
                     }
                   }
                 }
@@ -1220,6 +1239,15 @@
           },
           "threshold": {
             "type": "integer"
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "prefix",
+              "wildcard"
+            ],
+            "description": "How a path goal compares its value with the page path: exact, prefix (starts with) or wildcard (each * is one path segment or more). Always exact for an event goal. Added in 0.13.0."
           }
         }
       },
