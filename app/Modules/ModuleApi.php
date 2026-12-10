@@ -50,4 +50,10 @@ final class ModuleApi
      * ModuleProvider::mailType): messages sent by the tick under an hourly cap, with retries. Additions inside API 1.
      */
     public const MAIL_QUEUE_SINCE = '0.15.0';
+
+    /**
+     * The first Perysee release with safe outgoing HTTP for modules (App\Support\Outbound): https only, public
+     * addresses only, the checked IP address pinned, no redirection, five seconds. Additions inside API 1.
+     */
+    public const OUTBOUND_SINCE = '0.15.0';
 }
