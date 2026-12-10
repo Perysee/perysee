@@ -5,17 +5,19 @@ namespace App\Support;
 use App\Models\User;
 use App\Models\Website;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Changes to who can access a site. Each one runs under a lock on the site row, so two owners demoting or removing
- * each other at the same moment cannot leave the site without an owner.
+ * each other at the same moment cannot leave the site without an owner. The right of the actor is checked again under
+ * that lock: an owner demoted while their request waited for it can no longer change the team.
  */
 class SiteTeam
 {
-    public function changeRole(Website $website, User $member, string $role): void
+    public function changeRole(Website $website, User $actor, User $member, string $role): void
     {
-        $this->locked($website, $member, function () use ($website, $member, $role): void {
+        $this->locked($website, $actor, $member, function () use ($website, $member, $role): void {
             if ($role !== 'owner') {
                 $this->ensureAnotherOwner($website, $member);
             }
@@ -24,20 +26,33 @@ class SiteTeam
         });
     }
 
-    public function remove(Website $website, User $member): void
+    public function remove(Website $website, User $actor, User $member): void
     {
-        $this->locked($website, $member, function () use ($website, $member): void {
-            $this->ensureAnotherOwner($website, $member);
-            $website->members()->detach($member->id);
-            $website->forgetRoles();
-        });
+        $this->locked($website, $actor, $member, fn () => $this->detach($website, $member));
     }
 
-    private function locked(Website $website, User $member, \Closure $change): void
+    /** A member leaving the site: only the rule of the last owner applies. */
+    public function leave(Website $website, User $member): void
     {
-        DB::transaction(function () use ($website, $member, $change): void {
+        $this->locked($website, null, $member, fn () => $this->detach($website, $member));
+    }
+
+    private function detach(Website $website, User $member): void
+    {
+        $this->ensureAnotherOwner($website, $member);
+        $website->members()->detach($member->id);
+        $website->forgetRoles();
+    }
+
+    private function locked(Website $website, ?User $actor, User $member, \Closure $change): void
+    {
+        DB::transaction(function () use ($website, $actor, $member, $change): void {
             $locked = Website::whereKey($website->id)->lockForUpdate()->firstOrFail();
             abort_if($locked->deleting_at, 409);
+            if ($actor !== null) {
+                // A fresh model: the roles read before the lock may be stale.
+                Gate::forUser($actor)->authorize('manageMembers', $locked);
+            }
             abort_if(! $locked->members()->whereKey($member->id)->exists(), 404);
             $change();
         });
