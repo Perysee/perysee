@@ -13,6 +13,7 @@ const form = useForm({
     remove_password: false,
     from_address: props.mail.from_address ?? "",
     from_name: props.mail.from_name ?? "",
+    hourly_cap: props.mail.hourly_cap,
 });
 const recipient = ref(props.recipient);
 const ports = { none: 25, starttls: 587, tls: 465 };
@@ -59,6 +60,7 @@ watch(
             remove_password: false,
             from_address: props.mail.from_address ?? "",
             from_name: props.mail.from_name ?? "",
+            hourly_cap: props.mail.hourly_cap,
         });
         form.reset();
     },
@@ -133,6 +135,9 @@ function reset() {
                     <UInput v-model="form.from_name" autocomplete="off" class="w-full" />
                 </UFormField>
             </div>
+            <UFormField label="Messages per hour" name="hourly_cap" :error="form.errors.hourly_cap" description="Alerts and reports wait in a queue and leave a few each minute, at most this many in any hour. Check the limit of your hosting plan. Invitations and test messages are sent at once.">
+                <UInput v-model="form.hourly_cap" type="number" min="1" max="10000" class="w-full sm:w-48" />
+            </UFormField>
             <p class="data-note">
                 The connection times out after {{ mail.timeout }} seconds. This server connects to the host you enter, with the same level of trust as the database host given to the installer: only administrators can change it. The password is stored encrypted and is not sent back to the browser; it is never reused for another host, port or user.
             </p>

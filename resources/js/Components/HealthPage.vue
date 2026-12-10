@@ -14,6 +14,11 @@ const quota = useForm({
             : Math.round(props.health.storage_quota_bytes / 1048576),
 });
 const projection = computed(() => props.health.storage_projection);
+const mailQueue = computed(() => props.health.mail_queue);
+const mailStopped = {
+    authentication: "The mail server refused the login. Fix the user name or password in the mail settings: the queue resumes once they are saved.",
+    sender_rejected: "The mail server refused the sender address. Use an address your hosting plan allows in the mail settings: the queue resumes once they are saved.",
+};
 const budgetState = computed(() => props.health.storage_budget);
 const budget = useForm({
     storage_budget_mib:
@@ -178,6 +183,22 @@ const processing = computed(() =>
                 { accessorKey: 'rows', header: 'Rows (estimate)' },
             ]"
     /></UCard>
+    <UCard class="mb-6">
+        <template #header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-medium">Outgoing e-mail</h2>
+                <UBadge :color="mailQueue.suspended ? 'error' : mailQueue.capped ? 'warning' : 'neutral'" variant="subtle">{{ mailQueue.suspended ? "Stopped" : mailQueue.capped ? "Hourly limit reached" : "Running" }}</UBadge>
+            </div>
+        </template>
+        <UAlert v-if="mailQueue.suspended" class="mb-5" color="error" variant="subtle" icon="i-tabler-mail-off" title="Alerts and reports are on hold" :description="mailStopped[mailQueue.suspended.category] ?? mailStopped.authentication" />
+        <dl class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+            <div><dt class="text-muted">Waiting</dt><dd class="font-medium">{{ mailQueue.pending }}</dd></div>
+            <div><dt class="text-muted">Sent in 24 h</dt><dd class="font-medium">{{ mailQueue.sent_24h }}</dd></div>
+            <div><dt class="text-muted">Failed</dt><dd class="font-medium">{{ mailQueue.failed }}</dd></div>
+            <div><dt class="text-muted">Limit per hour</dt><dd class="font-medium">{{ mailQueue.hourly_cap }}</dd></div>
+        </dl>
+        <p class="data-note mt-4">Alerts and reports leave a few each minute. A message the server could not take is tried again after 5 minutes, 30 minutes and 2 hours. Sent messages are kept 7 days, failed ones 30.</p>
+    </UCard>
     <UCard class="mb-6"
         ><template #header
             ><h2 class="text-sm font-medium">Storage quota</h2></template

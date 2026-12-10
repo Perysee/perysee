@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveMailSettingsRequest;
 use App\Mail\InstanceMailer;
 use App\Mail\MailSettings;
+use App\Mail\Outbox\OutboxDelivery;
 use App\Support\Ui;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,9 +24,14 @@ class MailSettingsController extends Controller
         return Ui::render('settings.mail', ['mail' => $settings->get(), 'recipient' => $request->user()->email, 'testResult' => $request->session()->pull('mail_test')]);
     }
 
-    public function update(SaveMailSettingsRequest $request, MailSettings $settings): RedirectResponse
+    public function update(SaveMailSettingsRequest $request, MailSettings $settings, OutboxDelivery $outbox): RedirectResponse
     {
         $settings->save($request->validated());
+        if ($request->has('hourly_cap')) {
+            $settings->saveHourlyCap($request->validated('hourly_cap') === null ? null : (int) $request->validated('hourly_cap'));
+        }
+        // New settings may fix what stopped the outgoing queue.
+        $outbox->resume();
 
         return redirect()->route('settings.mail')->with('status', 'Mail settings saved.');
     }
@@ -38,9 +44,15 @@ class MailSettingsController extends Controller
         return redirect()->route('settings.mail')->with('status', 'Mail settings removed. The environment configuration is used again.');
     }
 
-    public function test(SaveMailSettingsRequest $request, MailSettings $settings, InstanceMailer $mailer): RedirectResponse
+    public function test(SaveMailSettingsRequest $request, MailSettings $settings, InstanceMailer $mailer, OutboxDelivery $outbox): RedirectResponse
     {
         $result = $mailer->test($request->validated('recipient'), $settings->build($request->validated()));
+        // A test that leaves with the saved settings proves they work again.
+        $server = ['host', 'port', 'encryption', 'username', 'password', 'from_address'];
+        if ($result['category'] === 'sent' && $settings->configured()
+            && array_intersect_key($settings->build($request->validated()), array_flip($server)) == array_intersect_key($settings->credentials(), array_flip($server))) {
+            $outbox->resume();
+        }
 
         return redirect()->route('settings.mail')->with('mail_test', $result + ['to' => $request->validated('recipient')]);
     }

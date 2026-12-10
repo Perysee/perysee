@@ -8,7 +8,10 @@ use App\Mail\SiteInvitationMail;
 use App\Models\SiteInvitation;
 use App\Models\User;
 use App\Models\Website;
+use App\Support\SiteTeam;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -170,6 +173,29 @@ class TeamManagementTest extends TestCase
         $this->putJson($team.$owner->id, ['role' => 'viewer'])->assertRedirect();
         $this->actingAs($viewer)->deleteJson($team.$viewer->id)->assertStatus(422);
         $this->putJson($team.$viewer->id, ['role' => 'viewer'])->assertStatus(422);
+        $this->assertSame(1, $site->members()->wherePivot('role', 'owner')->count());
+    }
+
+    public function test_an_owner_demoted_after_the_authorization_check_cannot_change_the_team(): void
+    {
+        [$site, $owner] = $this->siteWith('owner');
+        $second = User::factory()->create();
+        $viewer = User::factory()->create();
+        $site->members()->attach([$second->id => ['role' => 'owner'], $viewer->id => ['role' => 'viewer']]);
+        // The request of the second owner passed its authorization check, then waited for the lock of the site
+        // while the first owner demoted them.
+        $this->assertTrue(Gate::forUser($second)->allows('manageMembers', $site));
+        $site->members()->updateExistingPivot($second->id, ['role' => 'viewer']);
+        $team = app(SiteTeam::class);
+
+        foreach ([fn () => $team->changeRole($site, $second, $viewer, 'owner'), fn () => $team->remove($site, $second, $viewer)] as $change) {
+            try {
+                $change();
+                $this->fail('A demoted owner changed the team.');
+            } catch (AuthorizationException) {
+            }
+        }
+        $this->assertSame('viewer', $site->members()->whereKey($viewer->id)->first()->pivot->role);
         $this->assertSame(1, $site->members()->wherePivot('role', 'owner')->count());
     }
 

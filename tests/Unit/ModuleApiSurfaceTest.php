@@ -13,6 +13,8 @@ use App\Goals\GoalArchived;
 use App\Goals\GoalDefinition;
 use App\Goals\PathMatcher;
 use App\Goals\UpdateGoal;
+use App\Mail\Outbox\Outbox;
+use App\Mail\Outbox\QueuedMail;
 use App\Modules\Api\ModuleApiRoutes;
 use App\Modules\Contracts\DomainEvent;
 use App\Modules\Contracts\NotificationChannel;
@@ -24,6 +26,11 @@ use App\Modules\Notifications\NotificationChannels;
 use App\Modules\Reports\ModuleReports;
 use App\Modules\Reports\ReportSection;
 use App\Modules\Reports\ReportSources;
+use App\Support\Outbound\OutboundFailed;
+use App\Support\Outbound\OutboundHttp;
+use App\Support\Outbound\OutboundUrl;
+use App\Support\Outbound\ResolvedUrl;
+use App\Support\Outbound\UnsafeUrl;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -127,6 +134,36 @@ class ModuleApiSurfaceTest extends TestCase
             'protected listen(string $event, Closure|string $listener): void',
             'protected notificationChannel(string $key, App\\Modules\\Contracts\\NotificationChannel|string $channel): void',
             'protected reportSource(string $key, App\\Modules\\Contracts\\ReportSource|string $source): void',
+            'protected mailType(string $key, string $class): void',
+        ],
+        Outbox::class => [
+            'const MAX_PAYLOAD_BYTES',
+            'queue(string $module, string $to, string $type, array $payload, ?string $key = NULL): bool',
+            'queueNotification(string $module, string $to, App\\Modules\\Notifications\\Notification $notification, ?string $key = NULL): bool',
+        ],
+        OutboundUrl::class => [
+            'check(string $url, bool $allowPrivate = false): App\\Support\\Outbound\\ResolvedUrl',
+            'static isPublic(string $ip): bool',
+        ],
+        OutboundHttp::class => [
+            'const TIMEOUT_SECONDS',
+            'postJson(string $url, array $body, array $headers = array ('."\n".'), bool $allowPrivate = false): Illuminate\\Http\\Client\\Response',
+            'send(string $url, string $json, array $headers = array ('."\n".'), bool $allowPrivate = false): Illuminate\\Http\\Client\\Response',
+        ],
+        ResolvedUrl::class => [
+            'property string $url',
+            'property string $host',
+            'property int $port',
+            'property array $ips',
+        ],
+        UnsafeUrl::class => [
+            'property string $reason',
+        ],
+        OutboundFailed::class => [
+            'property ?int $status',
+        ],
+        QueuedMail::class => [
+            'static fromPayload(array $payload): Illuminate\\Mail\\Mailable',
         ],
         ModuleSettings::class => [
             'get(string $module, string $key, mixed $default = NULL): mixed',
@@ -210,7 +247,7 @@ class ModuleApiSurfaceTest extends TestCase
     public static function files(): array
     {
         $root = dirname(__DIR__, 2);
-        $files = [...glob($root.'/app/Goals/*.php'), ...glob($root.'/app/Funnels/*.php')];
+        $files = [...glob($root.'/app/Goals/*.php'), ...glob($root.'/app/Funnels/*.php'), ...glob($root.'/app/Mail/Outbox/*.php'), ...glob($root.'/app/Support/Outbound/*.php')];
         $modules = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/app/Modules', \FilesystemIterator::SKIP_DOTS));
         foreach ($modules as $file) {
             if ($file->getExtension() === 'php' && ! str_contains($file->getPathname(), '/app/Modules/Events/')) {

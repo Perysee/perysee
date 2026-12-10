@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Outbound;
+
+use App\Modules\ModuleApi;
+use InvalidArgumentException;
+
+/**
+ * An address the instance refuses to call. The message names the rule, never the address: it may carry a secret
+ * (a webhook token in the path).
+ *
+ * @api Part of module API 1, available from the Perysee release named by {@see ModuleApi::OUTBOUND_SINCE}.
+ */
+final class UnsafeUrl extends InvalidArgumentException
+{
+    public function __construct(public readonly string $reason)
+    {
+        parent::__construct(match ($reason) {
+            'scheme' => 'Only https addresses are allowed.',
+            'credentials' => 'An address may not carry a user name or password.',
+            'unresolved' => 'The host name of the address could not be resolved.',
+            'private' => 'The address points to a private, local or reserved network.',
+            default => 'The address is not valid.',
+        });
+    }
+}

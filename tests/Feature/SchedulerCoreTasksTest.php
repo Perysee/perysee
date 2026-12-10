@@ -33,6 +33,8 @@ class SchedulerCoreTasksTest extends TestCase
             'perysee:prune-share-links --limit=1000',
             'perysee:prune-cache --limit=1000',
             'perysee:storage-budget',
+            'perysee:mail-queue --limit=20',
+            'perysee:prune-outbox --limit=1000',
         ], $commands);
         $this->assertCount(count($commands), array_unique(array_map(fn (Task $task): string => $task->name, app(CoreTasks::class)->all())));
     }
@@ -55,9 +57,11 @@ class SchedulerCoreTasksTest extends TestCase
         $hourly = array_values(array_filter(app(CoreTasks::class)->all(), fn (Task $task): bool => (bool) preg_match('/^\d+ \* \* \* \*$/', $task->expression)));
         $minutes = array_map(fn (Task $task): int => (int) explode(' ', $task->expression)[0], $hourly);
 
-        $this->assertSame([3, 9, 14, 21, 27, 33, 38, 44, 49, 56], $minutes);
+        $this->assertSame([3, 9, 14, 21, 27, 33, 38, 44, 49, 56, 52], $minutes);
         $this->assertSame('perysee:prune-access-log --limit=1000', $hourly[0]->command);
         $this->assertSame('perysee:storage-budget', $hourly[9]->command);
+        $this->assertSame('perysee:prune-outbox --limit=1000', $hourly[10]->command);
+        $this->assertCount(count($minutes), array_unique($minutes));
         $this->assertSame([], array_filter($minutes, fn (int $minute): bool => $minute % 5 === 0));
     }
 

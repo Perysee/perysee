@@ -113,7 +113,7 @@ class IdleSchedulerCostTest extends TestCase
         app(Segments::class)->rebuild(500);
 
         $seen = $this->observe(function (): void {
-            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:close-sessions --limit=500', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:update --requested --yes'] as $command) {
+            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:close-sessions --limit=500', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:mail-queue --limit=20', 'perysee:update --requested --yes'] as $command) {
                 $this->artisan($command)->assertSuccessful();
             }
         });
@@ -137,13 +137,14 @@ class IdleSchedulerCostTest extends TestCase
             $report = app(Tick::class)->run();
         });
         $direct = $this->observe(function (): void {
-            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:close-sessions --limit=500', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:rebuild-goals --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:update --requested --yes'] as $command) {
+            foreach (['perysee:aggregate --batch=500 --budget-seconds=15', 'perysee:close-sessions --limit=500', 'perysee:maintenance --limit=1000', 'perysee:rebuild-segments --batch=500', 'perysee:rebuild-goals --batch=500', 'perysee:journey-reports --batch=500 --budget=10', 'perysee:mail-queue --limit=20', 'perysee:update --requested --yes'] as $command) {
                 $this->artisan($command)->assertSuccessful();
             }
         });
         Carbon::setTestNow();
 
-        $this->assertSame(['aggregate', 'close-sessions', 'maintenance', 'rebuild-segments', 'rebuild-goals', 'journey-reports'], $report->tasks(TickReport::RAN));
+        // mail-queue (0.15.0) reads a cache marker only: the idle budget does not move.
+        $this->assertSame(['aggregate', 'close-sessions', 'maintenance', 'rebuild-segments', 'rebuild-goals', 'journey-reports', 'mail-queue'], $report->tasks(TickReport::RAN));
         $this->assertSame([], $report->tasks(TickReport::FAILED));
         // 31 and 41 since 0.13.0: perysee:close-sessions adds one indexed read to the idle pass.
         $budget = in_array(DB::getDriverName(), ['mariadb', 'mysql'], true) ? 41 : 31;
