@@ -5,6 +5,10 @@ namespace App\Http\Controllers;
 use App\Analytics\Reporting\ReportSections;
 use App\Models\ApiToken;
 use App\Models\Website;
+use App\Modules\Api\ModuleApiRoutes;
+use App\Modules\ModuleExtensions;
+use App\Modules\ModuleRegistry;
+use App\Modules\ModuleScope;
 use App\Support\SecretPage;
 use App\Support\Ui;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +27,24 @@ class ApiTokenController extends Controller
     }
 
     /** @return array{default: int, min: int, max: int} */
+    /**
+     * The scope of each module that serves API routes, is enabled and active for this site, with the module's name.
+     *
+     * @return array<string, string>
+     */
+    private function moduleScopes(Website $website): array
+    {
+        $enabled = app(ModuleRegistry::class)->enabled();
+        $scopes = [];
+        foreach (app(ModuleExtensions::class)->apiModules() as $id) {
+            if (isset($enabled[$id]) && app(ModuleScope::class)->isActiveFor($id, $website)) {
+                $scopes[ModuleApiRoutes::scope($id)] = 'Module: '.$enabled[$id]->manifest->name;
+            }
+        }
+
+        return $scopes;
+    }
+
     private function rates(): array
     {
         $max = max((int) config('perysee.api.max_rate', 300), (int) config('perysee.api.min_rate', 10));
@@ -57,7 +79,8 @@ class ApiTokenController extends Controller
         $response = Ui::render('sites.api-tokens', [
             'website' => $website,
             'apiTokens' => $tokens,
-            'scopeOptions' => array_keys(ReportSections::SCOPES),
+            'scopeOptions' => [...array_keys(ReportSections::SCOPES), ...array_keys($moduleScopes = $this->moduleScopes($website))],
+            'scopeLabels' => $moduleScopes,
             'rateLimits' => $this->rates(),
             'apiBase' => url('/api/v1'),
             'created' => $created,
@@ -75,7 +98,7 @@ class ApiTokenController extends Controller
         $data = $request->validate([
             'label' => ['nullable', 'string', 'max:120'],
             'scopes' => ['required', 'array', 'min:1'],
-            'scopes.*' => ['string', Rule::in(array_keys(ReportSections::SCOPES)), 'distinct'],
+            'scopes.*' => ['string', Rule::in([...array_keys(ReportSections::SCOPES), ...array_keys($this->moduleScopes($website))]), 'distinct'],
             'rate_per_minute' => ['nullable', 'integer', 'min:'.$rates['min'], 'max:'.$rates['max']],
             'expires_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', ...($maxDays ? ['before_or_equal:'.now($website->timezone)->addDays((int) $maxDays)->toDateString()] : [])],
         ]);

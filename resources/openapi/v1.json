@@ -1350,6 +1350,15 @@
                 "value": {
                   "type": "string"
                 },
+                "match": {
+                  "type": "string",
+                  "enum": [
+                    "exact",
+                    "prefix",
+                    "wildcard"
+                  ],
+                  "description": "How a path step compares its value with the page path: exact, prefix (starts with) or wildcard (each * is one path segment or more). Always exact for an event step. Added in 0.14.0."
+                },
                 "label": {
                   "type": [
                     "string",

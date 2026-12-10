@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
-const props = defineProps(["website", "siteLinks", "apiTokens", "scopeOptions", "rateLimits", "apiBase", "created"]);
+const props = defineProps(["website", "siteLinks", "apiTokens", "scopeOptions", "scopeLabels", "rateLimits", "apiBase", "created"]);
 const names = {
     overview: "Overview and time series",
     pages: "Pages",
@@ -65,7 +65,7 @@ async function copy() {
             <UFormField label="Reports this token can read" :error="form.errors.scopes || form.errors['scopes.0']">
                 <div class="flex flex-wrap gap-x-5 gap-y-2">
                     <label v-for="scope in scopeOptions" :key="scope" class="flex items-center gap-2 text-sm">
-                        <input v-model="form.scopes" type="checkbox" :value="scope" />{{ names[scope] || scope }}
+                        <input v-model="form.scopes" type="checkbox" :value="scope" />{{ names[scope] || scopeLabels?.[scope] || scope }}
                     </label>
                 </div>
             </UFormField>
@@ -90,7 +90,7 @@ async function copy() {
                         <span class="break-words">{{ token.label || "Untitled token" }}</span>
                         <UBadge :color="colors[token.status]" variant="soft" :label="token.status" />
                     </p>
-                    <p class="text-xs text-muted">Ends with <code>{{ token.hint }}</code> · {{ token.rate_per_minute }} requests a minute · {{ token.scopes.map((s) => names[s] || s).join(", ") }}</p>
+                    <p class="text-xs text-muted">Ends with <code>{{ token.hint }}</code> · {{ token.rate_per_minute }} requests a minute · {{ token.scopes.map((s) => names[s] || scopeLabels?.[s] || s).join(", ") }}</p>
                     <p class="text-xs text-muted">
                         Created {{ date(token.created_at) }}<template v-if="token.created_by"> by {{ token.created_by }}</template> · Expires {{ date(token.expires_at) }} · Last used {{ date(token.last_used_at) }}
                     </p>

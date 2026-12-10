@@ -13,6 +13,7 @@ use App\Goals\GoalArchived;
 use App\Goals\GoalDefinition;
 use App\Goals\PathMatcher;
 use App\Goals\UpdateGoal;
+use App\Modules\Api\ModuleApiRoutes;
 use App\Modules\Contracts\DomainEvent;
 use App\Modules\Contracts\NotificationChannel;
 use App\Modules\Contracts\ReportSource;
@@ -75,6 +76,8 @@ class ModuleApiSurfaceTest extends TestCase
         GoalDefinition::class => [
             'const EVENT_NAME',
             'const EVENT_NAME_MESSAGE',
+            'const MATCH_MESSAGE',
+            'const PATTERN_MESSAGE',
             'property string $name',
             'property string $type',
             'property string $value',
@@ -87,6 +90,10 @@ class ModuleApiSurfaceTest extends TestCase
             'static matches(string $mode, string $pattern, string $path): bool',
             'static validPattern(string $mode, string $pattern): bool',
             'static like(string $mode, string $pattern): ?string',
+        ],
+        ModuleApiRoutes::class => [
+            'static scope(string $module): string',
+            'static site(Illuminate\\Http\\Request $request): App\\Models\\Website',
         ],
         UpdateGoal::class => [
             '__invoke(App\\Models\\Website $site, int $goalId, App\\Goals\\GoalDefinition $definition): int',
@@ -110,6 +117,7 @@ class ModuleApiSurfaceTest extends TestCase
             'property App\\Modules\\Module $module',
             'protected loadModuleRoutes(string $file): void',
             'protected loadPublicRoutes(string $file): void',
+            'protected loadApiRoutes(string $file): void',
             'protected addNavigation(string $zone, string $label, string $icon, string $route): void',
             'protected schedule(Closure $callback): void',
             'protected shareData(Closure $resolver): void',
