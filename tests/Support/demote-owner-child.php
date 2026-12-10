@@ -14,7 +14,7 @@ $kernel->bootstrap();
 config(['perysee.installation_path' => $argv[4], 'session.driver' => 'array', 'cache.default' => 'array']);
 app(InstallationState::class)->exclusive(fn () => app(InstallationState::class)->complete());
 $site = Website::findOrFail((int) $argv[1]);
-$request = Request::create('/sites/'.$site->id.'/team/'.(int) $argv[3], 'PUT', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['role' => 'viewer'], JSON_THROW_ON_ERROR));
+$request = Request::create('/sites/'.$site->id.'/team/'.(int) $argv[3], 'PUT', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['role' => $argv[5] ?? 'viewer'], JSON_THROW_ON_ERROR));
 $app->instance('request', $request);
 Auth::login(User::findOrFail((int) $argv[2]));
 fwrite(STDOUT, "READY\n");
