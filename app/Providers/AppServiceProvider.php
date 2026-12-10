@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mail\Outbox\MailTypes;
 use App\Modules\Catalog\CatalogSignature;
 use App\Modules\Catalog\ModuleCatalog;
 use App\Modules\Events\DomainEvents;
@@ -38,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         // Module events and extension registries (ADR 005).
         $this->app->singleton(DomainEvents::class);
         $this->app->singleton(NotificationChannels::class);
+        $this->app->singleton(MailTypes::class);
         $this->app->singleton(ReportSources::class);
         // A module may rebind this before its first use; the default keeps the state in the application cache.
         $this->app->singleton(Coordination::class, CacheCoordination::class);

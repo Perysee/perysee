@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Installation\InstallationState;
 use App\Mail\MailSettings;
 use App\Mail\ModuleNotificationMail;
+use App\Mail\Outbox\OutboxDelivery;
 use App\Modules\Contracts\NotificationChannel;
 use App\Modules\ModuleFailures;
 use App\Modules\ModuleRegistry;
@@ -181,6 +182,9 @@ class NotificationChannelsTest extends TestCase
         app(MailSettings::class)->save(['enabled' => true, 'host' => 'smtp.example.com', 'port' => 587, 'encryption' => 'starttls', 'username' => 'mailer', 'password' => 'a-long-enough-password', 'from_address' => 'noreply@example.com', 'from_name' => 'Acme']);
 
         $this->assertTrue($this->channels()->send('core.mail', 'ops@example.com', $this->note()));
+        // Queued since 0.15.0 (ADR 016): the next pass of the tick sends it.
+        Mail::assertNothingSent();
+        app(OutboxDelivery::class)->run(20);
         Mail::assertSent(ModuleNotificationMail::class, fn ($mail): bool => $mail->hasTo('ops@example.com')
             && $mail->hasSubject('[Warning] Heartbeat')
             && str_contains($mail->render(), 'The scheduler is silent.')

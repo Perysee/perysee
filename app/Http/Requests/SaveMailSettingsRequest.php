@@ -36,6 +36,7 @@ class SaveMailSettingsRequest extends FormRequest
             'remove_password' => ['sometimes', 'boolean'],
             'from_address' => [$required, 'string', 'max:254', 'email:rfc', self::NO_CONTROL],
             'from_name' => ['nullable', 'string', 'max:100', self::NO_CONTROL],
+            'hourly_cap' => ['nullable', 'integer', 'between:1,'.MailSettings::MAX_HOURLY_CAP],
             'recipient' => [$this->testing() ? 'required' : 'prohibited', 'string', 'max:254', 'email:rfc', self::NO_CONTROL],
         ];
     }

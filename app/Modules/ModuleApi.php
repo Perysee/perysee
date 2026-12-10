@@ -44,4 +44,10 @@ final class ModuleApi
      * /api/v1/modules/{id}, behind a site token that carries the scope "module:{id}". Additions inside API 1.
      */
     public const MODULE_API_SINCE = '0.14.0';
+
+    /**
+     * The first Perysee release with the outgoing e-mail queue (App\Mail\Outbox\Outbox, QueuedMail and
+     * ModuleProvider::mailType): messages sent by the tick under an hourly cap, with retries. Additions inside API 1.
+     */
+    public const MAIL_QUEUE_SINCE = '0.15.0';
 }

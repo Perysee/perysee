@@ -9,6 +9,8 @@ use App\Http\Middleware\EnsureModuleActiveForSite;
 use App\Http\Middleware\EnsureModuleApiAccess;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\ResolveApiToken;
+use App\Mail\Outbox\MailTypes;
+use App\Mail\Outbox\QueuedMail;
 use App\Models\Website;
 use App\Modules\Api\ModuleApiRoutes;
 use App\Modules\Contracts\DomainEvent;
@@ -206,6 +208,20 @@ abstract class ModuleProvider extends ServiceProvider
     {
         $this->requireDomainEvents('notificationChannel');
         $this->app->make(NotificationChannels::class)->register($this->module->manifest->id, $key, $channel);
+    }
+
+    /**
+     * Declares a kind of message for the outgoing e-mail queue. $key is "{module id}.{name}"; the class rebuilds the
+     * message from the JSON data given to `Outbox::queue($module, $to, $key, $payload)`.
+     *
+     * @param  class-string<QueuedMail>  $class
+     */
+    protected function mailType(string $key, string $class): void
+    {
+        if (version_compare($this->module->manifest->core, ModuleApi::MAIL_QUEUE_SINCE, '<')) {
+            throw new InvalidManifest("Module {$this->module->manifest->id} calls mailType(), which needs Perysee ".ModuleApi::MAIL_QUEUE_SINCE.' or later: set "core" to at least that version in module.json.');
+        }
+        $this->app->make(MailTypes::class)->register($this->module->manifest->id, $key, $class);
     }
 
     /**
