@@ -47,7 +47,7 @@ class SegmentReports
         $query = $this->query($site, $period);
         $totals = (clone $query)->selectRaw('SUM(pageviews) AS pageviews, SUM(custom_events) AS custom_events, SUM(sessions) AS sessions')->first();
         $eventOnly = ! empty($period['filters']['event']);
-        $base['totals'] = ['pageviews' => $eventOnly ? null : (int) $totals->pageviews, 'custom_events' => (int) $totals->custom_events, 'sessions' => $eventOnly || $base['totals']['sessions'] === null ? null : (int) $totals->sessions];
+        $base['totals'] = ['pageviews' => $eventOnly ? null : (int) $totals->pageviews, 'custom_events' => (int) $totals->custom_events, 'sessions' => $eventOnly || $base['totals']['sessions'] === null ? null : (int) $totals->sessions, 'engaged_sessions' => null];
         $base['segment_coverage'] = $this->coverage($site, $period);
         if ($base['segment_coverage']['missing_sessions'] > 0) {
             $base['totals']['sessions'] = null;

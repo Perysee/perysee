@@ -55,7 +55,7 @@ class ApiV1GoalsFunnelsTest extends TestCase
 
         $json = $this->getJson('/api/v1/goals', $this->auth)->assertOk()->json();
         $this->assertSame(['data', 'meta'], array_keys($json));
-        $this->assertSame(['id', 'name', 'archived', 'version', 'type', 'value', 'threshold'], array_keys($json['data'][0]));
+        $this->assertSame(['id', 'name', 'archived', 'version', 'type', 'value', 'threshold', 'match'], array_keys($json['data'][0]));
         $byId = collect($json['data'])->keyBy('id');
         $this->assertCount(2, $json['data']);
         $this->assertFalse($byId[$active]['archived']);
@@ -75,7 +75,7 @@ class ApiV1GoalsFunnelsTest extends TestCase
         $api = $this->getJson('/api/v1/goals/'.$goal.$range, $this->auth)->assertOk()->json();
         $internal = $this->actingAs($this->owner)->getJson('/api/sites/'.$this->site->id.'/goals/'.$goal.$range)->json();
         $this->assertSame(['goal', 'period', 'report'], array_keys($api['data']));
-        $this->assertSame(['id', 'name', 'archived', 'version', 'type', 'value', 'threshold'], array_keys($api['data']['goal']));
+        $this->assertSame(['id', 'name', 'archived', 'version', 'type', 'value', 'threshold', 'match'], array_keys($api['data']['goal']));
         $this->assertSame($internal['goal'], $api['data']['goal']);
         $this->assertSame(['from' => '2026-10-24', 'to' => '2026-10-26'], $api['data']['period']);
         foreach (['mode', 'totals', 'series', 'coverage'] as $key) {

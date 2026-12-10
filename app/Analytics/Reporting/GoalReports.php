@@ -4,6 +4,7 @@ namespace App\Analytics\Reporting;
 
 use App\Analytics\Aggregation\Goals;
 use App\Analytics\InstanceHealth;
+use App\Goals\PathMatcher;
 use App\Models\Website;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -23,6 +24,51 @@ class GoalReports
     public function version(object $definition, ?int $version = null): ?object
     {
         return DB::table('goal_versions')->where('goal_id', $definition->id)->where('version', $version ?? $definition->current_version)->first();
+    }
+
+    /**
+     * The paths a path goal would count, most viewed first over the last 30 local days, read from the daily statistics.
+     *
+     * @return list<array{path: string, pageviews: int}>
+     */
+    public function previewPaths(Website $site, string $match, string $pattern, int $limit = 5): array
+    {
+        $today = now($site->timezone ?: 'UTC');
+        $like = PathMatcher::like($match, $pattern);
+        // The LIKE pre-filter may keep more than the matcher (case and accents on MariaDB): read a bounded margin.
+        $rows = DB::table('stats_dimension_daily')->where('website_id', $site->id)->where('dimension_type', 'path')
+            ->whereBetween('stat_date', [$today->copy()->subDays(29)->toDateString(), $today->toDateString()])
+            ->when($like === null, fn ($query) => $query->where('dimension_value', $pattern), fn ($query) => $query->whereRaw("dimension_value LIKE ? ESCAPE '!'", [$like]))
+            ->groupBy('dimension_hash', 'dimension_value')->selectRaw('dimension_value, SUM(metric_count) AS pageviews')
+            ->orderByDesc('pageviews')->orderBy('dimension_value')->limit(max(1, $limit) * 20)->get();
+
+        return $rows->filter(fn (object $row): bool => PathMatcher::matches($match, $pattern, $row->dimension_value))->take($limit)
+            ->map(fn (object $row): array => ['path' => $row->dimension_value, 'pageviews' => (int) $row->pageviews])->values()->all();
+    }
+
+    /**
+     * Every active goal of the site in its current version, with its conversions and hits over the period (two reads).
+     * Conversions are null when the site does not measure sessions, as in report().
+     *
+     * @return list<array{id: int, name: string, version: int, type: string, value: string, match: string, conversions: int|null, hits: int}>
+     */
+    public function activeWithConversions(Website $site, array $period): array
+    {
+        $goals = DB::table('goals')->join('goal_versions', fn ($join) => $join->on('goal_versions.goal_id', '=', 'goals.id')->on('goal_versions.version', '=', 'goals.current_version'))
+            ->where('goals.website_id', $site->id)->whereNull('goals.archived_at')->orderBy('goals.id')
+            ->get(['goals.id', 'goals.name', 'goals.current_version', 'goal_versions.type', 'goal_versions.value', 'goal_versions.match_mode']);
+        if ($goals->isEmpty()) {
+            return [];
+        }
+        $totals = DB::table('stats_goal_daily')->where('website_id', $site->id)->whereIn('goal_id', $goals->pluck('id'))->whereBetween('stat_date', [$period['from'], $period['to']])
+            ->groupBy('goal_id', 'version')->selectRaw('goal_id, version, SUM(conversions) AS conversions, SUM(hits) AS hits')->get()->keyBy(fn ($row): string => $row->goal_id.'|'.$row->version);
+        $sessions = $site->tracking_mode === 'sessions';
+
+        return $goals->map(function (object $goal) use ($totals, $sessions): array {
+            $row = $totals->get($goal->id.'|'.$goal->current_version);
+
+            return ['id' => (int) $goal->id, 'name' => $goal->name, 'version' => (int) $goal->current_version, 'type' => $goal->type, 'value' => $goal->value, 'match' => $goal->match_mode ?? 'exact', 'conversions' => $sessions ? (int) ($row->conversions ?? 0) : null, 'hits' => (int) ($row->hits ?? 0)];
+        })->all();
     }
 
     public function query(Website $site, int $goal, int $version, array $period): Builder

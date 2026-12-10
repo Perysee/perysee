@@ -32,7 +32,8 @@ class SeriesReport
 
         $base = [
             'period' => ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone],
-            'totals' => ['pageviews' => $pageviews, 'custom_events' => (int) $rows->sum('custom_events'), 'sessions' => $available || $sessions > 0 ? $sessions : null],
+            // Engaged sessions are counted when a session closes, in the bucket where it started (perysee:close-sessions).
+            'totals' => ['pageviews' => $pageviews, 'custom_events' => (int) $rows->sum('custom_events'), 'sessions' => $available || $sessions > 0 ? $sessions : null, 'engaged_sessions' => $available || $sessions > 0 ? (int) $rows->sum('engaged_sessions') : null],
             'coverage' => ['measured_pageviews' => $measured, 'pageviews' => $pageviews, 'country_pageviews' => (int) $rows->sum('country_pageviews')],
             'attribution_v2_since' => isset($known['freshness']) ? null : app(InstanceHealth::class)->get('attribution_v2_since'),
             'measurement_periods' => $history,

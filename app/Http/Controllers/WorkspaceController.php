@@ -81,6 +81,10 @@ class WorkspaceController extends Controller
             $dimension = $request->input('dimension', 'device');
             $technologyCoverage = $reports->clientCoverage($website, $period);
         }
+        if ($section === 'pages') {
+            $request->validate(['dimension' => ['sometimes', 'in:path,entry_path,exit_path']]);
+            $dimension = $request->input('dimension', 'path');
+        }
 
         $mapPeriod = $period;
         unset($mapPeriod['filters']['country']);

@@ -41,7 +41,7 @@ class WebsiteController extends Controller
 
     public function create(): Response
     {
-        return Ui::render('sites.form', ['website' => new Website(['timezone' => 'UTC', 'allowed_domains' => [], 'tracking_mode' => 'pageviews', 'consent_required' => true]), 'currencies' => Currencies::CODES]);
+        return Ui::render('sites.form', ['website' => new Website(['timezone' => 'UTC', 'allowed_domains' => [], 'tracking_mode' => 'pageviews', 'consent_required' => true, 'track_outbound' => false, 'track_downloads' => false, 'track_404' => false]), 'currencies' => Currencies::CODES]);
     }
 
     public function store(SaveWebsiteRequest $request, Licensing $licensing): RedirectResponse

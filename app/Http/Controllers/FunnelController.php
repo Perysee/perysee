@@ -5,6 +5,12 @@ namespace App\Http\Controllers;
 use App\Analytics\Privacy\NormalizePath;
 use App\Analytics\Reporting\JourneyReports;
 use App\Analytics\Reporting\Reports;
+use App\Funnels\ArchiveFunnel;
+use App\Funnels\CreateFunnel;
+use App\Funnels\FunnelArchived;
+use App\Funnels\FunnelDefinition;
+use App\Funnels\UpdateFunnel;
+use App\Goals\GoalDefinition;
 use App\Models\Website;
 use App\Support\Ui;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +18,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -29,25 +34,6 @@ class FunnelController extends Controller
         return DB::table('funnels')->where('website_id', $site->id)->where('id', $id)->firstOrFail();
     }
 
-    private function data(Request $request): array
-    {
-        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'steps' => ['required', 'array', 'min:2', 'max:8'], 'steps.*' => ['array:type,value,label'], 'steps.*.type' => ['required', 'in:path,event'], 'steps.*.value' => ['required', 'string', 'max:512'], 'steps.*.label' => ['nullable', 'string', 'max:100']]);
-        foreach ($data['steps'] as $index => &$step) {
-            if ($step['type'] === 'path') {
-                $step['value'] = app(NormalizePath::class)($step['value']);
-            } else {
-                if (! preg_match('/^[a-zA-Z][a-zA-Z0-9_.:-]{0,63}$/', $step['value'])) {
-                    throw ValidationException::withMessages(['steps.'.$index.'.value' => 'Use a named event of at most 64 letters, digits, dots, underscores, colons or hyphens.']);
-                }
-            }
-            if (empty($step['label'])) {
-                unset($step['label']);
-            }
-        }
-
-        return $data;
-    }
-
     public function index(Request $request, Website $website, Reports $reports): Response
     {
         $this->authorizeSite($website);
@@ -56,41 +42,32 @@ class FunnelController extends Controller
         return Ui::render('funnels', ['website' => $website, 'funnels' => $funnels, 'period' => $reports->period($request, $website), 'createUrl' => route('sites.funnels.store', $website)]);
     }
 
-    public function store(Request $request, Website $website): RedirectResponse
+    public function store(Request $request, Website $website, CreateFunnel $create): RedirectResponse
     {
         $this->authorizeSite($website, true);
-        $data = $this->data($request);
-        $id = DB::transaction(function () use ($website, $data): int {
-            $id = DB::table('funnels')->insertGetId(['website_id' => $website->id, 'name' => $data['name'], 'created_at' => now('UTC'), 'updated_at' => now('UTC')]);
-            DB::table('funnel_versions')->insert(['website_id' => $website->id, 'funnel_id' => $id, 'version' => 1, 'steps' => json_encode($data['steps'], JSON_THROW_ON_ERROR), 'created_at' => now('UTC')]);
-
-            return $id;
-        });
+        $id = $create($website, FunnelDefinition::fromInput($request->all()));
 
         return redirect()->route('sites.funnels.show', [$website, $id]);
     }
 
-    public function update(Request $request, Website $website, int $funnel): RedirectResponse
+    public function update(Request $request, Website $website, int $funnel, UpdateFunnel $update): RedirectResponse
     {
         $this->authorizeSite($website, true);
         $this->definition($website, $funnel);
-        $data = $this->data($request);
-        DB::transaction(function () use ($website, $funnel, $data): void {
-            $current = DB::table('funnels')->where('id', $funnel)->lockForUpdate()->firstOrFail();
-            abort_if($current->archived_at, 409);
-            $version = $current->current_version + 1;
-            DB::table('funnel_versions')->insert(['website_id' => $website->id, 'funnel_id' => $funnel, 'version' => $version, 'steps' => json_encode($data['steps'], JSON_THROW_ON_ERROR), 'created_at' => now('UTC')]);
-            DB::table('funnels')->where('id', $funnel)->update(['name' => $data['name'], 'current_version' => $version, 'updated_at' => now('UTC')]);
-        });
+        try {
+            $update($website, $funnel, FunnelDefinition::fromInput($request->all()));
+        } catch (FunnelArchived) {
+            abort(409);
+        }
 
         return redirect()->route('sites.funnels.show', [$website, $funnel])->with('status', 'New funnel version saved. Earlier definitions remain available.');
     }
 
-    public function archive(Website $website, int $funnel): RedirectResponse
+    public function archive(Website $website, int $funnel, ArchiveFunnel $archive): RedirectResponse
     {
         $this->authorizeSite($website, true);
         $this->definition($website, $funnel);
-        DB::table('funnels')->where('id', $funnel)->update(['archived_at' => now('UTC'), 'updated_at' => now('UTC')]);
+        $archive($website, $funnel);
 
         return redirect()->route('sites.funnels.index', $website)->with('status', 'Funnel archived.');
     }
@@ -116,7 +93,7 @@ class FunnelController extends Controller
         if ($start['type'] === 'path') {
             $start['value'] = app(NormalizePath::class)($start['value']);
         } else {
-            validator($start, ['value' => ['regex:/^[a-zA-Z][a-zA-Z0-9_.:-]{0,63}$/']])->validate();
+            validator($start, ['value' => ['regex:'.GoalDefinition::EVENT_NAME]])->validate();
         }
         $period = $reports->period($request, $website);
         $job = $website->tracking_mode === 'sessions' ? $jobs->request($website, ['kind' => 'journey', 'start' => $start, ...$this->payload($period)]) : null;

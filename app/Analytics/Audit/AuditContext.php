@@ -62,17 +62,17 @@ final class AuditContext
     /**
      * The sites that collect (demo sites and sites being deleted left out), at most {@see self::MAX_SITES}.
      *
-     * @return array{sites: list<array{name: string, tracking_mode: string, consent_required: bool, allowed_domains: list<string>}>, truncated: bool}
+     * @return array{sites: list<array{name: string, tracking_mode: string, consent_required: bool, allowed_domains: list<string>, track_outbound: bool, track_downloads: bool, track_404: bool}>, truncated: bool}
      */
     public function sites(): array
     {
         return $this->memo['sites'] ??= (function (): array {
             $rows = DB::table('websites')->where('is_demo', false)->whereNull('deleting_at')->orderBy('name')->orderBy('id')
-                ->limit(self::MAX_SITES + 1)->get(['name', 'tracking_mode', 'consent_required', 'allowed_domains']);
+                ->limit(self::MAX_SITES + 1)->get(['name', 'tracking_mode', 'consent_required', 'allowed_domains', 'track_outbound', 'track_downloads', 'track_404']);
             $sites = $rows->take(self::MAX_SITES)->map(function (object $row): array {
                 $domains = json_decode((string) $row->allowed_domains, true);
 
-                return ['name' => (string) $row->name, 'tracking_mode' => (string) $row->tracking_mode, 'consent_required' => (bool) $row->consent_required, 'allowed_domains' => is_array($domains) ? array_values(array_filter($domains, 'is_string')) : []];
+                return ['name' => (string) $row->name, 'tracking_mode' => (string) $row->tracking_mode, 'consent_required' => (bool) $row->consent_required, 'allowed_domains' => is_array($domains) ? array_values(array_filter($domains, 'is_string')) : [], 'track_outbound' => (bool) $row->track_outbound, 'track_downloads' => (bool) $row->track_downloads, 'track_404' => (bool) $row->track_404];
             })->all();
 
             return ['sites' => $sites, 'truncated' => $rows->count() > self::MAX_SITES];

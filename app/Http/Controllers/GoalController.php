@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Analytics\Aggregation\Goals;
 use App\Analytics\InstanceHealth;
-use App\Analytics\Privacy\NormalizePath;
 use App\Analytics\Reporting\GoalReports;
 use App\Analytics\Reporting\Reports;
+use App\Goals\ArchiveGoal;
+use App\Goals\CreateGoal;
+use App\Goals\GoalArchived;
+use App\Goals\GoalDefinition;
+use App\Goals\UpdateGoal;
 use App\Models\Website;
 use App\Support\CsvSafe;
 use App\Support\Ui;
@@ -15,14 +18,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GoalController extends Controller
 {
-    public const MAX_ACTIVE = 5;
-
     private function authorizeSite(Website $site, bool $write = false): void
     {
         Gate::authorize($write ? 'update' : 'view', $site);
@@ -32,27 +32,6 @@ class GoalController extends Controller
     private function definition(Website $site, int $id): object
     {
         return app(GoalReports::class)->definition($site, $id) ?? abort(404);
-    }
-
-    private function data(Request $request): array
-    {
-        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'type' => ['required', 'in:event,path'], 'value' => ['required', 'string', 'max:512'], 'threshold' => ['sometimes', 'integer', 'min:1', 'max:1000']]);
-        if ($data['type'] === 'path') {
-            $data['value'] = app(NormalizePath::class)($data['value']);
-        } elseif (! preg_match('/^[a-zA-Z][a-zA-Z0-9_.:-]{0,63}$/', $data['value'])) {
-            throw ValidationException::withMessages(['value' => 'Use a named event of at most 64 letters, digits, dots, underscores, colons or hyphens.']);
-        }
-        $data['threshold'] ??= 1;
-
-        return $data;
-    }
-
-    private function version(Website $site, int $goal, int $version, array $data): void
-    {
-        $snapshot = (int) DB::table('events')->where('website_id', $site->id)->max('id');
-        DB::table('goal_versions')->insert(['website_id' => $site->id, 'goal_id' => $goal, 'version' => $version, 'type' => $data['type'], 'value' => $data['value'], 'threshold' => $data['threshold'], 'snapshot_id' => $snapshot, 'created_at' => now('UTC')]);
-        // Events that already exist are counted by the scheduler; later ones by the aggregator.
-        app(Goals::class)->queueBackfill($site->id, $goal, $version, $snapshot);
     }
 
     public function index(Request $request, Website $website, Reports $reports): Response
@@ -68,52 +47,47 @@ class GoalController extends Controller
             }
             $goal->current_version = (int) $current->version;
 
-            return (array) $goal + ['type' => $current->type, 'value' => $current->value, 'threshold' => (int) $current->threshold, 'url' => route('sites.goals.show', [$website, $goal->id]), 'update_url' => route('sites.goals.update', [$website, $goal->id]), 'archive_url' => route('sites.goals.archive', [$website, $goal->id])];
+            return (array) $goal + ['type' => $current->type, 'value' => $current->value, 'match' => $current->match_mode ?? 'exact', 'threshold' => (int) $current->threshold, 'url' => route('sites.goals.show', [$website, $goal->id]), 'update_url' => route('sites.goals.update', [$website, $goal->id]), 'archive_url' => route('sites.goals.archive', [$website, $goal->id])];
         })->filter()->values();
 
-        return Ui::render('goals', ['website' => $website, 'goals' => $goals, 'limit' => self::MAX_ACTIVE, 'period' => $reports->period($request, $website), 'createUrl' => route('sites.goals.store', $website)]);
+        return Ui::render('goals', ['website' => $website, 'goals' => $goals, 'limit' => CreateGoal::MAX_ACTIVE, 'period' => $reports->period($request, $website), 'createUrl' => route('sites.goals.store', $website), 'previewUrl' => route('sites.goals.preview', $website)]);
     }
 
-    public function store(Request $request, Website $website): RedirectResponse
+    public function store(Request $request, Website $website, CreateGoal $create): RedirectResponse
     {
         $this->authorizeSite($website, true);
-        $data = $this->data($request);
-        $id = DB::transaction(function () use ($website, $data): int {
-            // Serialises concurrent creations on the site row so the limit cannot be exceeded.
-            DB::table('websites')->where('id', $website->id)->lockForUpdate()->first();
-            if (DB::table('goals')->where('website_id', $website->id)->whereNull('archived_at')->count() >= self::MAX_ACTIVE) {
-                throw ValidationException::withMessages(['name' => 'A site can have at most '.self::MAX_ACTIVE.' active goals. Archive one first.']);
-            }
-            $id = DB::table('goals')->insertGetId(['website_id' => $website->id, 'name' => $data['name'], 'created_at' => now('UTC'), 'updated_at' => now('UTC')]);
-            $this->version($website, $id, 1, $data);
-
-            return $id;
-        });
+        $id = $create($website, GoalDefinition::fromInput($request->all()));
 
         return redirect()->route('sites.goals.show', [$website, $id]);
     }
 
-    public function update(Request $request, Website $website, int $goal): RedirectResponse
+    public function update(Request $request, Website $website, int $goal, UpdateGoal $update): RedirectResponse
     {
         $this->authorizeSite($website, true);
         $this->definition($website, $goal);
-        $data = $this->data($request);
-        DB::transaction(function () use ($website, $goal, $data): void {
-            $current = DB::table('goals')->where('id', $goal)->lockForUpdate()->firstOrFail();
-            abort_if($current->archived_at, 409);
-            $version = $current->current_version + 1;
-            $this->version($website, $goal, $version, $data);
-            DB::table('goals')->where('id', $goal)->update(['name' => $data['name'], 'current_version' => $version, 'updated_at' => now('UTC')]);
-        });
+        try {
+            $update($website, $goal, GoalDefinition::fromInput($request->all()));
+        } catch (GoalArchived) {
+            abort(409);
+        }
 
         return redirect()->route('sites.goals.show', [$website, $goal])->with('status', 'New goal version saved. Earlier definitions remain available.');
     }
 
-    public function archive(Website $website, int $goal): RedirectResponse
+    /** The most viewed paths of the last 30 days that a path goal would count, while its definition is being typed. */
+    public function preview(Request $request, Website $website, GoalReports $goals): JsonResponse
+    {
+        $this->authorizeSite($website);
+        $definition = GoalDefinition::fromInput(['name' => 'preview', 'type' => 'path', 'match' => $request->query('match'), 'value' => $request->query('value')]);
+
+        return response()->json(['data' => $goals->previewPaths($website, $definition->match, $definition->value)])->header('Cache-Control', 'no-store, private');
+    }
+
+    public function archive(Website $website, int $goal, ArchiveGoal $archive): RedirectResponse
     {
         $this->authorizeSite($website, true);
         $this->definition($website, $goal);
-        DB::table('goals')->where('id', $goal)->update(['archived_at' => now('UTC'), 'updated_at' => now('UTC')]);
+        $archive($website, $goal);
 
         return redirect()->route('sites.goals.index', $website)->with('status', 'Goal archived.');
     }
@@ -137,14 +111,14 @@ class GoalController extends Controller
         [$definition, $version, $period, $report] = $this->load($request, $website, $goal, $reports, $goals);
         $query = $request->only(['period', 'from', 'to', 'filters', 'version']);
 
-        return Ui::render('goal.report', ['website' => $website, 'period' => $period, 'goal' => (array) $definition, 'definition' => (array) $version, 'report' => $report, 'versions' => DB::table('goal_versions')->where('goal_id', $goal)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'updateUrl' => route('sites.goals.update', [$website, $goal]), 'archiveUrl' => route('sites.goals.archive', [$website, $goal]), 'exportUrl' => route('sites.goals.export', ['website' => $website, 'goal' => $goal] + $query), 'apiUrl' => route('sites.goals.api', ['website' => $website, 'goal' => $goal] + $query), 'schedulerStopped' => app(InstanceHealth::class)->schedulerStopped()]);
+        return Ui::render('goal.report', ['website' => $website, 'period' => $period, 'goal' => (array) $definition, 'definition' => (array) $version, 'report' => $report, 'versions' => DB::table('goal_versions')->where('goal_id', $goal)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'updateUrl' => route('sites.goals.update', [$website, $goal]), 'previewUrl' => route('sites.goals.preview', $website), 'archiveUrl' => route('sites.goals.archive', [$website, $goal]), 'exportUrl' => route('sites.goals.export', ['website' => $website, 'goal' => $goal] + $query), 'apiUrl' => route('sites.goals.api', ['website' => $website, 'goal' => $goal] + $query), 'schedulerStopped' => app(InstanceHealth::class)->schedulerStopped()]);
     }
 
     public function api(Request $request, Website $website, int $goal, Reports $reports, GoalReports $goals): JsonResponse
     {
         [$definition, $version, $period, $report] = $this->load($request, $website, $goal, $reports, $goals);
 
-        return response()->json(['goal' => ['id' => $definition->id, 'name' => $definition->name, 'archived' => $definition->archived_at !== null, 'version' => $version->version, 'type' => $version->type, 'value' => $version->value, 'threshold' => (int) $version->threshold], 'period' => ['from' => $period['from'], 'to' => $period['to']]] + $report)->header('Cache-Control', 'no-store, private');
+        return response()->json(['goal' => ['id' => $definition->id, 'name' => $definition->name, 'archived' => $definition->archived_at !== null, 'version' => $version->version, 'type' => $version->type, 'value' => $version->value, 'threshold' => (int) $version->threshold, 'match' => $version->match_mode ?? 'exact'], 'period' => ['from' => $period['from'], 'to' => $period['to']]] + $report)->header('Cache-Control', 'no-store, private');
     }
 
     public function export(Request $request, Website $website, int $goal, Reports $reports, GoalReports $goals): StreamedResponse

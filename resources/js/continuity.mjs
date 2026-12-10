@@ -13,6 +13,10 @@ export const kindLabels = {
     core_version: "Update",
     tracker_version: "Tracker",
     rebuild: "Rebuild",
+    measurement_start: "Measurement start",
+    auto_outbound: "Outbound links",
+    auto_downloads: "Downloads",
+    auto_not_found: "Pages not found",
 };
 const scopeTexts = {
     all: "all reports",

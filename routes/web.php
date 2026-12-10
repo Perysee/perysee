@@ -81,6 +81,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/journey-reports/{report}/export', [FunnelController::class, 'export'])->name('sites.journeys.export');
         Route::get('/sites/{website}/goals', [GoalController::class, 'index'])->name('sites.goals.index');
         Route::post('/sites/{website}/goals', [GoalController::class, 'store'])->name('sites.goals.store');
+        Route::get('/sites/{website}/goals/preview', [GoalController::class, 'preview'])->name('sites.goals.preview');
         Route::get('/sites/{website}/goals/{goal}', [GoalController::class, 'show'])->name('sites.goals.show');
         Route::put('/sites/{website}/goals/{goal}', [GoalController::class, 'update'])->name('sites.goals.update');
         Route::delete('/sites/{website}/goals/{goal}', [GoalController::class, 'archive'])->name('sites.goals.archive');

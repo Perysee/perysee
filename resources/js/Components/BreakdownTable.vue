@@ -22,6 +22,8 @@ const columns = [
         header:
             {
                 path: "Page",
+                entry_path: "Entry page",
+                exit_path: "Exit page",
                 source: "Source",
                 campaign: "Campaign",
                 event: "Event",
@@ -34,7 +36,7 @@ const columns = [
     },
     {
         accessorKey: "count",
-        header: props.type === "event" ? "Events" : "Pageviews",
+        header: props.type === "event" ? "Events" : ["entry_path", "exit_path"].includes(props.type) ? "Sessions" : "Pageviews",
         meta: { class: { th: "text-right", td: "" } },
     },
     {
@@ -153,7 +155,7 @@ const share = (row) =>
         <span>{{
             compact
                 ? `${visible.length} values`
-                : `${visible.length} values shown, as a share of matching ${type === "event" ? "events" : "pageviews"}`
+                : `${visible.length} values shown, as a share of matching ${type === "event" ? "events" : ["entry_path", "exit_path"].includes(type) ? "sessions" : "pageviews"}`
         }}</span
         ><UButton
             v-if="compact && reportUrl"

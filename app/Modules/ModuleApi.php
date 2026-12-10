@@ -26,4 +26,16 @@ final class ModuleApi
      * to a branding resolver (ModuleProvider::brand), with its optional favicon and dark logo. Additions inside API 1.
      */
     public const CHART_MARKERS_SINCE = '0.11.0';
+
+    /**
+     * The first Perysee release with the goal and funnel actions (App\Goals, App\Funnels): create, update and archive
+     * from a checked definition, with the rules and limits of the interface. Additions inside API 1.
+     */
+    public const ACTIONS_SINCE = '0.13.0';
+
+    /**
+     * The first Perysee release with the read facade for modules (App\Modules\Reports\ModuleReports): totals, series,
+     * breakdowns, goals and comparisons of a site, from the consolidated statistics. Additions inside API 1.
+     */
+    public const READ_API_SINCE = '0.13.0';
 }

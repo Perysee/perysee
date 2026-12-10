@@ -31,7 +31,7 @@ final class ContinuityLog
 
     public const SCOPES = ['all', 'sessions', 'pageviews', 'events', 'goals', 'segments'];
 
-    public const KINDS = ['tracking_mode', 'consent', 'allowed_domains', 'excluded_paths', 'currency', 'timezone', 'retention_change', 'retention_purge', 'storage_tier', 'core_version', 'tracker_version', 'rebuild'];
+    public const KINDS = ['tracking_mode', 'consent', 'allowed_domains', 'excluded_paths', 'currency', 'timezone', 'retention_change', 'retention_purge', 'storage_tier', 'core_version', 'tracker_version', 'rebuild', 'measurement_start', 'auto_outbound', 'auto_downloads', 'auto_not_found'];
 
     /** Days an entry is kept (the statistics retention default), and the rows kept per site or for the instance. */
     public const RETENTION_DAYS = 1095;
@@ -53,6 +53,10 @@ final class ContinuityLog
         'excluded_paths' => ['excluded_paths', 'all'],
         'currency' => ['currency', 'events'],
         'timezone' => ['timezone', 'all'],
+        // Automatic events add to the custom events from the day they are turned on or off.
+        'track_outbound' => ['auto_outbound', 'events'],
+        'track_downloads' => ['auto_downloads', 'events'],
+        'track_404' => ['auto_not_found', 'events'],
     ];
 
     /**
@@ -195,7 +199,7 @@ final class ContinuityLog
     private function normalise(string $field, mixed $value): mixed
     {
         return match ($field) {
-            'consent_required' => (bool) $value,
+            'consent_required', 'track_outbound', 'track_downloads', 'track_404' => (bool) $value,
             'allowed_domains', 'excluded_paths' => $this->set($value),
             default => $value === null ? null : (string) $value,
         };

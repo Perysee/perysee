@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\DB;
 
 class DimensionReports
 {
+    /**
+     * Dimensions counted per session (sessions mode): the first and the last page, written by the aggregator and by
+     * perysee:close-sessions. They have no column in the cross-filtered statistics, so filters make them unavailable.
+     */
+    public const SESSION_DIMENSIONS = ['entry_path', 'exit_path'];
+
     private function dimensionExpression(string $type): string
     {
         if ($type !== 'source') {
@@ -27,6 +33,9 @@ class DimensionReports
     private function dimensionQuery(Website $site, array $period, string $type, ?string $value): Builder
     {
         $query = DB::table('stats_dimension_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$period['from'], $period['to']])->where('dimension_type', $type);
+        if (! empty($period['filters']) && in_array($type, self::SESSION_DIMENSIONS, true)) {
+            $query->whereRaw('1 = 0');
+        }
         $expression = $this->dimensionExpression($type);
         if ($type === 'source' && (($period['source_group'] ?? 'all') === 'ai' || ! empty($period['provider']))) {
             $providers = empty($period['provider']) ? Sources::PROVIDERS : array_intersect_key(Sources::PROVIDERS, [$period['provider'] => true]);
@@ -41,7 +50,7 @@ class DimensionReports
 
     public function dimensions(Website $site, array $period, string $type = 'path', ?string $value = null): array
     {
-        if (! empty($period['filters'])) {
+        if (! empty($period['filters']) && ! in_array($type, self::SESSION_DIMENSIONS, true)) {
             return app(SegmentReports::class)->dimensionReport($site, $period, $type, $value)['data'];
         }
 
@@ -67,7 +76,8 @@ class DimensionReports
 
     public function dimensionReport(Website $site, array $period, string $type, ?string $value = null): array
     {
-        if (! empty($period['filters'])) {
+        $sessions = in_array($type, self::SESSION_DIMENSIONS, true);
+        if (! empty($period['filters']) && ! $sessions) {
             return app(SegmentReports::class)->dimensionReport($site, $period, $type, $value);
         }
         $query = $this->dimensionQuery($site, $period, $type, $value);
@@ -77,7 +87,7 @@ class DimensionReports
         for ($day = Carbon::parse($period['from']); $day->toDateString() <= $period['to']; $day->addDay()) {
             $date = $day->toDateString();
             $count = (int) ($daily->get($date)->count ?? 0);
-            $series[] = ['date' => $date, 'label' => $date, 'pageviews' => $type === 'event' ? 0 : $count, 'custom_events' => $type === 'event' ? $count : 0, 'sessions' => null];
+            $series[] = ['date' => $date, 'label' => $date, 'pageviews' => $type === 'event' || $sessions ? 0 : $count, 'custom_events' => $type === 'event' ? $count : 0, 'sessions' => $sessions ? $count : null];
         }
 
         return ['map' => $type === 'country' ? (clone $query)->select('dimension_value AS value')->selectRaw('SUM(metric_count) AS count')->groupBy('dimension_value')->limit(300)->get()->map(fn ($row) => ['value' => $row->value, 'count' => (int) $row->count])->all() : [], 'total' => (int) $daily->sum('count'), 'distinct_values' => $top['distinct'], 'granularity' => 'day', 'series' => $series, 'data' => $top['data']];

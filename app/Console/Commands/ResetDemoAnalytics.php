@@ -8,6 +8,8 @@ use App\Analytics\InstanceHealth;
 use App\Analytics\Maintenance\SiteTables;
 use App\Analytics\Reporting\JourneyReports;
 use App\Analytics\Reporting\Reports;
+use App\Funnels\CreateFunnel;
+use App\Funnels\FunnelDefinition;
 use App\Models\Website;
 use Illuminate\Console\Command;
 use Illuminate\Http\Request;
@@ -121,8 +123,7 @@ class ResetDemoAnalytics extends Command
         $ids = $health->get('demo_funnels:'.$site->id, []);
         foreach ($presets as $name => $steps) {
             if (! isset($ids[$name]) || ! DB::table('funnels')->where('website_id', $site->id)->where('id', $ids[$name])->exists()) {
-                $ids[$name] = DB::table('funnels')->insertGetId(['website_id' => $site->id, 'name' => $name, 'current_version' => 1, 'created_at' => now('UTC'), 'updated_at' => now('UTC')]);
-                DB::table('funnel_versions')->insert(['website_id' => $site->id, 'funnel_id' => $ids[$name], 'version' => 1, 'steps' => json_encode($steps, JSON_THROW_ON_ERROR), 'created_at' => now('UTC')]);
+                $ids[$name] = app(CreateFunnel::class)($site, FunnelDefinition::fromInput(['name' => $name, 'steps' => $steps]));
             }
         }
         $health->put('demo_funnels:'.$site->id, $ids);
