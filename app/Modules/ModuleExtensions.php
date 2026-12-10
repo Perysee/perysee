@@ -38,6 +38,9 @@ final class ModuleExtensions
     /** @var array<string, Closure(Website, string, string): array<int, mixed>> */
     private array $chartMarkers = [];
 
+    /** @var array<string, true> Modules that serve API routes, by id. */
+    private array $apiModules = [];
+
     public const MAX_MARKERS = 100;
 
     public function addNavigation(string $module, string $zone, string $label, string $icon, string $route): void
@@ -113,6 +116,17 @@ final class ModuleExtensions
     /**
      * @param  Closure(Website, string, string): array<int, mixed>  $resolver
      */
+    public function api(string $module): void
+    {
+        $this->apiModules[$module] = true;
+    }
+
+    /** @return list<string> The modules that serve API routes, whatever the site. */
+    public function apiModules(): array
+    {
+        return array_keys($this->apiModules);
+    }
+
     public function chartMarkers(string $module, Closure $resolver): void
     {
         $this->chartMarkers[$module] = $resolver;
