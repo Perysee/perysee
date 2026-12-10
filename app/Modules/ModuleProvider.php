@@ -6,8 +6,11 @@ namespace App\Modules;
 
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\EnsureModuleActiveForSite;
+use App\Http\Middleware\EnsureModuleApiAccess;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Http\Middleware\ResolveApiToken;
 use App\Models\Website;
+use App\Modules\Api\ModuleApiRoutes;
 use App\Modules\Contracts\DomainEvent;
 use App\Modules\Contracts\NotificationChannel;
 use App\Modules\Contracts\ReportSource;
@@ -17,6 +20,7 @@ use App\Modules\Reports\ReportSources;
 use Closure;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -44,6 +48,48 @@ abstract class ModuleProvider extends ServiceProvider
             ->group($file);
         Route::getRoutes()->refreshNameLookups();
         Route::getRoutes()->refreshActionLookups();
+    }
+
+    /**
+     * Read-only routes for API clients, served under /api/v1/modules/{id} with the errors, rate limit and CORS of the
+     * API. A request needs a site token with the scope "module:{id}" (offered when the token is created, for a module
+     * active on its site); read its site with {@see ModuleApiRoutes::site()}. Only GET routes are
+     * accepted: a file that declares another method refuses to load and the module is reported as failing.
+     *
+     * Available from the Perysee release in {@see ModuleApi::MODULE_API_SINCE}: `module.json` must require it in "core".
+     */
+    protected function loadApiRoutes(string $file): void
+    {
+        $id = $this->module->manifest->id;
+        if (version_compare($this->module->manifest->core, ModuleApi::MODULE_API_SINCE, '<')) {
+            throw new InvalidManifest("Module {$id} serves API routes, which need Perysee ".ModuleApi::MODULE_API_SINCE.' or later: set "core" to at least that version in module.json.');
+        }
+        $this->ensureReadOnly($id, $file);
+        Route::middleware([ResolveApiToken::class, EnsureModuleApiAccess::class.':'.$id])
+            ->prefix('api/v1/modules/'.$id)
+            ->name('api.v1.modules.'.$id.'.')
+            ->group($file);
+        Route::getRoutes()->refreshNameLookups();
+        Route::getRoutes()->refreshActionLookups();
+        $this->app->make(ModuleExtensions::class)->api($id);
+    }
+
+    /** Reads the routes of $file into a router of its own first, so that a refused file adds no route at all. */
+    private function ensureReadOnly(string $id, string $file): void
+    {
+        $real = Route::getFacadeRoot();
+        $probe = new Router($this->app->make('events'), $this->app);
+        Route::swap($probe);
+        try {
+            $probe->group([], $file);
+        } finally {
+            Route::swap($real);
+        }
+        foreach ($probe->getRoutes()->getRoutes() as $route) {
+            if (array_diff($route->methods(), ['GET', 'HEAD']) !== []) {
+                throw new InvalidManifest("Module {$id} declares {$route->uri()} for ".implode(', ', $route->methods()).': the API of a module is read-only (GET).');
+            }
+        }
     }
 
     /**

@@ -38,4 +38,10 @@ final class ModuleApi
      * breakdowns, goals and comparisons of a site, from the consolidated statistics. Additions inside API 1.
      */
     public const READ_API_SINCE = '0.13.0';
+
+    /**
+     * The first Perysee release with API routes for modules (ModuleProvider::loadApiRoutes): read-only routes under
+     * /api/v1/modules/{id}, behind a site token that carries the scope "module:{id}". Additions inside API 1.
+     */
+    public const MODULE_API_SINCE = '0.14.0';
 }
