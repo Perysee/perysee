@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Analytics\Reporting\DimensionReports;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\ReportSections;
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
 /** The overview, the time series and the dimension reports. Every field comes from an allow-list in ReportPresenter. */
 class ReportController extends Controller
 {
-    private const DIMENSIONS = ['path', 'source', 'campaign', 'device', 'device_brand', 'browser', 'country', 'event'];
+    private const DIMENSIONS = ['path', 'entry_path', 'exit_path', 'source', 'campaign', 'device', 'device_brand', 'browser', 'country', 'event'];
 
     public function __construct(private Reports $reports, private ReportPresenter $presenter) {}
 
@@ -75,7 +76,8 @@ class ReportController extends Controller
             'period' => ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone],
             'total' => $report['total'],
             'distinct_values' => $report['distinct_values'],
-            'series' => array_map(fn (array $point): array => ['date' => $point['date'], 'pageviews' => $point['pageviews'], 'custom_events' => $point['custom_events']], $report['series']),
+            // Entry and exit pages count sessions, not pageviews.
+            'series' => array_map(fn (array $point): array => in_array($dimension, DimensionReports::SESSION_DIMENSIONS, true) ? ['date' => $point['date'], 'sessions' => $point['sessions']] : ['date' => $point['date'], 'pageviews' => $point['pageviews'], 'custom_events' => $point['custom_events']], $report['series']),
             'rows' => $report['data'],
         ], 'meta' => ['api_version' => 1, 'limit' => 100, 'truncated' => $report['distinct_values'] > count($report['data'])]]);
     }

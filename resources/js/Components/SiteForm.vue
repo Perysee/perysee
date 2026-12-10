@@ -13,6 +13,9 @@ const form = useForm({
     excluded_paths: (props.website.excluded_paths || []).join("\n"),
     tracking_mode: props.website.tracking_mode || "pageviews",
     consent_required: props.website.consent_required ?? true,
+    track_outbound: props.website.track_outbound ?? false,
+    track_downloads: props.website.track_downloads ?? false,
+    track_404: props.website.track_404 ?? false,
 });
 const removal = useForm({ confirmation: "" });
 const editing = computed(() => !!props.website.id);
@@ -148,6 +151,23 @@ const submit = () =>
                 icon="i-tabler-shield-lock"
                 title="Publisher assessment"
                 description="You are choosing automatic measurement. Assess your audience, purposes and applicable rules. Country lookup does not decide whether consent is required." />
+            <UFormField
+                label="Automatic tracking"
+                description="Sent as custom events. Off by default: turn on what you need."
+                ><div class="space-y-3 mt-1">
+                    <USwitch
+                        v-model="form.track_outbound"
+                        label="Outbound links"
+                        description="Event outbound with the domain of the link, never its address." />
+                    <USwitch
+                        v-model="form.track_downloads"
+                        label="Downloads"
+                        description="Event download for PDF, ZIP, Office, CSV, MP3, MP4, DMG and EXE links, with the extension and the file name." />
+                    <USwitch
+                        v-model="form.track_404"
+                        label="Pages not found"
+                        description='Event not_found with the path, on pages that declare &lt;meta name="perysee:status" content="404"&gt;.' /></div
+            ></UFormField>
             <p class="data-note">
                 Update your tracking snippet after changing measurement
                 settings.

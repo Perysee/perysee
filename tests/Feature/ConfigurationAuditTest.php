@@ -89,7 +89,7 @@ class ConfigurationAuditTest extends TestCase
         $ids = array_map(fn (Check $check): string => $check->id(), (new ConfigurationAudit)->checks(AuditProfile::generic()));
 
         $this->assertSame($ids, array_values(array_unique($ids)));
-        $this->assertSame(['retention.raw', 'retention.stats', 'measurement.mode_consent', 'measurement.cookie', 'measurement.address', 'sites.allowed_domains', 'instance.https', 'instance.scheduler', 'instance.backup', 'instance.version', 'instance.storage', 'access.two_factor', 'access.administrators', 'history.continuity'], $ids);
+        $this->assertSame(['retention.raw', 'retention.stats', 'measurement.mode_consent', 'measurement.cookie', 'measurement.address', 'sites.allowed_domains', 'sites.auto_tracking', 'instance.https', 'instance.scheduler', 'instance.backup', 'instance.version', 'instance.storage', 'access.two_factor', 'access.administrators', 'history.continuity'], $ids);
     }
 
     public function test_a_check_that_throws_becomes_an_unavailable_finding_and_the_others_still_run(): void
@@ -233,7 +233,7 @@ class ConfigurationAuditTest extends TestCase
             ->has('profiles', 2)
             ->where('profiles.0.active', true)
             ->has('categories', 6)
-            ->has('findings', 14)
+            ->has('findings', 15)
             ->has('findings.0', fn (Assert $finding) => $finding->hasAll(['id', 'category', 'title', 'status', 'value', 'threshold', 'explanation', 'slug', 'setting_url']))
             ->where('counts.ok', fn ($ok) => is_int($ok))
             ->where('healthUrl', '/health')

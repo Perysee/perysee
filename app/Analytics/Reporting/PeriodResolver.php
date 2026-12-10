@@ -15,7 +15,7 @@ class PeriodResolver
             'period' => ['sometimes', 'in:today,7d,30d'],
             'from' => ['nullable', 'required_with:to', 'date_format:Y-m-d'],
             'to' => ['nullable', 'required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'dimension' => ['sometimes', 'in:path,source,campaign,device,event,country,browser,device_brand'],
+            'dimension' => ['sometimes', 'in:path,entry_path,exit_path,source,campaign,device,event,country,browser,device_brand'],
             'source_group' => ['sometimes', 'in:all,ai'], 'provider' => ['nullable', 'in:chatgpt,claude,perplexity,gemini,copilot,grok'],
             'value' => ['nullable', 'string', 'max:512'], 'granularity' => ['sometimes', 'in:day,hour'],
             'compare' => ['sometimes', 'in:previous'],
@@ -26,16 +26,32 @@ class PeriodResolver
         };
         $from = $input['from'] ?? $today->copy()->subDays($days)->toDateString();
         $to = $input['to'] ?? $today->toDateString();
+
+        return array_merge($this->fromRange($site, $from, $to, $input['granularity'] ?? null), ['filters' => app(Filters::class)->parse($request), 'source_group' => $input['source_group'] ?? 'all', 'provider' => $input['provider'] ?? null, 'compare' => $input['compare'] ?? null]);
+    }
+
+    /**
+     * A period of whole local days without filters, as period() builds it from a request: from and to are local dates
+     * (Y-m-d), start and end the UTC bounds [start, end). By default one day is read by hour, several by day.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException for an unordered range, one longer than three years or ending after today, or hours
+     *                             over more than one day.
+     */
+    public function fromRange(Website $site, string $from, string $to, ?string $granularity = null): array
+    {
+        $today = now($site->timezone)->startOfDay();
         $start = Carbon::createFromFormat('!Y-m-d', $from, $site->timezone);
         $end = Carbon::createFromFormat('!Y-m-d', $to, $site->timezone);
         if ($start->gt($end) || $end->gt($today) || $start->diffInDays($end) > 1095) {
             throw ValidationException::withMessages(['from' => 'Choose an ordered date range of at most three years, ending today or earlier.']);
         }
-        if (($input['granularity'] ?? 'day') === 'hour' && $from !== $to) {
+        if (($granularity ?? 'day') === 'hour' && $from !== $to) {
             throw ValidationException::withMessages(['granularity' => 'Hourly reports require one local calendar day.']);
         }
 
-        return ['from' => $from, 'to' => $to, 'start' => $start->copy()->utc(), 'end' => $end->copy()->addDay()->utc(), 'granularity' => $input['granularity'] ?? ($from === $to ? 'hour' : 'day'), 'filters' => app(Filters::class)->parse($request), 'source_group' => $input['source_group'] ?? 'all', 'provider' => $input['provider'] ?? null, 'compare' => $input['compare'] ?? null];
+        return ['from' => $from, 'to' => $to, 'start' => $start->copy()->utc(), 'end' => $end->copy()->addDay()->utc(), 'granularity' => $granularity ?? ($from === $to ? 'hour' : 'day'), 'filters' => [], 'source_group' => 'all', 'provider' => null, 'compare' => null];
     }
 
     /**

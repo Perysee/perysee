@@ -21,7 +21,7 @@ class GoalController extends Controller
 
     private function describe(object $goal, object $version): array
     {
-        return ['id' => (int) $goal->id, 'name' => $goal->name, 'archived' => $goal->archived_at !== null, 'version' => (int) $version->version, 'type' => $version->type, 'value' => $version->value, 'threshold' => (int) $version->threshold];
+        return ['id' => (int) $goal->id, 'name' => $goal->name, 'archived' => $goal->archived_at !== null, 'version' => (int) $version->version, 'type' => $version->type, 'value' => $version->value, 'threshold' => (int) $version->threshold, 'match' => $version->match_mode ?? 'exact'];
     }
 
     public function index(Request $request): JsonResponse

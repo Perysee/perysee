@@ -38,9 +38,9 @@ class Reports
      * @param  bool  $totalsOnly  skip the series, and skip a site whose statistics are being rebuilt altogether
      * @return array<string, mixed>
      */
-    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false): array
+    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false, ?array $previous = null): array
     {
-        return app(ComparisonReliability::class)->comparison($site, $period, $current, $totalsOnly, $withSeries);
+        return app(ComparisonReliability::class)->comparison($site, $period, $current, $totalsOnly, $withSeries, $previous);
     }
 
     /**

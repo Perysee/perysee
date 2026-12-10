@@ -1,0 +1,94 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { browser } from './harness.mjs';
+
+// Automatic tracking (tracker 1.3.0): outbound links, downloads and pages that were not found, each enabled by an
+// attribute of the script and sent as ordinary events, so consent, excluded paths and property limits apply.
+const sources = ['resources/js/lueur.js', 'public/tracker/lueur.v1.js'];
+const events = page => page.sent().map(item => item.data).filter(data => data.type === 'event');
+
+for (const file of sources) {
+    const source = readFileSync(file, 'utf8');
+    const open = (attributes, options = {}) => browser(source, { required: false, attributes, ...options });
+
+    test(`${file}: an outbound link sends its domain only`, () => {
+        const page = open({ outbound: 'true' });
+        page.click('https://Partner.org/offer/42?email=someone@example.org#top');
+        const [event] = events(page);
+        assert.equal(event.event_name, 'outbound');
+        assert.deepEqual(event.props, { domain: 'partner.org' });
+        assert.equal(event.path, '/');
+        assert.ok(!JSON.stringify(event).includes('offer') && !JSON.stringify(event).includes('someone'), 'Neither the path nor the query of the link leaves the page.');
+        assert.equal(page.documentListeners.click.length, 1);
+        assert.equal(page.documentListeners.click[0].capture, true);
+    });
+
+    test(`${file}: internal links, allowed domains and other schemes are not outbound`, () => {
+        const page = open({ outbound: 'true', allowedDomains: 'shop.example.com,example.com' });
+        page.click('/about').click('https://example.com/pricing').click('https://shop.example.com/cart');
+        page.click('mailto:hello@partner.org').click('tel:+33100000000').click('javascript:void(0)').click(null);
+        assert.deepEqual(events(page), []);
+    });
+
+    test(`${file}: a download sends the extension and the file name, before any outbound check`, () => {
+        const page = open({ outbound: 'true', downloads: 'true' });
+        page.click('https://cdn.partner.org/files/Annual%20Report.PDF?token=abc');
+        page.click('/files/' + 'n'.repeat(80) + '.zip');
+        const [report, long] = events(page);
+        assert.equal(report.event_name, 'download');
+        assert.deepEqual(report.props, { ext: 'pdf', file: 'Annual Report.PDF' });
+        assert.equal(long.props.ext, 'zip');
+        assert.equal(Array.from(long.props.file).length, 64);
+        assert.equal(events(page).length, 2, 'A download to another domain is not also an outbound link.');
+    });
+
+    test(`${file}: only the closed list of extensions counts as a download`, () => {
+        const page = open({ downloads: 'true' });
+        for (const ext of ['pdf', 'zip', 'docx', 'xlsx', 'pptx', 'csv', 'mp3', 'mp4', 'dmg', 'exe']) page.click('/f/file.' + ext);
+        page.click('/page.html').click('/archive.tar.gz').click('/folder.pdf/').click('/pdf');
+        assert.deepEqual(events(page).map(event => event.props.ext), ['pdf', 'zip', 'docx', 'xlsx', 'pptx', 'csv', 'mp3', 'mp4', 'dmg', 'exe']);
+    });
+
+    test(`${file}: a page marked 404 by its meta tag sends not_found after the pageview`, () => {
+        const page = open({ notFound: 'auto' }, { status: '404', path: '/old/page?ref=mail' });
+        const sent = page.sent().map(item => item.data);
+        assert.deepEqual(sent.map(data => data.type), ['pageview', 'event']);
+        assert.equal(sent[1].event_name, 'not_found');
+        assert.deepEqual(sent[1].props, { path: '/old/page' });
+        assert.equal(events(open({ notFound: 'auto' }, { status: '200' })).length, 0);
+        assert.equal(events(open({ notFound: 'auto' })).length, 0);
+    });
+
+    test(`${file}: the attribute data-not-found="true" marks the page itself`, () => {
+        const page = open({ notFound: 'true' }, { path: '/missing/12345' });
+        const [event] = events(page);
+        assert.equal(event.event_name, 'not_found');
+        assert.deepEqual(event.props, { path: '/missing/:redacted' });
+    });
+
+    test(`${file}: nothing is tracked automatically when the options are off`, () => {
+        const page = open({}, { status: '404' });
+        page.click('https://partner.org/').click('/file.pdf');
+        assert.deepEqual(events(page), []);
+        assert.equal(page.documentListeners.click, undefined, 'No listener is added for nothing.');
+        assert.deepEqual(events(open({ outbound: 'false', downloads: 'no', notFound: 'false' }, { status: '404' }).click('https://partner.org/').click('/a.pdf')), []);
+    });
+
+    test(`${file}: automatic events wait for consent like the others`, () => {
+        const page = browser(source, { required: true, attributes: { outbound: 'true', notFound: 'auto' }, status: '404', path: '/gone' });
+        page.click('https://partner.org/');
+        assert.equal(page.sent().length, 0);
+        page.api.consent(true);
+        page.click('https://partner.org/');
+        assert.deepEqual(page.sent().map(item => item.data.event_name ?? item.data.type), ['pageview', 'not_found', 'outbound']);
+        page.api.consent(true);
+        assert.equal(events(page).filter(event => event.event_name === 'not_found').length, 1, 'One not_found per page.');
+    });
+
+    test(`${file}: excluded paths stop automatic events too`, () => {
+        const page = open({ outbound: 'true', downloads: 'true', notFound: 'auto', excludePaths: '/private*' }, { status: '404', path: '/private/area' });
+        page.click('https://partner.org/').click('/doc.pdf');
+        assert.equal(page.sent().length, 0);
+    });
+}

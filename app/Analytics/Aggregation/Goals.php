@@ -5,6 +5,7 @@ namespace App\Analytics\Aggregation;
 use App\Analytics\Continuity\ContinuityLog;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\Filters;
+use App\Goals\PathMatcher;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -122,7 +123,10 @@ class Goals
                     return 0;
                 }
                 $query = DB::table('events')->where('website_id', $site->id)->where('id', '>', $state['cursor'])->where('id', '<=', $state['snapshot'])
-                    ->where('event_type', $goal->type === 'event' ? 2 : 1)->where($goal->type === 'event' ? 'event_name' : 'path', $goal->value);
+                    ->where('event_type', $goal->type === 'event' ? 2 : 1);
+                // A pattern is pre-filtered with LIKE (a superset); process() decides with PathMatcher, as for live events.
+                $like = $goal->type === 'path' ? PathMatcher::like($goal->match_mode, $goal->value) : null;
+                $like === null ? $query->where($goal->type === 'event' ? 'event_name' : 'path', $goal->value) : $query->whereRaw("path LIKE ? ESCAPE '!'", [$like]);
                 $rows = $query->orderBy('id')->limit($limit)->get();
                 $firsts = $this->firstEvents($rows);
                 $this->process($rows->map(fn ($event): array => [$event, $site])->all(), [$site->id => [$goal]], fn (int $s, string $key): ?object => $firsts[$s.'|'.$key] ?? null, false);
@@ -154,7 +158,7 @@ class Goals
         $goals = [];
         $rows = DB::table('goals')->join('goal_versions', fn ($join) => $join->on('goal_versions.goal_id', '=', 'goals.id')->on('goal_versions.version', '=', 'goals.current_version'))
             ->whereIn('goals.website_id', $sites)->whereNull('goals.archived_at')
-            ->get(['goals.website_id', 'goals.id as goal_id', 'goal_versions.version', 'goal_versions.type', 'goal_versions.value', 'goal_versions.threshold', 'goal_versions.snapshot_id']);
+            ->get(['goals.website_id', 'goals.id as goal_id', 'goal_versions.version', 'goal_versions.type', 'goal_versions.value', 'goal_versions.threshold', 'goal_versions.match_mode', 'goal_versions.snapshot_id']);
         foreach ($rows as $row) {
             $goals[$row->website_id][] = $row;
         }
@@ -165,7 +169,7 @@ class Goals
     private function version(int $goal, int $version): ?object
     {
         return DB::table('goal_versions')->join('goals', 'goals.id', '=', 'goal_versions.goal_id')->where('goal_versions.goal_id', $goal)->where('goal_versions.version', $version)->whereNull('goals.archived_at')
-            ->first(['goals.website_id', 'goals.id as goal_id', 'goal_versions.version', 'goal_versions.type', 'goal_versions.value', 'goal_versions.threshold', 'goal_versions.snapshot_id']);
+            ->first(['goals.website_id', 'goals.id as goal_id', 'goal_versions.version', 'goal_versions.type', 'goal_versions.value', 'goal_versions.threshold', 'goal_versions.match_mode', 'goal_versions.snapshot_id']);
     }
 
     /**
@@ -197,7 +201,7 @@ class Goals
 
     private function matches(object $event, object $goal): bool
     {
-        return $goal->type === 'event' ? $event->event_type === 2 && $event->event_name === $goal->value : $event->event_type === 1 && $event->path === $goal->value;
+        return $goal->type === 'event' ? $event->event_type === 2 && $event->event_name === $goal->value : $event->event_type === 1 && PathMatcher::matches($goal->match_mode, $goal->value, (string) $event->path);
     }
 
     private function ms(string $time): int

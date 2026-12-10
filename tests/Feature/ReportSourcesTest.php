@@ -76,12 +76,13 @@ class ReportSourcesTest extends TestCase
 
     public function test_the_core_provides_a_traffic_source_read_from_the_consolidated_statistics(): void
     {
-        $site = Website::factory()->create(['timezone' => 'UTC']);
+        $site = Website::factory()->create(['timezone' => 'UTC', 'tracking_mode' => 'sessions']);
         $other = Website::factory()->create();
         $goal = DB::table('goals')->insertGetId(['website_id' => $site->id, 'name' => 'Signup', 'current_version' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('goal_versions')->insert(['website_id' => $site->id, 'goal_id' => $goal, 'version' => 1, 'type' => 'event', 'value' => 'signup', 'threshold' => 1, 'snapshot_id' => 0, 'created_at' => now()]);
         $metrics = ['pageviews' => 0, 'custom_events' => 0, 'sessions' => 0, 'session_pageviews' => 0, 'unknown_pageviews' => 0, 'dimension_pageviews' => 0, 'country_pageviews' => 0];
         foreach (['2026-10-31' => 100, '2026-11-01' => 10, '2026-11-07' => 5, '2026-11-08' => 100] as $date => $pageviews) {
-            DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => $date, 'pageviews' => $pageviews, 'sessions' => 2, 'custom_events' => 1] + $metrics);
+            DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => $date, 'pageviews' => $pageviews, 'session_pageviews' => $pageviews, 'sessions' => 2, 'custom_events' => 1] + $metrics);
         }
         DB::table('stats_daily')->insert(['website_id' => $other->id, 'stat_date' => '2026-11-02', 'pageviews' => 999] + $metrics);
         foreach (['2026-11-03' => 4, '2026-11-09' => 50] as $date => $conversions) {
@@ -96,6 +97,18 @@ class ReportSourcesTest extends TestCase
         $this->assertSame([['label' => 'Pageviews', 'value' => '15'], ['label' => 'Sessions', 'value' => '4'], ['label' => 'Custom events', 'value' => '2']], $traffic[0]->rows);
         $this->assertSame('Goal conversions', $traffic[1]->title);
         $this->assertSame([['label' => 'Signup', 'value' => '4']], $traffic[1]->rows);
+    }
+
+    public function test_the_traffic_source_says_when_sessions_were_not_measured(): void
+    {
+        $site = Website::factory()->create(['timezone' => 'UTC', 'tracking_mode' => 'pageviews']);
+        DB::table('stats_daily')->insert(['website_id' => $site->id, 'stat_date' => '2026-11-02', 'pageviews' => 7, 'custom_events' => 0, 'sessions' => 0, 'session_pageviews' => 0, 'unknown_pageviews' => 0, 'dimension_pageviews' => 0, 'country_pageviews' => 0]);
+
+        [$from, $to] = $this->period();
+        $traffic = $this->sources()->collect($site->id, $from, $to)[0]['sections'];
+
+        $this->assertSame([['label' => 'Pageviews', 'value' => '7'], ['label' => 'Sessions', 'value' => 'Not measured'], ['label' => 'Custom events', 'value' => '0']], $traffic[0]->rows);
+        $this->assertCount(1, $traffic);
     }
 
     public function test_a_module_source_is_collected_with_the_site_and_the_period(): void

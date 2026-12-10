@@ -81,7 +81,8 @@ class Aggregator
             return 0;
         }
         $sites = DB::table('websites')->whereIn('id', $events->pluck('website_id')->unique())->get()->keyBy('id');
-        $daily = $hourly = $dimensions = $sessionDeltas = [];
+        $daily = $hourly = $sessionDeltas = [];
+        $dimensions = new DimensionCounters;
         $segments = app(Segments::class);
         $measured = $this->measuredSessions($events);
         $touched = [];
@@ -134,29 +135,44 @@ class Aggregator
                 $values = ['event' => $event->event_name ?: 'unknown'];
             }
             foreach ($values as $type => $value) {
-                $key = implode('|', [$site->id, $date, $type, hash('sha256', $value)]);
-                $dimensions[$key] ??= ['website_id' => $site->id, 'stat_date' => $date, 'dimension_type' => $type, 'dimension_hash' => hash('sha256', $value), 'dimension_value' => $value, 'metric_count' => 0];
-                $dimensions[$key]['metric_count']++;
+                $dimensions->add($site->id, $date, $type, $value);
             }
-            if ($event->event_type === 1 && $event->session_key) {
+            if ($event->session_key) {
                 $slot = $site->id.'|'.$event->session_key;
                 $session = $measured[$slot] ?? null;
-                if (! $session) {
-                    $measured[$slot] = (object) ['website_id' => $site->id, 'session_key' => $event->session_key, 'first_seen_at' => $event->received_at, 'last_seen_at' => $event->received_at];
+                $received = Carbon::parse($event->received_at);
+                // A session closed by perysee:close-sessions that sees a pageview again after the idle delay is a
+                // new session in the same row; anything else that arrives for it changes nothing more.
+                $resumed = $session && $session->closed_at !== null && $event->event_type === 1
+                    && $received->gt(Carbon::parse($session->last_seen_at)->addMinutes(SessionCloser::IDLE_MINUTES));
+                if ($event->event_type === 1 && (! $session || $resumed)) {
+                    $measured[$slot] = (object) ['website_id' => $site->id, 'session_key' => $event->session_key, 'first_seen_at' => $event->received_at, 'last_seen_at' => $event->received_at,
+                        'entry_path' => $event->path, 'last_path' => $event->path, 'pageviews' => 1, 'named_events' => 0, 'closed_at' => null];
                     $touched[$slot] = true;
                     $this->sessionDelta($sessionDeltas, $site->id, $date, $hour, 1);
-                } else {
-                    if (Carbon::parse($event->received_at)->lt(Carbon::parse($session->first_seen_at))) {
+                    $dimensions->add($site->id, $date, 'entry_path', $event->path);
+                } elseif ($session && $session->closed_at === null && $event->event_type === 1) {
+                    $session->pageviews++;
+                    if ($received->lt(Carbon::parse($session->first_seen_at))) {
                         [$oldDate, $oldHour] = $this->buckets($session->first_seen_at, $site->timezone);
                         $this->sessionDelta($sessionDeltas, $site->id, $oldDate, $oldHour, -1);
                         $this->sessionDelta($sessionDeltas, $site->id, $date, $hour, 1);
+                        // Sessions open before the entry was measured have none to move.
+                        if ($session->entry_path !== null) {
+                            $dimensions->add($site->id, $oldDate, 'entry_path', $session->entry_path, -1);
+                            $dimensions->add($site->id, $date, 'entry_path', $event->path);
+                            $session->entry_path = $event->path;
+                        }
                         $session->first_seen_at = $event->received_at;
-                        $touched[$slot] = true;
                     }
-                    if (Carbon::parse($event->received_at)->gt(Carbon::parse($session->last_seen_at))) {
+                    if (! $received->lt(Carbon::parse($session->last_seen_at))) {
                         $session->last_seen_at = $event->received_at;
-                        $touched[$slot] = true;
+                        $session->last_path = $event->path;
                     }
+                    $touched[$slot] = true;
+                } elseif ($session && $session->closed_at === null && $event->event_type === 2 && $event->event_name !== SessionCloser::NOT_ENGAGING_EVENT) {
+                    $session->named_events++;
+                    $touched[$slot] = true;
                 }
             }
         }
@@ -167,7 +183,7 @@ class Aggregator
         $this->saveMeasuredSessions($measured, $touched);
         $this->upsertCounters('stats_daily', $daily, ['website_id', 'stat_date']);
         $this->upsertCounters('stats_hourly', $hourly, ['website_id', 'bucket_start']);
-        $this->upsertDimensions($dimensions);
+        $dimensions->flush();
         foreach ($sessionDeltas as $delta) {
             foreach (['stats_daily' => ['stat_date', $delta['date']], 'stats_hourly' => ['bucket_start', $delta['hour']]] as $table => [$column, $bucket]) {
                 $query = DB::table($table)->where('website_id', $delta['site'])->where($column, $bucket);
@@ -195,7 +211,7 @@ class Aggregator
     {
         $measured = [];
         $sites = $events->pluck('website_id')->unique()->values();
-        foreach ($events->where('event_type', 1)->pluck('session_key')->filter()->unique()->chunk(500) as $keys) {
+        foreach ($events->pluck('session_key')->filter()->unique()->chunk(500) as $keys) {
             foreach (DB::table('measured_sessions')->whereIn('website_id', $sites)->whereIn('session_key', $keys->values())->get() as $row) {
                 $measured[$row->website_id.'|'.$row->session_key] = $row;
             }
@@ -212,32 +228,7 @@ class Aggregator
     {
         $rows = array_map(fn (string $slot): array => (array) $measured[$slot], array_keys($touched));
         foreach (array_chunk($rows, 200) as $chunk) {
-            DB::table('measured_sessions')->upsert($chunk, ['website_id', 'session_key'], ['first_seen_at', 'last_seen_at']);
-        }
-    }
-
-    /**
-     * @param  array<string, array<string, mixed>>  $dimensions
-     */
-    private function upsertDimensions(array $dimensions): void
-    {
-        if ($dimensions === []) {
-            return;
-        }
-        $existing = [];
-        $sites = array_values(array_unique(array_column($dimensions, 'website_id')));
-        foreach (array_chunk(array_values(array_unique(array_column($dimensions, 'dimension_hash'))), 500) as $hashes) {
-            foreach (DB::table('stats_dimension_daily')->whereIn('website_id', $sites)->whereIn('dimension_hash', $hashes)->get() as $row) {
-                $existing[implode('|', [$row->website_id, $row->stat_date, $row->dimension_type, $row->dimension_hash])] = $row->dimension_value;
-            }
-        }
-        foreach ($dimensions as $key => $row) {
-            if (isset($existing[$key]) && $existing[$key] !== $row['dimension_value']) {
-                throw new RuntimeException('Dimension identity collision.');
-            }
-        }
-        foreach (array_chunk(array_values($dimensions), 200) as $chunk) {
-            DB::table('stats_dimension_daily')->upsert($chunk, ['website_id', 'stat_date', 'dimension_type', 'dimension_hash'], UpsertIncrement::columns(['metric_count']));
+            DB::table('measured_sessions')->upsert($chunk, ['website_id', 'session_key'], ['first_seen_at', 'last_seen_at', 'entry_path', 'last_path', 'pageviews', 'named_events', 'closed_at']);
         }
     }
 

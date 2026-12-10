@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Reports;
 
-use App\Models\Website;
 use App\Modules\Contracts\ReportSource;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
- * "core.traffic": what a digest needs from the Core, read from the consolidated statistics (never from collected
- * events): pageviews, custom events, sessions and goal conversions of the site over the period, in the site's time zone.
+ * "core.traffic": what a digest needs from the Core, read through ModuleReports from the consolidated statistics:
+ * pageviews, sessions ("Not measured" when the site did not measure them), custom events and the conversions of the
+ * active goals over the period, in the site's time zone.
  */
 final class CoreTrafficSource implements ReportSource
 {
@@ -22,31 +21,21 @@ final class CoreTrafficSource implements ReportSource
 
     public function sections(int $siteId, Carbon $from, Carbon $to): array
     {
-        $site = Website::query()->whereKey($siteId)->whereNull('deleting_at')->first();
-        if ($site === null) {
+        // Through the module read facade, so a digest shows the figures of the interface.
+        $reports = app(ModuleReports::class)->for(ReportSources::CORE);
+        $totals = $reports->totals($siteId, $from, $to);
+        if ($totals === []) {
             return [];
         }
-        // The period is [from, to) in UTC; the statistics are kept by local day, so the last instant belongs to the previous one.
-        $first = $from->copy()->setTimezone($site->timezone)->toDateString();
-        $last = $to->copy()->subSecond()->setTimezone($site->timezone)->toDateString();
-        if ($last < $first) {
-            return [];
-        }
-        $totals = DB::table('stats_daily')->where('website_id', $siteId)->whereBetween('stat_date', [$first, $last])
-            ->selectRaw('COALESCE(SUM(pageviews), 0) AS pageviews, COALESCE(SUM(custom_events), 0) AS custom_events, COALESCE(SUM(sessions), 0) AS sessions')->first();
         $sections = [new ReportSection('Traffic', [
-            ['label' => 'Pageviews', 'value' => (int) $totals->pageviews],
-            ['label' => 'Sessions', 'value' => (int) $totals->sessions],
-            ['label' => 'Custom events', 'value' => (int) $totals->custom_events],
+            ['label' => 'Pageviews', 'value' => $totals['pageviews']],
+            ['label' => 'Sessions', 'value' => $totals['sessions'] ?? 'Not measured'],
+            ['label' => 'Custom events', 'value' => $totals['custom_events']],
         ])];
-        $goals = DB::table('stats_goal_daily')->join('goals', 'goals.id', '=', 'stats_goal_daily.goal_id')
-            ->where('stats_goal_daily.website_id', $siteId)->whereBetween('stats_goal_daily.stat_date', [$first, $last])
-            ->groupBy('goals.id', 'goals.name')->orderBy('goals.id')
-            ->selectRaw('goals.name AS name, SUM(stats_goal_daily.conversions) AS conversions')->get();
         $rows = [];
-        foreach ($goals as $goal) {
-            if ((int) $goal->conversions > 0) {
-                $rows[] = ['label' => (string) $goal->name, 'value' => (int) $goal->conversions];
+        foreach ($reports->goals($siteId, $from, $to) as $goal) {
+            if (($goal['conversions'] ?? 0) > 0) {
+                $rows[] = ['label' => $goal['name'], 'value' => $goal['conversions']];
             }
         }
         if ($rows !== []) {

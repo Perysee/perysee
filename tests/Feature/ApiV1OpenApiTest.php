@@ -59,6 +59,6 @@ class ApiV1OpenApiTest extends TestCase
         $document = json_decode($this->get('/api/v1/openapi.json')->getContent(), true);
         $this->assertSame(array_keys(ReportSections::SCOPES), $document['components']['securitySchemes']['bearerAuth']['x-scopes']);
         $dimension = collect($document['paths']['/dimensions/{dimension}']['get']['parameters'])->firstWhere('name', 'dimension');
-        $this->assertSame(['path', 'source', 'campaign', 'device', 'device_brand', 'browser', 'country', 'event'], $dimension['schema']['enum']);
+        $this->assertSame(['path', 'entry_path', 'exit_path', 'source', 'campaign', 'device', 'device_brand', 'browser', 'country', 'event'], $dimension['schema']['enum']);
     }
 }

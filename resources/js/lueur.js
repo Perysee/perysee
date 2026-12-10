@@ -164,7 +164,7 @@
             }
         });
     }
-    function pageview(path) { send('pageview', path); }
+    function pageview(path) { send('pageview', path); missing(); }
     const debug = script.dataset.debug === 'true';
     const warn = message => { if (debug && window.console) window.console.warn('lueur: ' + message); };
     function track(name, options) {
@@ -198,6 +198,46 @@
             }
         }
         send('event', null, name, extra);
+    }
+    // Automatic tracking (tracker 1.3.0), each part enabled by an attribute of the script and sent through track(), so
+    // consent, excluded paths and property limits apply: links to another domain (the domain only, never the address),
+    // downloads from a closed list of extensions (the extension and the file name), and pages that were not found.
+    const auto = name => script.dataset[name] === 'true';
+    const allowedHosts = (script.dataset.allowedDomains || '').toLowerCase().split(',').filter(Boolean);
+    const files = /\.(pdf|zip|docx|xlsx|pptx|csv|mp3|mp4|dmg|exe)$/i;
+    const cut = text => Array.from(text).slice(0, 64).join('');
+    if (auto('outbound') || auto('downloads')) document.addEventListener('click', event => {
+        try {
+            const link = event.target && event.target.closest && event.target.closest('a[href]');
+            if (!link) return;
+            const url = new URL(link.href, location.href);
+            if (!['http:', 'https:'].includes(url.protocol)) return;
+            const file = url.pathname.split('/').pop();
+            const ext = files.exec(file);
+            if (ext && auto('downloads')) {
+                let name = file;
+                try { name = decodeURIComponent(file); } catch (_) { /* Keep invalid escapes as literal text. */ }
+                track('download', { props: { ext: ext[1].toLowerCase(), file: cut(name) } });
+            } else if (auto('outbound') && url.hostname !== location.hostname && !allowedHosts.includes(url.hostname)) {
+                track('outbound', { props: { domain: cut(url.hostname) } });
+            }
+        } catch (_) { /* Analytics must never break the host page. */ }
+    }, true);
+    // A page says it was not found with <meta name="perysee:status" content="404"> when the script has
+    // data-not-found="auto", or with data-not-found="true" on its own script. Sent once per page, after its pageview.
+    let missed = null;
+    function missing() {
+        const option = script.dataset.notFound;
+        if ((option !== 'auto' && option !== 'true') || !allowed || blocked()) return;
+        if (option === 'auto') {
+            let status = null;
+            try { const meta = document.querySelector('meta[name="perysee:status"]'); status = meta && meta.getAttribute('content'); } catch (_) { /* No meta tag. */ }
+            if (String(status).trim() !== '404') return;
+        }
+        const path = normalize(script.dataset.path || location.pathname);
+        if (path === missed) return;
+        missed = path;
+        track('not_found', { props: { path: cut(path) } });
     }
     const api = {
         version: 1,

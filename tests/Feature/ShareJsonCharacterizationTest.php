@@ -48,7 +48,7 @@ class ShareJsonCharacterizationTest extends TestCase
 
         $this->assertSame([
             'period' => ['from' => '2026-11-01', 'to' => '2026-11-05', 'timezone' => 'UTC'],
-            'totals' => ['pageviews' => 40, 'custom_events' => 3, 'sessions' => 12],
+            'totals' => ['pageviews' => 40, 'custom_events' => 3, 'sessions' => 12, 'engaged_sessions' => 0],
             'coverage' => ['measured_pageviews' => 30, 'pageviews' => 40, 'country_pageviews' => 38],
             'availability' => ['sessions' => 'partial', 'dimensions' => 'available', 'countries' => 'partial'],
             'freshness' => ['aggregated_at' => null],

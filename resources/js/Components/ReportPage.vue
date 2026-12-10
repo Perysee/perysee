@@ -43,13 +43,36 @@ const current = computed(() => props.section || "overview"),
     isDimension = computed(
         () => !overview.value && !isSessions.value && !isRecent.value,
     );
+// Entry and exit pages count sessions (sessions mode only), not pageviews.
+const sessionDimension = computed(() => ["entry_path", "exit_path"].includes(props.dimension));
+const pageTabs = [
+    { key: "path", label: "Popular", icon: "i-tabler-file" },
+    { key: "entry_path", label: "Entry", icon: "i-tabler-login-2" },
+    { key: "exit_path", label: "Exit", icon: "i-tabler-logout-2" },
+];
 const metric = ref(
-    isSessions.value
+    isSessions.value || sessionDimension.value
         ? "sessions"
         : current.value === "events"
           ? "custom_events"
           : "pageviews",
 );
+watch(sessionDimension, (sessions) => {
+    if (current.value === "pages") metric.value = sessions ? "sessions" : "pageviews";
+});
+const sessionNotice = computed(() => {
+    if (!sessionDimension.value) return null;
+    if (props.report.totals.sessions === null) return { title: "Session measurement required", description: "Entry and exit pages need sessions mode. In pageviews mode, visits have no identifier, so where they begin and end is not known." };
+    if (Object.keys(props.period.filters || {}).length) return { title: "Not available with filters", description: "Entry and exit pages cannot be cross-filtered. Remove the filters to see them." };
+    return null;
+});
+// Engaged visits: at least two pages, a named event or a conversion, counted once the visit has ended.
+const engagedCaption = computed(() => {
+    const { sessions, engaged_sessions: engaged } = props.report.totals;
+    if (engaged === null) return "Session measurement unavailable";
+    const share = sessions ? `${Math.round((engaged * 100) / sessions)} % of sessions · ` : "";
+    return `${share}2+ pages, an event or a conversion`;
+});
 const series = computed(() =>
     isDimension.value
         ? props.dimensionReport?.series || []
@@ -86,6 +109,8 @@ const filter = () => {
 };
 const headings = {
     path: "Popular pages",
+    entry_path: "Entry pages",
+    exit_path: "Exit pages",
     source: "Sources",
     campaign: "Campaigns",
     device: "Devices",
@@ -134,7 +159,7 @@ const summary = computed(() => {
         });
     }
     const kind = { pages: "pages", sources: "sources", countries: "countries" }[current.value];
-    if (!kind) return null;
+    if (!kind || sessionDimension.value) return null;
     const data = (props.dimensionReport?.data ?? []).map((row) => ({ ...row, label: current.value === "countries" ? regionName(row.value) : (row.label ?? row.value) }));
     return reportSummary({ kind, total: props.dimensionReport?.totals?.pageviews ?? props.report.totals.pageviews, rows: data, range });
 });
@@ -341,6 +366,38 @@ const lastConsolidation = computed(() =>
     </template>
     <ClientReport v-else-if="current === 'devices'" v-bind="props" />
     <template v-else>
+        <div v-if="current === 'pages'" class="flex flex-wrap items-center gap-4 mb-6">
+            <UButtonGroup
+                ><UButton
+                    v-for="tab in pageTabs"
+                    :key="tab.key"
+                    :label="tab.label"
+                    :icon="tab.icon"
+                    :variant="dimension === tab.key ? 'soft' : 'ghost'"
+                    :color="dimension === tab.key ? 'primary' : 'neutral'"
+                    :aria-pressed="dimension === tab.key"
+                    @click="
+                        router.get(
+                            queryUrl(siteLinks.pages, {
+                                ...reportFilters(page.url),
+                                from: period.from,
+                                to: period.to,
+                                dimension: tab.key === 'path' ? null : tab.key,
+                                value: null,
+                            }),
+                        )
+                    " /></UButtonGroup
+            >
+        </div>
+        <UAlert
+            v-if="sessionNotice"
+            color="neutral"
+            variant="soft"
+            icon="i-tabler-info-circle"
+            :title="sessionNotice.title"
+            :description="sessionNotice.description"
+            class="mb-5"
+        />
         <div :class="['report-composition', 'composition-' + current]">
             <template v-if="current === 'countries'"
                 ><UAlert
@@ -408,6 +465,7 @@ const lastConsolidation = computed(() =>
                 <div
                     v-if="overview"
                     class="metric-grid border-b border-default"
+                    :class="{ 'has-four': report.totals.engaged_sessions !== undefined }"
                 >
                     <button
                         v-for="[key, label] in Object.entries(labels)"
@@ -465,6 +523,16 @@ const lastConsolidation = computed(() =>
                                   : "Actions tracked on your site"
                         }}</span>
                     </button>
+                    <div
+                        v-if="report.totals.engaged_sessions !== undefined"
+                        class="metric-cell"
+                    >
+                        <span class="metric-label">Engaged visits</span
+                        ><strong class="metric-value">{{
+                            format(report.totals.engaged_sessions)
+                        }}</strong
+                        ><span class="metric-caption">{{ engagedCaption }}</span>
+                    </div>
                 </div>
                 <div
                     v-else-if="isSessions"
@@ -497,7 +565,9 @@ const lastConsolidation = computed(() =>
                         <span class="metric-label">{{
                             dimension === "event"
                                 ? "Tracked events"
-                                : "Attributed pageviews"
+                                : sessionDimension
+                                  ? "Sessions"
+                                  : "Attributed pageviews"
                         }}</span
                         ><strong class="metric-value">{{
                             format(dimensionReport.total)
@@ -517,9 +587,13 @@ const lastConsolidation = computed(() =>
                     </div>
                     <p class="data-note hidden sm:flex items-center px-6 py-5">
                         {{
-                            value
-                                ? "Filtered by exact value. Chart and CSV use the same selection."
-                                : "Only events with this dimension collected are included."
+                            sessionDimension
+                                ? dimension === "exit_path"
+                                    ? "A visit ends after 30 minutes without activity. Counted on the day it started."
+                                    : "The first page of each visit, counted on the day it started."
+                                : value
+                                  ? "Filtered by exact value. Chart and CSV use the same selection."
+                                  : "Only events with this dimension collected are included."
                         }}
                     </p>
                 </div>
@@ -530,7 +604,9 @@ const lastConsolidation = computed(() =>
                                 ? "Activity over time"
                                 : isSessions
                                   ? "When sessions started"
-                                  : {
+                                  : sessionDimension
+                                    ? "Visits over time"
+                                    : {
                                         pages: "Pageviews over time",
                                         sources: "Source traffic",
                                         campaigns: "Campaign activity",
@@ -648,7 +724,11 @@ const lastConsolidation = computed(() =>
                         "
                         :compact="overview"
                         :report-url="
-                            overview ? siteLinks.pages : page.props.currentUrl
+                            overview
+                                ? siteLinks.pages
+                                : sessionDimension
+                                  ? null
+                                  : page.props.currentUrl
                         "
                         :query="query"
                     />
