@@ -229,7 +229,7 @@ class ModuleApiSurfaceTest extends TestCase
         }
         foreach ($reflection->getProperties() as $property) {
             if ($visible($property) && $property->getDeclaringClass()->getName() === $class) {
-                $surface[] = 'property '.self::type($property->getType()).' $'.$property->getName();
+                $surface[] = 'property '.self::type($property->getType(), $class).' $'.$property->getName();
             }
         }
         foreach ($reflection->getMethods() as $method) {
@@ -237,19 +237,20 @@ class ModuleApiSurfaceTest extends TestCase
             if (! $visible($method) || $method->getDeclaringClass()->getName() !== $class || $method->isConstructor()) {
                 continue;
             }
-            $parameters = array_map(fn (ReflectionParameter $parameter): string => self::type($parameter->getType()).' $'.$parameter->getName().($parameter->isDefaultValueAvailable() ? ' = '.var_export($parameter->getDefaultValue(), true) : ''), $method->getParameters());
-            $surface[] = ($method->isProtected() ? 'protected ' : '').($method->isStatic() ? 'static ' : '').$method->getName().'('.implode(', ', $parameters).'): '.self::type($method->getReturnType());
+            $parameters = array_map(fn (ReflectionParameter $parameter): string => self::type($parameter->getType(), $class).' $'.$parameter->getName().($parameter->isDefaultValueAvailable() ? ' = '.var_export($parameter->getDefaultValue(), true) : ''), $method->getParameters());
+            $surface[] = ($method->isProtected() ? 'protected ' : '').($method->isStatic() ? 'static ' : '').$method->getName().'('.implode(', ', $parameters).'): '.self::type($method->getReturnType(), $class);
         }
 
         return $surface;
     }
 
-    private static function type(?ReflectionType $type): string
+    /** The class itself is written self: PHP 8.5 reflects a declared self as the class name, earlier versions as self. */
+    private static function type(?ReflectionType $type, string $class): string
     {
         return match (true) {
             $type === null => 'mixed',
-            $type instanceof ReflectionNamedType => ($type->allowsNull() && $type->getName() !== 'mixed' && $type->getName() !== 'null' ? '?' : '').$type->getName(),
-            $type instanceof ReflectionUnionType => implode('|', array_map(fn (ReflectionType $part): string => self::type($part), $type->getTypes())),
+            $type instanceof ReflectionNamedType => ($type->allowsNull() && $type->getName() !== 'mixed' && $type->getName() !== 'null' ? '?' : '').($type->getName() === $class ? 'self' : $type->getName()),
+            $type instanceof ReflectionUnionType => implode('|', array_map(fn (ReflectionType $part): string => self::type($part, $class), $type->getTypes())),
             default => (string) $type,
         };
     }
