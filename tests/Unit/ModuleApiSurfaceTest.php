@@ -75,6 +75,8 @@ class ModuleApiSurfaceTest extends TestCase
         GoalDefinition::class => [
             'const EVENT_NAME',
             'const EVENT_NAME_MESSAGE',
+            'const MATCH_MESSAGE',
+            'const PATTERN_MESSAGE',
             'property string $name',
             'property string $type',
             'property string $value',

@@ -20,12 +20,12 @@ class FunnelController extends Controller
 {
     public function __construct(private JourneyReports $journeys, private Reports $reports) {}
 
-    /** @return list<array{type: string, value: string, label: string|null}> */
+    /** @return list<array{type: string, value: string, match: string, label: string|null}> */
     private function steps(?object $version): array
     {
         $steps = $version ? json_decode($version->steps, true, flags: JSON_THROW_ON_ERROR) : [];
 
-        return array_map(fn (array $step): array => ['type' => $step['type'], 'value' => $step['value'], 'label' => $step['label'] ?? null], $steps);
+        return array_map(fn (array $step): array => ['type' => $step['type'], 'value' => $step['value'], 'match' => $step['match'] ?? 'exact', 'label' => $step['label'] ?? null], $steps);
     }
 
     private function describe(object $funnel, ?object $version): array

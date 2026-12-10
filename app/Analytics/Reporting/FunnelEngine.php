@@ -2,6 +2,7 @@
 
 namespace App\Analytics\Reporting;
 
+use App\Goals\PathMatcher;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
@@ -65,7 +66,8 @@ class FunnelEngine
 
     private function matches(array $event, array $step): bool
     {
-        return $step['type'] === 'path' ? $event['event_type'] === 1 && $event['path'] === $step['value'] : $event['event_type'] === 2 && $event['event_name'] === $step['value'];
+        // A step without "match" (any journey start, any funnel step before 0.14.0) compares the path exactly.
+        return $step['type'] === 'path' ? $event['event_type'] === 1 && PathMatcher::matches($step['match'] ?? 'exact', $step['value'], (string) $event['path']) : $event['event_type'] === 2 && $event['event_name'] === $step['value'];
     }
 
     public function finish(array $state, array $payload): array
@@ -76,7 +78,7 @@ class FunnelEngine
             foreach ($payload['steps'] as $i => $step) {
                 $count = $state['counts'][$i] ?? 0;
                 $previous = $i === 0 ? $entries : ($state['counts'][$i - 1] ?? 0);
-                $label = $step['label'] ?? ($step['type'] === 'event' ? 'Event: ' : '').$step['value'];
+                $label = $step['label'] ?? ($step['type'] === 'event' ? 'Event: ' : (($step['match'] ?? 'exact') === 'prefix' ? 'Starts with ' : '')).$step['value'];
                 $steps[] = ['label' => $label, 'count' => $count, 'rate' => $previous ? round(100 * $count / $previous, 2) : null, 'abandoned' => $state['abandoned'][$i] ?? 0, 'pending' => $state['pending'][$i] ?? 0];
                 $nodes[] = ['name' => 'step:'.$i, 'label' => $label, 'depth' => $i, 'value' => $count, 'kind' => 'step'];
                 if ($i > 0 && $count > 0) {
