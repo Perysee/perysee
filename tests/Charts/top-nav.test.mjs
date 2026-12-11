@@ -191,3 +191,10 @@ test("initials and workspace name come from the person's name", () => {
     assert.equal(workspaceName("Alex Martin"), "Alex's workspace");
     assert.equal(workspaceName("Bo"), "Bo's workspace");
 });
+
+test("every setting in the command palette says what it holds, like the report rows", () => {
+    const links = Object.fromEntries(["password.edit", "account.security", "settings", "settings.data", "settings.mail", "settings.security", "modules", "settings.license", "settings.updates", "health", "health.audit"].map((key) => [key, `/${key}`]));
+    const items = settingsPaletteItems({ auth: { is_admin: true }, links, screen: "dashboard" });
+    assert.equal(items.length, 11);
+    for (const item of items) assert.ok(item.description?.length > 10, `${item.label} has a description`);
+});

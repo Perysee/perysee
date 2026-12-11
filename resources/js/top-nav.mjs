@@ -33,8 +33,8 @@ const SETTINGS = [
         key: "account",
         label: "your account",
         entries: [
-            { label: "Profile & password", icon: "i-tabler-user", link: "password.edit", screens: ["auth.password"], keywords: ["password", "name", "email", "mot de passe"] },
-            { label: "Sign-in security", icon: "i-tabler-shield-lock", link: "account.security", screens: ["account.security"], keywords: ["2fa", "two-factor", "devices", "sessions", "recovery codes"] },
+            { label: "Profile & password", description: "Your name, e-mail address and password", icon: "i-tabler-user", link: "password.edit", screens: ["auth.password"], keywords: ["password", "name", "email", "mot de passe"] },
+            { label: "Sign-in security", description: "Two-factor authentication, recovery codes and signed-in devices", icon: "i-tabler-shield-lock", link: "account.security", screens: ["account.security"], keywords: ["2fa", "two-factor", "devices", "sessions", "recovery codes"] },
         ],
     },
     {
@@ -42,13 +42,13 @@ const SETTINGS = [
         label: "instance",
         admin: true,
         entries: [
-            { label: "General", icon: "i-tabler-settings", link: "settings", screens: ["settings"], keywords: ["name", "address", "url", "timezone"] },
-            { label: "Data & storage", icon: "i-tabler-database", link: "settings.data", screens: ["settings.data"], keywords: ["retention", "quota", "budget", "storage", "geolocation", "country database", "mmdb"] },
-            { label: "Mail", icon: "i-tabler-mail", link: "settings.mail", screens: ["settings.mail"], keywords: ["smtp", "e-mail", "sender", "outgoing"] },
-            { label: "Access policy", icon: "i-tabler-lock-access", link: "settings.security", screens: ["settings.security"], keywords: ["security", "2fa required", "sign-in policy", "access"] },
-            { label: "Modules", icon: "i-tabler-puzzle", link: "modules", screens: ["modules", "modules.settings"], keywords: ["extensions", "install", "catalog", "plugins"], modules: true },
-            { label: "License", icon: "i-tabler-license", link: "settings.license", screens: ["settings.license"], keywords: ["plan", "subscription", "licence", "key"] },
-            { label: "Updates", icon: "i-tabler-refresh", link: "settings.updates", screens: ["settings.updates"], keywords: ["version", "upgrade", "software update"] },
+            { label: "General", description: "Name, address and timezone of the instance", icon: "i-tabler-settings", link: "settings", screens: ["settings"], keywords: ["name", "address", "url", "timezone"] },
+            { label: "Data & storage", description: "Retention, storage quota and budget, country database", icon: "i-tabler-database", link: "settings.data", screens: ["settings.data"], keywords: ["retention", "quota", "budget", "storage", "geolocation", "country database", "mmdb"] },
+            { label: "Mail", description: "How the instance sends e-mail", icon: "i-tabler-mail", link: "settings.mail", screens: ["settings.mail"], keywords: ["smtp", "e-mail", "sender", "outgoing"] },
+            { label: "Access policy", description: "Sign-in rules every account of the instance follows", icon: "i-tabler-lock-access", link: "settings.security", screens: ["settings.security"], keywords: ["security", "2fa required", "sign-in policy", "access"] },
+            { label: "Modules", description: "Install, enable and configure modules", icon: "i-tabler-puzzle", link: "modules", screens: ["modules", "modules.settings"], keywords: ["extensions", "install", "catalog", "plugins"], modules: true },
+            { label: "License", description: "Your plan and the modules it includes", icon: "i-tabler-license", link: "settings.license", screens: ["settings.license"], keywords: ["plan", "subscription", "licence", "key"] },
+            { label: "Updates", description: "Installed version and software updates", icon: "i-tabler-refresh", link: "settings.updates", screens: ["settings.updates"], keywords: ["version", "upgrade", "software update"] },
         ],
     },
     {
@@ -56,8 +56,8 @@ const SETTINGS = [
         label: "monitoring",
         admin: true,
         entries: [
-            { label: "Health", icon: "i-tabler-activity", link: "health", screens: ["health"], keywords: ["scheduler", "cron", "status", "processing"], flagged: true },
-            { label: "Configuration audit", icon: "i-tabler-checklist", link: "health.audit", screens: ["health.audit"], keywords: ["audit", "checks", "configuration"] },
+            { label: "Health", description: "Processing, scheduler, e-mail queue and storage use", icon: "i-tabler-activity", link: "health", screens: ["health"], keywords: ["scheduler", "cron", "status", "processing"], flagged: true },
+            { label: "Configuration audit", description: "What your settings imply, checked against thresholds", icon: "i-tabler-checklist", link: "health.audit", screens: ["health.audit"], keywords: ["audit", "checks", "configuration"] },
         ],
     },
 ];
@@ -74,6 +74,7 @@ export function settingsNav({ auth, links, screen, attention, moduleAdmin = [] }
                     const item = {
                         label: entry.label,
                         icon: entry.icon,
+                        description: entry.description,
                         keywords: entry.keywords,
                         to: links[entry.link],
                         active: entry.screens.includes(screen),
