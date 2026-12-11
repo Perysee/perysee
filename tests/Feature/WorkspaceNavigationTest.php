@@ -34,9 +34,9 @@ class WorkspaceNavigationTest extends TestCase
         $this->get('/settings')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'settings')->has('settings'));
     }
 
-    public function test_instance_settings_are_restricted_to_administrators(): void
+    public function test_instance_settings_are_restricted_to_administrators_and_a_member_s_settings_open_their_account(): void
     {
-        $this->actingAs(User::factory()->create())->get('/settings')->assertForbidden();
+        $this->actingAs(User::factory()->create())->get('/settings')->assertRedirect('/account/password');
         $this->get('/sites')->assertOk()->assertInertia(fn (Assert $page) => $page->where('auth.is_admin', false));
     }
 

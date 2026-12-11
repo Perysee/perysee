@@ -27,6 +27,10 @@ const go = ({ to, run, ...item }) => ({
 });
 const searchTerm = ref("");
 const panel = ref(null);
+// Each opening starts from an empty search: the last query is not what the person looks for next.
+watch(open, (value) => {
+    if (value) searchTerm.value = "";
+});
 const announcement = ref("");
 watch([searchTerm, open], async () => {
     announcement.value = "";
@@ -49,8 +53,8 @@ const prepared = computed(() =>
     <UModal
         v-model:open="open"
         title="Command palette"
-        description="Search sites, report sections, periods and actions."
-        :ui="{ overlay: 'z-50', content: 'z-50 sm:max-w-xl' }"
+        description="Search sites, report sections, periods, settings and actions."
+        :ui="{ overlay: 'z-50', content: 'z-50 palette-modal sm:max-w-[640px] top-[12vh] -translate-y-0 sm:top-[14vh]' }"
     >
         <template #content>
             <div ref="panel">
@@ -60,30 +64,39 @@ const prepared = computed(() =>
                 loop
                 :groups="prepared"
                 :fuse="fuse"
-                placeholder="Search a site, report, period, AI source…"
-                class="h-[70vh] sm:h-[26rem]"
-                :close="{ onClick: () => (open = false) }"
+                placeholder="Search a site, report, period, setting…"
+                :close="{ onClick: () => (open = false), color: 'neutral', variant: 'ghost', size: 'sm' }"
+                :ui="{
+                    root: 'palette-root',
+                    input: 'palette-input',
+                    viewport: 'palette-viewport',
+                    group: 'palette-group',
+                    label: 'palette-label',
+                    item: 'palette-item',
+                    itemLeadingIcon: 'palette-icon',
+                    itemLabelBase: 'palette-title',
+                    itemLabelSuffix: 'palette-suffix',
+                    itemDescription: 'palette-description',
+                    empty: 'palette-empty',
+                    footer: 'palette-footer',
+                }"
             >
                 <template #empty="{ searchTerm: term }">
-                    <div class="px-4 py-8 text-center text-sm text-muted" role="status">
-                        <UIcon name="i-tabler-search-off" class="size-6 mb-2" />
-                        <p>
-                            Nothing matches
-                            <strong class="text-highlighted">“{{ term }}”</strong>.
-                        </p>
-                        <p class="text-xs mt-1">
-                            Try a site name, a domain, “countries”, “7 days” or “ChatGPT”.
-                        </p>
+                    <div class="palette-nothing" role="status">
+                        <pre aria-hidden="true">[ ] no match_</pre>
+                        <p>Nothing matches <strong>“{{ term }}”</strong>.</p>
+                        <p class="palette-hint">Try a site name, a domain, “countries”, “7 days”, “retention” or “ChatGPT”.</p>
                     </div>
                 </template>
                 <template #footer>
-                    <p class="px-3 py-2 text-xs text-muted flex flex-wrap gap-x-4 gap-y-1">
-                        <span><UKbd value="↑" /> <UKbd value="↓" /> navigate</span>
-                        <span><UKbd value="enter" /> open</span>
-                        <span><UKbd value="/" /> filter</span>
-                        <span><UKbd value="[" /> <UKbd value="]" /> period</span>
-                        <span><UKbd value="g" /> then <UKbd value="s" /> sites</span>
-                    </p>
+                    <div class="palette-keys">
+                        <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+                        <span><kbd>Enter</kbd> open</span>
+                        <span><kbd>Esc</kbd> close</span>
+                        <span class="palette-keys-more"><kbd>/</kbd> filter</span>
+                        <span class="palette-keys-more"><kbd>[</kbd><kbd>]</kbd> period</span>
+                        <span class="palette-keys-more"><kbd>g</kbd><kbd>s</kbd> sites</span>
+                    </div>
                 </template>
             </UCommandPalette>
             </div>
