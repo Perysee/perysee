@@ -10,6 +10,7 @@ use App\Goals\CreateGoal;
 use App\Goals\GoalDefinition;
 use App\Installation\InstallationState;
 use App\Models\Website;
+use App\Modules\ModuleExtensions;
 use App\Modules\ModuleFailures;
 use App\Modules\ModuleRegistry;
 use App\Modules\ModuleScope;
@@ -248,5 +249,38 @@ class ModuleReportsTest extends TestCase
         // content read), which the "rebuilding" rule of the comparison needs.
         $raw = array_filter($reads, fn (string $sql): bool => (bool) preg_match('/\bfrom ["`]events["`]|join ["`]events["`]/', $sql) && ! preg_match('/^select exists\(select \* from ["`]events["`] where ["`]website_id["`] = \? and ["`]processed_at["`] is null\)/', $sql));
         $this->assertSame([], array_values($raw));
+    }
+
+    public function test_the_activity_and_the_brand_of_many_sites_are_read_in_a_bounded_number_of_queries(): void
+    {
+        app(ModuleExtensions::class)->brand('demo', fn (?Website $site = null): array => ['name' => $site ? $site->name.' brand' : 'Agency', 'accent' => '#123456']);
+        $quiet = Website::factory()->create(['first_collected_at' => now()->subDays(30)]);
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+        $this->reports()->activity([$quiet->id]); // the registry and the selection of modules are read once
+        $queries = 0;
+        $this->reports()->activity([$this->site->id]);
+        $one = $queries;
+        $queries = 0;
+        $activity = $this->reports()->activity([$this->site->id, $quiet->id, 999]);
+
+        // The same reads for one site or many: no query per site.
+        $this->assertSame($one, $queries);
+        $this->assertSame('2026-11-09', substr((string) $activity[$this->site->id]['last_event_at'], 0, 10));
+        $this->assertNull($activity[$this->site->id]['state']);
+        $this->assertSame(['last_event_at' => null, 'state' => 'silent'], $activity[$quiet->id]);
+        $this->assertArrayNotHasKey(999, $activity);
+        $this->assertSame(['name' => $this->site->name.' brand', 'accent' => '#123456'], $this->reports()->brand($this->site->id));
+        $this->assertSame([], $this->reports()->brand(999));
+    }
+
+    public function test_activity_and_brand_follow_the_site_selection_of_the_module(): void
+    {
+        app(ModuleRegistry::class)->disable('alerts');
+
+        $this->assertSame([], $this->reports()->activity([$this->site->id]));
+        $this->assertSame([], $this->reports()->brand($this->site->id));
     }
 }
