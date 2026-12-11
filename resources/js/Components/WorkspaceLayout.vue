@@ -432,7 +432,7 @@ onBeforeUnmount(() => {
                         /></Link>
                         <span class="topbar-spacer" />
                         <SectionMenu v-if="siteModules.length" label="Modules" :items="siteModules" align="end" />
-                        <SectionMenu label="Manage" :items="manage" :active="manage.some((item) => item.active)" align="end" />
+                        <SectionMenu v-if="manage.length" label="Manage" :items="manage" :active="manage.some((item) => item.active)" align="end" />
                         <div v-if="p.screen === 'sites.home'" class="period-seg" role="group" aria-label="Period">
                             <button
                                 v-for="preset in [
