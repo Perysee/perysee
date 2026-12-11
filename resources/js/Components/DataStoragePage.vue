@@ -114,17 +114,19 @@ const usedMebibytes = computed(() =>
                     preserveScroll: true,
                 })
             "
-            ><UFormField
-                label="Quota (MiB)"
-                name="storage_quota_mib"
-                :error="quota.errors.storage_quota_mib"
-                ><UInput
-                    v-model="quota.storage_quota_mib"
-                    type="number"
-                    min="1"
-                    max="16777216"
-                    class="w-full"
-            /></UFormField>
+            ><div class="form-grid">
+                <UFormField
+                    label="Quota (MiB)"
+                    name="storage_quota_mib"
+                    :error="quota.errors.storage_quota_mib"
+                    ><UInput
+                        v-model="quota.storage_quota_mib"
+                        type="number"
+                        min="1"
+                        max="16777216"
+                        class="w-full"
+                /></UFormField>
+            </div>
             <p class="data-note">
                 The disk space your hosting plan gives the database. Leave empty
                 for no quota. The date is estimated from the last 30 days of
