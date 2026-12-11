@@ -50,7 +50,7 @@ class SiteActivity
     }
 
     /** Quiet only after having been heard: a site never measured is "waiting", which has its own prompt. */
-    private static function isSilent(Website $site, ?Carbon $lastEventAt): bool
+    public static function isSilent(Website $site, ?Carbon $lastEventAt): bool
     {
         if ($lastEventAt === null) {
             return $site->first_collected_at !== null;
@@ -63,7 +63,7 @@ class SiteActivity
      * @param  Collection<int, Website>  $sites
      * @return Collection<int, Carbon>
      */
-    private static function lastEvents(Collection $sites): Collection
+    public static function lastEvents(Collection $sites): Collection
     {
         if ($sites->isEmpty()) {
             return collect();

@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Reports;
 
+use App\Analytics\Diagnostics\SiteActivity;
 use App\Analytics\Reporting\GoalReports;
 use App\Analytics\Reporting\PeriodResolver;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
 use App\Models\Website;
 use App\Modules\ModuleApi;
+use App\Modules\ModuleExtensions;
 use App\Modules\ModuleRegistry;
 use App\Modules\ModuleScope;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
@@ -150,6 +153,69 @@ final class ModuleReports
 
             return ['period' => ['from' => $period['from'], 'to' => $period['to']], 'previous_period' => ['from' => $previous['from'], 'to' => $previous['to']], 'metrics' => $metrics];
         });
+    }
+
+    /**
+     * When each site last received an event (its time only, never its content) and the state the sidebar shows:
+     * "silent" for a site heard before and quiet for a few days, "waiting" for one never heard, null otherwise. Sites
+     * that are missing, being deleted or outside the module's selection are left out. Two queries for any number of
+     * sites (at most 500 a call).
+     *
+     * @api Part of module API 1, available from the Perysee release named by {@see ModuleApi::PRINT_DOCUMENT_SINCE}.
+     *
+     * @param  list<int>  $siteIds
+     * @return array<int, array{last_event_at: string|null, state: 'silent'|'waiting'|null}>
+     */
+    public function activity(array $siteIds): array
+    {
+        $sites = $this->sites(array_slice($siteIds, 0, 500));
+        if ($sites->isEmpty()) {
+            return [];
+        }
+        $last = SiteActivity::lastEvents($sites);
+        $activity = [];
+        foreach ($sites as $site) {
+            $at = $last[$site->id] ?? null;
+            $activity[$site->id] = ['last_event_at' => $at?->toIso8601String(), 'state' => match (true) {
+                SiteActivity::isSilent($site, $at) => 'silent',
+                $site->first_collected_at === null && ! $site->is_demo && $at === null => 'waiting',
+                default => null,
+            }];
+        }
+
+        return $activity;
+    }
+
+    /**
+     * The brand the interface gives the site (a client brand of the white label module, else the instance brand):
+     * its name and accent colour, to group or label sites. [] when the site is not readable by the module.
+     *
+     * @api Part of module API 1, see {@see self::activity()}.
+     *
+     * @return array{name?: string, accent?: string|null}
+     */
+    public function brand(int $siteId): array
+    {
+        $site = $this->sites([$siteId])->first();
+        if ($site === null) {
+            return [];
+        }
+        $branding = app(ModuleExtensions::class)->branding($site);
+
+        return ['name' => $branding['name'], 'accent' => $branding['accent']];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Website>
+     */
+    private function sites(array $ids): Collection
+    {
+        if ($this->module === null) {
+            throw new LogicException('Name the module first: app(ModuleReports::class)->for(\'my-module\').');
+        }
+
+        return Website::query()->whereIn('id', $ids)->whereNull('deleting_at')->get()->filter(fn (Website $site): bool => $this->allowed($site))->values();
     }
 
     /**

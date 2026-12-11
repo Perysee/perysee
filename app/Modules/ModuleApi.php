@@ -64,4 +64,16 @@ final class ModuleApi
      * update and view, which meant the same thing with two roles. Additions inside API 1.
      */
     public const SITE_ROLES_SINCE = '0.16.0';
+
+    /**
+     * The first Perysee release where a module can read the audit of one site and its measurement settings
+     * (App\Analytics\Audit\ConfigurationAudit::forSite and measurementOf), read-only. Additions inside API 1.
+     */
+    public const SITE_AUDIT_SINCE = '0.16.0';
+
+    /**
+     * The first Perysee release with printable A4 documents built from plain data (App\Modules\Reports\PrintDocument)
+     * and the activity and brand of a site in the read facade (ModuleReports::activity and ::brand). Additions inside API 1.
+     */
+    public const PRINT_DOCUMENT_SINCE = '0.16.0';
 }
