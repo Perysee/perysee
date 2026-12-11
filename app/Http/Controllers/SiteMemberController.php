@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateMemberRoleRequest;
 use App\Models\SiteInvitation;
 use App\Models\User;
 use App\Models\Website;
+use App\Support\SiteRole;
 use App\Support\SiteTeam;
 use App\Support\Ui;
 use Illuminate\Http\RedirectResponse;
@@ -15,13 +16,13 @@ use Inertia\Response;
 
 class SiteMemberController extends Controller
 {
-    /** Every member sees who has access; only owners see the pending invitations and the controls. */
+    /** Members who see the setup see who has access (not clients); only those who manage members see the invitations and the controls. */
     public function index(Request $request, Website $website): Response
     {
-        Gate::authorize('view', $website);
+        Gate::authorize('seeSetup', $website);
         abort_if($website->deleting_at, 404);
         $manage = Gate::allows('manageMembers', $website);
-        $members = $website->members()->orderByRaw("case site_members.role when 'owner' then 0 else 1 end")->orderBy('users.name')->get()
+        $members = $website->members()->orderByRaw("case site_members.role when 'owner' then 0 when 'analyst' then 1 when 'viewer' then 2 else 3 end")->orderBy('users.name')->get()
             ->map(fn (User $member): array => [
                 'id' => $member->id, 'name' => $member->name, 'email' => $member->email, 'role' => $member->pivot->role, 'you' => $member->is($request->user()),
                 'update_url' => $manage ? route('sites.team.update', [$website, $member->id]) : null,
@@ -37,6 +38,8 @@ class SiteMemberController extends Controller
 
         return Ui::render('sites.team', [
             'website' => $website, 'canManage' => $manage, 'members' => $members, 'invitations' => $invitations,
+            // The four roles with one sentence each, highest first (ADR 017).
+            'roles' => array_map(fn (SiteRole $role): array => ['value' => $role->value, 'label' => $role->label(), 'description' => $role->description()], SiteRole::cases()),
             'inviteUrl' => $manage ? route('sites.invitations.store', $website) : null,
             'leaveUrl' => route('sites.team.leave', $website),
             // Shown once, right after an invitation was created or resent without a working mailer.

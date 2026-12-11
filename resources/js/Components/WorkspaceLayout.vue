@@ -129,6 +129,7 @@ const manage = computed(() =>
         ? manageItems({
               siteLinks: p.value.siteLinks,
               screen: p.value.screen,
+              canSeeSetup: p.value.can?.seeSetup ?? true,
               canShare: p.value.canShare,
               canManageApiTokens: p.value.canManageApiTokens,
               canUpdate: p.value.canUpdate,

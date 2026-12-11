@@ -30,7 +30,7 @@ L'administrateur est créé avec un mot de passe saisi (invite masquée) ou gén
 
 ## Fonctionnalités
 
-- Sites avec domaines autorisés, exclusions et fuseau ; membres `owner` (écriture) ou `viewer` (lecture).
+- Sites avec domaines autorisés, exclusions et fuseau ; membres `owner`, `analyst`, `viewer` ou `client` (ADR 017).
 - Équipe : invitation par e-mail avec un rôle, valable 7 jours. Sans courrier configuré, le lien s'affiche une fois pour le propriétaire ; changement de rôle, retrait et départ, avec toujours un propriétaire.
 - Liens de partage publics en lecture seule (`/s/{token}`) : sections au choix, mot de passe et expiration facultatifs, révocation. Le jeton n'est stocké que sous forme d'empreinte.
 - Objectifs : jusqu'à cinq par site (événement nommé ou page, seuil par session), conversions attribuées au premier contact, versions successives. Un objectif défini après coup n'est compté que sur les événements bruts conservés (90 jours par défaut).

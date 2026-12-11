@@ -11,13 +11,14 @@ const props = defineProps([
     "leaveUrl",
     "invitationLink",
     "invitationEmail",
+    "roles",
     "errors",
 ]);
-const roles = [
-    { value: "viewer", label: "Viewer" },
-    { value: "owner", label: "Owner" },
-];
+// The roles come from the server (App\Support\SiteRole), each with the sentence that says what it allows.
+const roles = computed(() => (props.roles ?? []).map((role) => ({ value: role.value, label: role.label, description: role.description })));
+const roleLabel = (value) => roles.value.find((role) => role.value === value)?.label ?? value;
 const invite = useForm({ email: "", role: "viewer" });
+const inviteRole = computed(() => roles.value.find((role) => role.value === invite.role));
 const copied = ref(false);
 const copyFailed = ref(false);
 const owners = computed(() => props.members.filter((member) => member.role === "owner").length);
@@ -103,7 +104,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
                     />
                     <UButton label="Remove" :aria-label="'Remove ' + member.name" color="neutral" variant="ghost" size="sm" :disabled="member.role === 'owner' && owners < 2" @click="remove(member)" />
                 </div>
-                <UBadge v-else :label="member.role" variant="subtle" color="neutral" class="capitalize" />
+                <UBadge v-else :label="roleLabel(member.role)" variant="subtle" color="neutral" />
             </li>
         </ul>
     </section>
@@ -119,7 +120,11 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
                 </UFormField>
                 <UButton type="submit" label="Send invitation" :loading="invite.processing" />
             </UForm>
-            <p class="data-note mt-3">Viewers read the reports; owners also manage the site and its team. Invitations are e-mailed through the server set up under Administration, Mail (or in .env). Without one, you get a link to send yourself.</p>
+            <p v-if="inviteRole" class="text-sm text-muted mt-3">{{ inviteRole.label }}: {{ inviteRole.description }}</p>
+            <ul class="data-note mt-3 space-y-1">
+                <li v-for="role in roles" :key="role.value"><strong>{{ role.label }}</strong>: {{ role.description }}</li>
+            </ul>
+            <p class="data-note mt-3">Invitations are e-mailed through the server set up under Administration, Mail (or in .env). Without one, you get a link to send yourself.</p>
         </section>
         <section v-if="invitations.length" class="settings-section" aria-labelledby="team-pending">
             <div class="settings-section-head">
@@ -131,7 +136,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
                     <div class="min-w-0">
                         <p class="text-sm font-medium truncate">{{ invitation.email }}</p>
                         <p class="text-xs text-muted">
-                            <span class="capitalize">{{ invitation.role }}</span>, expires {{ day(invitation.expires_at) }}<span v-if="invitation.sent">, e-mailed</span>
+                            <span>{{ roleLabel(invitation.role) }}</span>, expires {{ day(invitation.expires_at) }}<span v-if="invitation.sent">, e-mailed</span>
                         </p>
                     </div>
                     <div class="flex gap-2">

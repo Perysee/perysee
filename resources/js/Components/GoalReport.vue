@@ -8,7 +8,7 @@ import GoalEditor from './GoalEditor.vue';
 import ReportHeader from './ReportHeader.vue';
 import {queryUrl,reportFilters} from '../interface-query.mjs';
 import {formatMoney} from '../event-values.mjs';
-const props=defineProps(['website','siteLinks','canUpdate','period','today','goal','definition','report','version','versions','updateUrl','previewUrl','archiveUrl','exportUrl','schedulerStopped']);
+const props=defineProps(['website','siteLinks','canUpdate','can','period','today','goal','definition','report','version','versions','updateUrl','previewUrl','archiveUrl','exportUrl','schedulerStopped']);
 const page=usePage(), editing=ref(false);
 const sessions=computed(()=>props.report.mode==='sessions');
 const metric=computed(()=>sessions.value?'conversions':'hits');
@@ -24,7 +24,7 @@ const navigate=extras=>router.get(queryUrl(page.props.currentUrl,{...reportFilte
 const archive=()=>{if(confirm('Archive this goal? Its figures remain available.'))router.delete(props.archiveUrl);};
 </script>
 <template>
-<ReportHeader :title="goal.name" :demo="website.is_demo" :meta="[website.domain,(definition.type==='event'?'Event ':{prefix:'Page starts with ',wildcard:'Page matches '}[definition.match_mode]??'Page ')+definition.value,definition.threshold>1?'Reached on hit '+definition.threshold:null]"><UButton v-if="canUpdate && !goal.archived_at" label="Edit goal" color="neutral" variant="outline" size="sm" @click="editing=!editing"/><UButton v-if="canUpdate && !goal.archived_at" label="Archive" color="neutral" variant="ghost" size="sm" @click="archive"/><UButton :href="exportUrl" external label="Export CSV" icon="i-tabler-download" color="neutral" variant="outline" size="sm"/></ReportHeader>
+<ReportHeader :title="goal.name" :demo="website.is_demo" :meta="[website.domain,(definition.type==='event'?'Event ':{prefix:'Page starts with ',wildcard:'Page matches '}[definition.match_mode]??'Page ')+definition.value,definition.threshold>1?'Reached on hit '+definition.threshold:null]"><UButton v-if="can?.manageMeasurement && !goal.archived_at" label="Edit goal" color="neutral" variant="outline" size="sm" @click="editing=!editing"/><UButton v-if="can?.manageMeasurement && !goal.archived_at" label="Archive" color="neutral" variant="ghost" size="sm" @click="archive"/><UButton :href="exportUrl" external label="Export CSV" icon="i-tabler-download" color="neutral" variant="outline" size="sm"/></ReportHeader>
 <UAlert v-if="schedulerStopped" color="error" variant="subtle" icon="i-tabler-clock-pause" title="The scheduler is not running" description="Goals are counted by the scheduler: until it runs again, these figures stay as they are. Check Instance health." class="mb-5"/>
 <UAlert v-if="!sessions" color="warning" variant="subtle" title="Session measurement required" description="Conversions and the conversion rate need session measurement. In pageview mode only the hits on the goal are counted. Session measurement remains subject to your consent configuration." :actions="canUpdate && siteLinks?.edit?[{label:'Site settings',to:siteLinks.edit,color:'neutral',variant:'outline',size:'sm'}]:[]" class="mb-5"/>
 <UCard v-if="editing" class="mb-5"><GoalEditor :initial="{...definition,name:goal.name}" :url="updateUrl" :preview-url="previewUrl" :editing="true" @saved="editing=false"/></UCard>

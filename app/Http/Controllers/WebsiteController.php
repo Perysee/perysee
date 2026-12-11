@@ -80,7 +80,7 @@ class WebsiteController extends Controller
 
     public function destroy(Request $request, Website $website, Licensing $licensing): RedirectResponse
     {
-        Gate::authorize('update', $website);
+        Gate::authorize('delete', $website);
         $request->validate(['confirmation' => ['required', 'string', Rule::in([$website->domain])]]);
         DB::transaction(function () use ($website): void {
             $locked = Website::whereKey($website->id)->lockForUpdate()->firstOrFail();
@@ -94,7 +94,7 @@ class WebsiteController extends Controller
 
     public function tracking(Website $website): Response
     {
-        Gate::authorize('view', $website);
+        Gate::authorize('seeSetup', $website);
         abort_if($website->deleting_at, 404);
 
         return Ui::render('sites.tracking', compact('website'));

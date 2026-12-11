@@ -47,12 +47,13 @@ export function settingsItems({ links, screen, attention }) {
 }
 
 // What a person can do to a site besides reading it: set up tracking, share, give access, rename.
-export function manageItems({ siteLinks, screen, canShare, canManageApiTokens, canUpdate }) {
+// A client (no canSeeSetup) gets none of them.
+export function manageItems({ siteLinks, screen, canSeeSetup = true, canShare, canManageApiTokens, canUpdate }) {
     return [
-        { label: "Tracking setup", icon: "i-tabler-code", to: siteLinks.tracking, active: ["sites.tracking", "sites.verify"].includes(screen) },
+        ...(canSeeSetup ? [{ label: "Tracking setup", icon: "i-tabler-code", to: siteLinks.tracking, active: ["sites.tracking", "sites.verify"].includes(screen) }] : []),
         ...(canShare ? [{ label: "Sharing", icon: "i-tabler-share", to: siteLinks.sharing, active: screen === "sites.sharing" }] : []),
         ...(canManageApiTokens ? [{ label: "API access", icon: "i-tabler-key", to: siteLinks["api-tokens"], active: screen === "sites.api-tokens" }] : []),
-        { label: "Team", icon: "i-tabler-users", to: siteLinks.team, active: screen === "sites.team" },
+        ...(canSeeSetup ? [{ label: "Team", icon: "i-tabler-users", to: siteLinks.team, active: screen === "sites.team" }] : []),
         ...(canUpdate ? [{ label: "Site settings", icon: "i-tabler-settings", to: siteLinks.edit, active: screen === "sites.form" }] : []),
     ];
 }
