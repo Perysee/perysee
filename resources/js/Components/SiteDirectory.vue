@@ -31,7 +31,7 @@ const columns = [
             <h1>Your sites</h1>
             <p class="st-sub"><b>{{ websites.total }}</b> {{ websites.total === 1 ? "site" : "sites" }}</p>
         </div>
-        <Link class="st-addbtn" :href="page.props.links['sites.create']"><UIcon name="i-tabler-plus" class="st-plus" aria-hidden="true" />Add site</Link>
+        <Link v-if="page.props.links['sites.create']" class="st-addbtn" :href="page.props.links['sites.create']"><UIcon name="i-tabler-plus" class="st-plus" aria-hidden="true" />Add site</Link>
     </header>
     <div class="report-panel">
         <div class="dir-toolbar">
@@ -101,7 +101,7 @@ const columns = [
             icon="i-tabler-world"
             :title="query ? 'No matching sites' : 'Start with your first site'"
             :description="query ? 'Try another name or domain.' : 'Add a domain and connect Lueur to see real traffic.'"
-            :actions="query ? [] : [{ label: 'Add your first site', to: page.props.links['sites.create'], icon: 'i-tabler-plus' }]"
+            :actions="query || !page.props.links['sites.create'] ? [] : [{ label: 'Add your first site', to: page.props.links['sites.create'], icon: 'i-tabler-plus' }]"
         />
         <div v-if="websites.last_page > 1" class="dir-pages">
             <UPagination

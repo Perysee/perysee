@@ -56,4 +56,24 @@ final class ModuleApi
      * addresses only, the checked IP address pinned, no redirection, five seconds. Additions inside API 1.
      */
     public const OUTBOUND_SINCE = '0.15.0';
+
+    /**
+     * The first Perysee release with four site roles (owner, analyst, viewer, client) and the site abilities seeSetup,
+     * manageMeasurement and delete (App\Support\SiteRole, ADR 017). A module writes goals-like data with
+     * manageMeasurement and shows its configuration pages with seeSetup; on an older release it can fall back to
+     * update and view, which meant the same thing with two roles. Additions inside API 1.
+     */
+    public const SITE_ROLES_SINCE = '0.16.0';
+
+    /**
+     * The first Perysee release where a module can read the audit of one site and its measurement settings
+     * (App\Analytics\Audit\ConfigurationAudit::forSite and measurementOf), read-only. Additions inside API 1.
+     */
+    public const SITE_AUDIT_SINCE = '0.16.0';
+
+    /**
+     * The first Perysee release with printable A4 documents built from plain data (App\Modules\Reports\PrintDocument)
+     * and the activity and brand of a site in the read facade (ModuleReports::activity and ::brand). Additions inside API 1.
+     */
+    public const PRINT_DOCUMENT_SINCE = '0.16.0';
 }

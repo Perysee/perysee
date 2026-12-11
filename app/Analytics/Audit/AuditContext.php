@@ -7,6 +7,7 @@ namespace App\Analytics\Audit;
 use App\Analytics\AdminAttention;
 use App\Analytics\InstanceHealth;
 use App\Analytics\StorageBudget;
+use App\Models\Website;
 use App\Support\InstanceSecurity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,8 @@ final class AuditContext
         public readonly AuditProfile $profile,
         private readonly InstanceHealth $health,
         private readonly Request $request,
+        // One site only: the audit of a site printed by a module (ADR 017). Its breaks and those of the instance.
+        public readonly ?Website $site = null,
     ) {}
 
     public function request(): Request
@@ -67,7 +70,7 @@ final class AuditContext
     public function sites(): array
     {
         return $this->memo['sites'] ??= (function (): array {
-            $rows = DB::table('websites')->where('is_demo', false)->whereNull('deleting_at')->orderBy('name')->orderBy('id')
+            $rows = DB::table('websites')->when($this->site, fn ($query) => $query->where('id', $this->site->id), fn ($query) => $query->where('is_demo', false))->whereNull('deleting_at')->orderBy('name')->orderBy('id')
                 ->limit(self::MAX_SITES + 1)->get(['name', 'tracking_mode', 'consent_required', 'allowed_domains', 'track_outbound', 'track_downloads', 'track_404']);
             $sites = $rows->take(self::MAX_SITES)->map(function (object $row): array {
                 $domains = json_decode((string) $row->allowed_domains, true);
@@ -125,6 +128,7 @@ final class AuditContext
     public function recentBreaks(): array
     {
         return $this->memo['breaks'] ??= DB::table('continuity_log')->where('severity', 'breaks')
+            ->when($this->site, fn ($query) => $query->where(fn ($query) => $query->where('website_id', $this->site->id)->orWhereNull('website_id')))
             ->where('occurred_at', '>=', now('UTC')->subDays(self::BREAKS_WINDOW_DAYS)->format('Y-m-d H:i:s.v'))
             ->orderByDesc('occurred_at')->orderByDesc('id')->limit(self::MAX_BREAKS)
             ->get(['website_id', 'kind', 'scope', 'occurred_at'])

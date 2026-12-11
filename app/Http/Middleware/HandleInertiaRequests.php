@@ -38,6 +38,11 @@ class HandleInertiaRequests extends Middleware
             $links[$name] = route($name);
         }
         $links['modules'] = route('modules.index');
+        // The client portal has no site creation and no dashboard of its own: its home is the list of its sites.
+        if ($user?->isPortalOnly()) {
+            $links['sites.create'] = $links['sites.store'] = null;
+            $links['dashboard'] = $links['sites.index'];
+        }
         // two-factor: entries of the account menu and of the administration sidebar
         $links['account.security'] = route('account.security');
         $links['settings.security'] = route('settings.security');
@@ -45,7 +50,8 @@ class HandleInertiaRequests extends Middleware
         return [...parent::share($request),
             'currentUrl' => $request->getBaseUrl().$request->getPathInfo(),
             'assets' => ['logo' => asset('logo.svg'), 'favicon' => asset('favicon.svg').'?v=5', 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
-            'auth' => $user ? [...$user->only(['id', 'name', 'email']), 'is_admin' => (bool) $user->is_admin] : null,
+            // portal: only a client of their sites, so the shell is the lighter one (ADR 017).
+            'auth' => $user ? [...$user->only(['id', 'name', 'email']), 'is_admin' => (bool) $user->is_admin, 'portal' => $user->isPortalOnly()] : null,
             'navigation' => fn () => $user ? $this->navigation($user) : [],
             'consolidatedAt' => fn () => $user ? app(InstanceHealth::class)->get('aggregate_success') : null,
             'instanceTimezone' => config('app.timezone'),
@@ -53,9 +59,9 @@ class HandleInertiaRequests extends Middleware
             // How many things need an administrator's attention: the bar says "1 issue", "2 issues".
             'adminIssues' => fn () => count(app(AdminAttention::class)->for($request)),
             'links' => Ui::relativize($links),
-            'branding' => fn () => app(ModuleExtensions::class)->branding($this->currentSite($request)),
-            'modules' => fn () => $user ? [
-                'navigation' => Ui::relativize(app(ModuleExtensions::class)->navigation((bool) $user->is_admin, $this->currentSite($request))),
+            'branding' => fn () => app(ModuleExtensions::class)->branding($this->currentSite($request) ?? $this->portalSite($user)),
+            'modules' => fn () => $user && ! $user->isPortalOnly() ? [
+                'navigation' => Ui::relativize($this->moduleNavigation($request, $user)),
                 'data' => Ui::relativize(app(ModuleExtensions::class)->data($request, $this->currentSite($request))),
                 'active' => $this->activeModules($this->currentSite($request)),
                 'scripts' => $this->moduleAssets('module.js'),
@@ -74,6 +80,24 @@ class HandleInertiaRequests extends Middleware
         $states = SiteActivity::states($sites->toBase());
 
         return $sites->map(fn (Website $site): array => ['id' => $site->id, 'name' => $site->name, 'domain' => $site->domain, 'url' => route('sites.show', $site, false), 'favicon_url' => route('sites.favicon', $site, false), 'state' => $states[$site->id]])->values()->all();
+    }
+
+    /** The module entries of the menus; those of a site only for a member who sees its setup (not a client). */
+    private function moduleNavigation(Request $request, User $user): array
+    {
+        $site = $this->currentSite($request);
+        $navigation = app(ModuleExtensions::class)->navigation((bool) $user->is_admin, $site);
+        if ($site !== null && ! $user->can('seeSetup', $site)) {
+            $navigation['site'] = [];
+        }
+
+        return $navigation;
+    }
+
+    /** Outside a site, a client of the portal sees the brand of their first site, by name: their agency's client brand. */
+    private function portalSite(?User $user): ?Website
+    {
+        return $user?->isPortalOnly() ? $user->websites()->whereNull('deleting_at')->orderBy('name')->first() : null;
     }
 
     private function currentSite(Request $request): ?Website

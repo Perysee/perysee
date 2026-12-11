@@ -24,6 +24,7 @@ use App\Modules\ModuleSettings;
 use App\Modules\Notifications\Notification;
 use App\Modules\Notifications\NotificationChannels;
 use App\Modules\Reports\ModuleReports;
+use App\Modules\Reports\PrintDocument;
 use App\Modules\Reports\ReportSection;
 use App\Modules\Reports\ReportSources;
 use App\Support\Outbound\OutboundFailed;
@@ -195,6 +196,23 @@ class ModuleApiSurfaceTest extends TestCase
             'breakdown(int $siteId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to, string $dimension, int $limit = 20): array',
             'goals(int $siteId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to): array',
             'compare(int $siteId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to, Illuminate\\Support\\Carbon $previousFrom, Illuminate\\Support\\Carbon $previousTo): array',
+            'activity(array $siteIds): array',
+            'brand(int $siteId): array',
+        ],
+        PrintDocument::class => [
+            'const MAX_ROWS',
+            'const MAX_POINTS',
+            'static make(string $title, ?App\\Models\\Website $site = NULL): self',
+            'subtitle(string $subtitle): self',
+            'footer(string $footer): self',
+            'text(?string $heading, string $text): self',
+            'metrics(array $metrics, ?string $heading = NULL): self',
+            'chart(string $heading, array $points): self',
+            'table(string $heading, array $columns, array $rows, ?string $empty = NULL): self',
+            'items(?string $heading, array $items): self',
+            'notice(string $text, string $tone = \'info\'): self',
+            'render(): string',
+            'response(int $status = 200): Illuminate\\Http\\Response',
         ],
         ReportSection::class => [
             'const TITLE_LIMIT',

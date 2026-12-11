@@ -25,7 +25,7 @@ class GoalController extends Controller
 {
     private function authorizeSite(Website $site, bool $write = false): void
     {
-        Gate::authorize($write ? 'update' : 'view', $site);
+        Gate::authorize($write ? 'manageMeasurement' : 'view', $site);
         abort_if($site->deleting_at, 404);
     }
 

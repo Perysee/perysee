@@ -89,6 +89,10 @@ test("the manage menu of a site follows what the person may do", () => {
         member.map((item) => item.label),
         ["Tracking setup", "Team"],
     );
+
+    // A client reads the statistics only: no setup, no team (ADR 017).
+    const client = manageItems({ siteLinks, screen: "x", canSeeSetup: false, canShare: false, canManageApiTokens: false, canUpdate: false });
+    assert.deepEqual(client, []);
 });
 
 const account = (extra = {}) => ({
@@ -120,6 +124,12 @@ test("a member sees the account entries only, and the role says member", () => {
     const groups = accountItems(account({ auth: { name: "Bo Lee", email: "bo@example.test", is_admin: false } }));
 
     assert.deepEqual(labels(groups), [["Bo Lee · member"], ["Password", "Security"], ["Documentation", "Source code", "Dark mode"], ["Sign out"]]);
+});
+
+test("a client of the portal is named a client and gets no link to the documentation or the source of Perysee", () => {
+    const groups = accountItems(account({ auth: { name: "Cy Client", email: "cy@example.test", is_admin: false, portal: true } }));
+
+    assert.deepEqual(labels(groups), [["Cy Client · client"], ["Password", "Security"], ["Dark mode"], ["Sign out"]]);
 });
 
 test("every entry that leads somewhere says what it holds, and Instance health turns amber when it needs attention", () => {

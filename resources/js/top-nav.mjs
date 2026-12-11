@@ -47,12 +47,13 @@ export function settingsItems({ links, screen, attention }) {
 }
 
 // What a person can do to a site besides reading it: set up tracking, share, give access, rename.
-export function manageItems({ siteLinks, screen, canShare, canManageApiTokens, canUpdate }) {
+// A client (no canSeeSetup) gets none of them.
+export function manageItems({ siteLinks, screen, canSeeSetup = true, canShare, canManageApiTokens, canUpdate }) {
     return [
-        { label: "Tracking setup", icon: "i-tabler-code", to: siteLinks.tracking, active: ["sites.tracking", "sites.verify"].includes(screen) },
+        ...(canSeeSetup ? [{ label: "Tracking setup", icon: "i-tabler-code", to: siteLinks.tracking, active: ["sites.tracking", "sites.verify"].includes(screen) }] : []),
         ...(canShare ? [{ label: "Sharing", icon: "i-tabler-share", to: siteLinks.sharing, active: screen === "sites.sharing" }] : []),
         ...(canManageApiTokens ? [{ label: "API access", icon: "i-tabler-key", to: siteLinks["api-tokens"], active: screen === "sites.api-tokens" }] : []),
-        { label: "Team", icon: "i-tabler-users", to: siteLinks.team, active: screen === "sites.team" },
+        ...(canSeeSetup ? [{ label: "Team", icon: "i-tabler-users", to: siteLinks.team, active: screen === "sites.team" }] : []),
         ...(canUpdate ? [{ label: "Site settings", icon: "i-tabler-settings", to: siteLinks.edit, active: screen === "sites.form" }] : []),
     ];
 }
@@ -93,14 +94,16 @@ export function accountItems({ auth, links, docsUrl, repositoryUrl, attention, d
               },
           ]
         : [];
+    // The portal of a client wears the agency's brand: no link to the documentation or the source of Perysee.
+    const portal = !!auth?.portal;
     const help = [
-        ...(docsUrl ? [{ label: "Documentation", icon: "i-tabler-book-2", to: docsUrl, target: "_blank" }] : []),
-        ...(repositoryUrl ? [{ label: "Source code", icon: "i-tabler-brand-github", to: repositoryUrl, target: "_blank" }] : []),
+        ...(docsUrl && !portal ? [{ label: "Documentation", icon: "i-tabler-book-2", to: docsUrl, target: "_blank" }] : []),
+        ...(repositoryUrl && !portal ? [{ label: "Source code", icon: "i-tabler-brand-github", to: repositoryUrl, target: "_blank" }] : []),
         { label: dark ? "Light mode" : "Dark mode", icon: dark ? "i-tabler-sun" : "i-tabler-moon", onSelect: onTheme },
     ];
 
     return [
-        [{ label: `${auth?.name} · ${admin ? "admin" : "member"}`, type: "label" }],
+        [{ label: `${auth?.name} · ${admin ? "admin" : portal ? "client" : "member"}`, type: "label" }],
         [...account, ...instance],
         help,
         [{ label: "Sign out", icon: "i-tabler-logout", onSelect: onSignOut }],
