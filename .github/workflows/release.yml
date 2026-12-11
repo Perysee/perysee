@@ -8,7 +8,8 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: [config/perysee.php]
+    # The workflow itself too, so that fixing it releases a version left untagged; a tagged version is skipped.
+    paths: [config/perysee.php, .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
@@ -65,6 +66,12 @@ jobs:
   checks:
     needs: plan
     if: needs.plan.outputs.build == 'true'
+    # The CI gate reads the artifacts of earlier runs to skip a tree already tested: a called workflow gets no more
+    # than this job grants.
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     uses: ./.github/workflows/ci.yml
 
   package:
