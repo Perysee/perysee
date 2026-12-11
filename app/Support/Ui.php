@@ -23,10 +23,17 @@ class Ui
         }
         $site = $data['website'] ?? null;
         if ($site instanceof Website) {
-            $data['canUpdate'] = $site->exists && Gate::allows('update', $site);
-            $data['canShare'] = $site->exists && Gate::allows('share', $site);
-            $data['canManageApiTokens'] = $site->exists && Gate::allows('manageApiTokens', $site);
-            $data['siteLinks'] = $site->exists ? self::siteLinks($site) : null;
+            // What the person may do on this site, from the table of SiteRole (ADR 017); the menus and buttons follow it.
+            $can = array_combine(SiteRole::ALL, array_map(fn (string $ability): bool => $site->exists && Gate::allows($ability, $site), SiteRole::ALL));
+            $data['can'] = $can;
+            $data['canUpdate'] = $can['update'];
+            $data['canShare'] = $can['share'];
+            $data['canManageApiTokens'] = $can['manageApiTokens'];
+            $data['siteLinks'] = $site->exists ? self::siteLinks($site, $can) : null;
+            // The continuity log is part of the setup: a client sees the figures, not the history of the settings.
+            if (! $can['seeSetup'] && array_key_exists('continuity', $data)) {
+                $data['continuity'] = [];
+            }
         }
         if ($screen === 'dashboard') {
             $data['period'] = collect($data['summaries'])->first()['period'] ?? ['from' => now('UTC')->subDays(6)->toDateString(), 'to' => now('UTC')->toDateString()];
@@ -79,22 +86,25 @@ class Ui
         };
     }
 
-    private static function siteLinks(Website $site): array
+    /** @param  array<string, bool>  $can */
+    private static function siteLinks(Website $site, array $can): array
     {
         $links = [];
+        // A link the person may not follow is null: the interface hides what leads to a 403.
+        $needs = ['edit' => 'update', 'update' => 'update', 'destroy' => 'delete', 'tracking' => 'seeSetup', 'team' => 'seeSetup', 'sharing' => 'share'];
         foreach (['filter-options', 'show', 'overview', 'edit', 'tracking', 'sharing', 'team', 'export', 'favicon', 'update', 'destroy'] as $action) {
-            $links[$action] = route('sites.'.$action, $site);
+            $links[$action] = ($can[$needs[$action] ?? 'view'] ?? false) ? route('sites.'.$action, $site) : null;
         }
         foreach (['pages', 'sources', 'campaigns', 'devices', 'countries', 'events', 'sessions', 'realtime'] as $section) {
             $links[$section] = route('sites.section', [$site, $section]);
         }
-        $links['api-tokens'] = route('sites.api-tokens', $site);
+        $links['api-tokens'] = $can['manageApiTokens'] ? route('sites.api-tokens', $site) : null;
         $links['funnels'] = route('sites.funnels.index', $site);
         $links['goals'] = route('sites.goals.index', $site);
         $links['journeys'] = route('sites.journeys', $site);
         // Installation check
-        $links['verify'] = route('sites.verify', $site);
-        $links['probe'] = route('sites.verify.probe', $site);
+        $links['verify'] = $can['seeSetup'] ? route('sites.verify', $site) : null;
+        $links['probe'] = $can['update'] ? route('sites.verify.probe', $site) : null;
         $links['demo'] = $site->is_demo && app()->environment('local') ? route('demo.show', $site) : null;
 
         return $links;

@@ -9,6 +9,7 @@ use App\Models\Website;
 use App\Modules\Events\DomainEvents;
 use App\Modules\Events\InvitationAccepted;
 use App\Support\AccessLog;
+use App\Support\SiteRole;
 use App\Support\Ui;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ class InvitationAcceptanceController extends Controller
             'site' => $invitation->website->name,
             'domain' => $invitation->website->domain,
             'role' => $invitation->role,
+            'roleLabel' => SiteRole::of($invitation->role)?->label() ?? $invitation->role,
             'email' => $invitation->email,
             'accept_url' => route('invitations.accept', $token, false),
         ]])->toResponse($request);
@@ -75,8 +77,9 @@ class InvitationAcceptanceController extends Controller
             if (! $current) {
                 $website->members()->attach($user, ['role' => $invitation->role]);
                 $website->forgetRoles();
-            } elseif ($invitation->role === 'owner' && $current->pivot->role !== 'owner') {
-                $website->members()->updateExistingPivot($user->id, ['role' => 'owner']);
+            } elseif (SiteRole::from($invitation->role)->outranks(SiteRole::of($current->pivot->role) ?? SiteRole::Client)) {
+                // An invitation only raises a role, never lowers it.
+                $website->members()->updateExistingPivot($user->id, ['role' => $invitation->role]);
                 $website->forgetRoles();
             }
             $invitation->forceFill(['accepted_at' => now('UTC')])->save();

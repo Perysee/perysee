@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Website;
+use App\Support\SiteRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +29,7 @@ class InviteMemberRequest extends FormRequest
 
         return [
             'email' => ['required', 'string', 'email', 'max:255', Rule::notIn($website->members()->pluck('users.email')->map(fn (string $email) => mb_strtolower($email))->all())],
-            'role' => ['required', 'in:owner,viewer'],
+            'role' => ['required', Rule::enum(SiteRole::class)],
         ];
     }
 

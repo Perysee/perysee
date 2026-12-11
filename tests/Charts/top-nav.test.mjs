@@ -89,6 +89,10 @@ test("the manage menu of a site follows what the person may do", () => {
         member.map((item) => item.label),
         ["Tracking setup", "Team"],
     );
+
+    // A client reads the statistics only: no setup, no team (ADR 017).
+    const client = manageItems({ siteLinks, screen: "x", canSeeSetup: false, canShare: false, canManageApiTokens: false, canUpdate: false });
+    assert.deepEqual(client, []);
 });
 
 const account = (extra = {}) => ({

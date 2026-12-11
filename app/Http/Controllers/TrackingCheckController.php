@@ -15,7 +15,7 @@ class TrackingCheckController extends Controller
 {
     public function show(Website $website, TrackerCheck $check): Response
     {
-        Gate::authorize('view', $website);
+        Gate::authorize('seeSetup', $website);
         abort_if($website->deleting_at, 404);
 
         // The check is a lazy partial prop: a refresh asks for it alone and the page around it is not rebuilt.
