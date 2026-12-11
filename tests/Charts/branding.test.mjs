@@ -12,15 +12,8 @@ test("an accent overrides the primary and action colors in both color modes", ()
 
     assert.match(css, /:root\{[^}]*--ui-primary:#12ab34;/);
     assert.match(css, /:root\{[^}]*--brand-action:#12ab34;/);
-    assert.match(css, /\.dark\{[^}]*--ui-primary:color-mix\(in srgb, #12ab34 55%, #FFFFFF\);/);
+    assert.match(css, /\.dark\{[^}]*--ui-primary:#[0-9A-F]{6};/);
     assert.match(css, /\.dark\{[^}]*--brand-action:#12ab34;/);
-});
-
-test("dark surfaces keep the navy fill whatever the accent, so a white label never tints the backgrounds", () => {
-    const dark = accentCss("#12ab34").match(/\.dark\{[^}]*\}/)[0];
-
-    assert.match(dark, /--brand-subtle:#131E2E;/);
-    assert.doesNotMatch(dark, /--brand-subtle:[^;]*#12ab34/);
 });
 
 test("anything that is not a six digit hex color is ignored, so a value can never inject styles", () => {

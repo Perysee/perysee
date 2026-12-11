@@ -12,6 +12,11 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=5" data-brand-icon>
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- The brand colour is painted with the first frame; applyBrand() takes this element over on the client. The CSS is built from a validated hex colour only. --}}
+    @php($accentCss = \App\Support\BrandCss::accent($brand['accent'] ?? null))
+    @if ($accentCss !== '')
+    <style id="perysee-accent">{!! $accentCss !!}</style>
+    @endif
     @inertiaHead
 </head>
 <body class="antialiased">

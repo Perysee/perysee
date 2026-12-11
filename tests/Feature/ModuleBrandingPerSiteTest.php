@@ -58,6 +58,19 @@ class ModuleBrandingPerSiteTest extends TestCase
             ->assertSee('/modules/demo/'.$client->id.'-icon.png', false);
     }
 
+    public function test_the_first_paint_already_wears_the_brand_colour_and_an_unbranded_page_has_no_override(): void
+    {
+        $user = User::factory()->create();
+        $client = Website::factory()->create(['name' => 'Client Four']);
+        $own = Website::factory()->create(['name' => 'Own site']);
+        $client->members()->attach($user, ['role' => 'owner']);
+        $own->members()->attach($user, ['role' => 'owner']);
+
+        $this->actingAs($user)->get('/sites/'.$client->id)->assertOk()
+            ->assertSee('<style id="perysee-accent">'.\App\Support\BrandCss::accent('#12ab34').'</style>', false);
+        $this->get('/sites/'.$own->id)->assertOk()->assertDontSee('id="perysee-accent"', false);
+    }
+
     public function test_emails_name_the_brand_of_their_site_or_of_the_instance(): void
     {
         $client = Website::factory()->create(['name' => 'Client Three']);
