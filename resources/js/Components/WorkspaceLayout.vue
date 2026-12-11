@@ -8,6 +8,7 @@ import { remember, restore } from "../period-memory.mjs";
 import { accountItems, initialsOf, liveEntry, manageItems, settingsItems, siteMenus, workspaceName } from "../top-nav.mjs";
 import BrandLogo from "./BrandLogo.vue";
 import ColorModeButton from "./ColorModeButton.vue";
+import ModuleSlot from "./ModuleSlot.vue";
 import CommandPalette from "./CommandPalette.vue";
 import NavFlag from "./NavFlag.vue";
 import SectionMenu from "./SectionMenu.vue";
@@ -392,6 +393,14 @@ onBeforeUnmount(() => {
                     </UDropdownMenu>
                     <span v-else class="workspace-name">{{ workspaceName(p.auth.name) }}</span>
                     <span class="topbar-spacer" />
+                    <!-- Modules add actions here (an assistant): they receive the site on screen, or null. -->
+                    <ModuleSlot
+                        name="app.topbar.actions"
+                        :site="hasSite ? p.website : null"
+                        :modules="p.modules"
+                        :can="p.can"
+                        :auth="p.auth"
+                    />
                     <button
                         type="button"
                         class="topbar-search"

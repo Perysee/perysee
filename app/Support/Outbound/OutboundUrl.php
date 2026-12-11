@@ -55,6 +55,40 @@ final class OutboundUrl
         return new ResolvedUrl($url, $host, $port, $ips);
     }
 
+    /**
+     * Checks the address of a service on the instance's own network (a local language model): http or https, no
+     * credentials, a host that resolves, on a private, local or public address. Refused outright with the reason
+     * `local_disabled` unless {@see LocalNetwork::allowed()}: never on shared hosting.
+     *
+     * @api Part of module API 1, available from the Perysee release named by {@see ModuleApi::ASSISTANT_API_SINCE}.
+     *
+     * @throws UnsafeUrl
+     */
+    public function checkLocalService(string $url): ResolvedUrl
+    {
+        if (! LocalNetwork::allowed()) {
+            throw new UnsafeUrl('local_disabled');
+        }
+        $parts = parse_url($url);
+        if ($parts === false || ! isset($parts['host']) || preg_match('/[\s\x00-\x1F\x7F]/', $url)) {
+            throw new UnsafeUrl('invalid');
+        }
+        $scheme = strtolower($parts['scheme'] ?? '');
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            throw new UnsafeUrl('scheme');
+        }
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            throw new UnsafeUrl('credentials');
+        }
+        $host = strtolower(trim($parts['host'], '[]'));
+        $ips = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : $this->resolver->resolve($host);
+        if ($ips === []) {
+            throw new UnsafeUrl('unresolved');
+        }
+
+        return new ResolvedUrl($url, $host, (int) ($parts['port'] ?? ($scheme === 'https' ? 443 : 80)), $ips);
+    }
+
     public static function isPublic(string $ip): bool
     {
         if (filter_var($ip, FILTER_VALIDATE_IP) === false) {

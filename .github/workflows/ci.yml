@@ -9,9 +9,80 @@ on:
 permissions:
   contents: read
 
+# A newer commit on a pull request replaces the run in progress. Pushes to main and develop (and the call from
+# Release) are grouped by commit, so they never cancel nor queue behind each other.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Code that already passed is not tested again. The code is identified by its tree (`HEAD^{tree}`), not by its
+  # commit: the test merge of a pull request, the merge commit it becomes, the pull request from develop to main and
+  # the call from Release all carry the same tree when nothing else changed. A green run leaves an artifact named
+  # `ci-pass-<tree>` (job `record`); artifacts are visible to every run of the repository, whatever the branch, which
+  # a cache is not. A change limited to documentation does not run the matrix either. In both cases every job below
+  # still reports, under its usual name, so the required checks of the rulesets pass.
+  gate:
+    name: CI gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+      tree: ${{ steps.decide.outputs.tree }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.before }}
+        run: bash .github/scripts/ci-gate.sh
+
+  front:
+    name: Front and tools
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:charts
+      - run: npm run test:tracker
+      - run: npm run test:distribution
+      - run: bash -n scripts/install.sh
+      - name: Lint the shell installer
+        run: shellcheck --severity=warning scripts/install.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: front-build
+          path: |
+            public/build
+            public/tracker
+          if-no-files-found: error
+          retention-days: 3
+
   tests:
     name: PHP ${{ matrix.php }} / MariaDB ${{ matrix.mariadb }}
+    needs: [gate, front]
+    # Runs even when `front` is skipped, so that the required names always report.
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -30,7 +101,8 @@ jobs:
             mariadb: '11.8'
     services:
       mariadb:
-        image: mariadb:${{ matrix.mariadb == '11.4' && '11.4.8' || matrix.mariadb }}
+        # An empty image does not start the container when there is nothing to test.
+        image: ${{ needs.gate.outputs.run == 'true' && format('mariadb:{0}', matrix.mariadb == '11.4' && '11.4.8' || matrix.mariadb) || '' }}
         env:
           MARIADB_ROOT_PASSWORD: ci-root-only
           MARIADB_DATABASE: perysee_test
@@ -43,27 +115,49 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
+    env:
+      RUN: ${{ needs.gate.outputs.run }}
     steps:
+      - name: Nothing to test
+        if: env.RUN != 'true'
+        run: echo "Tree ${{ needs.gate.outputs.tree }} already passed, or only documentation changed."
+      - name: Front and tools failed
+        if: env.RUN == 'true' && needs.front.result != 'success'
+        run: exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: env.RUN == 'true'
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        if: env.RUN == 'true'
         with:
           php-version: ${{ matrix.php }}
           extensions: ctype, curl, dom, fileinfo, filter, hash, iconv, mbstring, openssl, pdo_mysql, pdo_sqlite, session, tokenizer, xml, xmlwriter, zip
           tools: composer:v2
           coverage: none
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - id: composer-cache
+        if: env.RUN == 'true'
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: env.RUN == 'true'
         with:
-          node-version-file: .nvmrc
-          cache: npm
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php${{ matrix.php }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php${{ matrix.php }}-
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: env.RUN == 'true'
+        with:
+          name: front-build
+          path: public
       - name: Create safe environment for test bootstrapping
+        if: env.RUN == 'true'
         run: cp .env.example .env
-      - run: composer install --prefer-dist --no-interaction
-      - run: npm ci
-      - run: npm run build
-      - run: composer test
+      - if: env.RUN == 'true'
+        run: composer install --prefer-dist --no-interaction
+      - if: env.RUN == 'true'
+        run: composer test
       - name: Configure isolated MariaDB test database
+        if: env.RUN == 'true'
         run: |
           cat > .env.testing <<'ENV'
           APP_ENV=testing
@@ -76,10 +170,19 @@ jobs:
           DB_URL=
           ENV
           chmod 600 .env.testing
-      - run: composer test:mariadb
-      - run: npm run test:charts
-      - run: npm run test:tracker
-      - run: npm run test:distribution
-      - run: bash -n scripts/install.sh
-      - name: Lint the shell installer
-        run: shellcheck --severity=warning scripts/install.sh
+      - if: env.RUN == 'true'
+        run: composer test:mariadb
+
+  record:
+    name: CI record
+    needs: [gate, front, tests]
+    if: needs.gate.outputs.run == 'true' && needs.front.result == 'success' && needs.tests.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "${{ github.sha }}" > ci-pass
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ci-pass-${{ needs.gate.outputs.tree }}
+          path: ci-pass
+          retention-days: 90

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '0.16.0',
+    'version' => '0.17.0',
     // Version of the tracker script (public/tracker/lueur.v1.js, built from resources/js/lueur.js), which has no version of
     // its own: raise it when a change of the script can move the figures. 1.0.0 counted pageviews and events; 1.1.0 added
     // the value, props and id of an event; 1.2.0 groups the sends, backs off and sends again what waited, with its `age`
@@ -22,6 +22,9 @@ return [
     // "docker" when the instance runs from the image built by the Docker installer: code is replaced by rebuilding
     // the image, never in place, so the in-place updater refuses to run.
     'install_mode' => env('PERYSEE_INSTALL_MODE', 'standard'),
+    // A VPS installed without Docker says so with PERYSEE_LOCAL_AI=true to allow a local service on its own network
+    // (a language model served by Ollama, see App\Support\Outbound\LocalNetwork). Never on shared hosting.
+    'local_ai' => (bool) env('PERYSEE_LOCAL_AI', false),
     'update' => [
         'check' => (bool) env('PERYSEE_UPDATE_CHECK', true),
         'repository' => env('PERYSEE_UPDATE_REPOSITORY', 'Perysee/perysee'),

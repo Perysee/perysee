@@ -9,13 +9,17 @@ use App\Analytics\Reporting\GoalReports;
 use App\Analytics\Reporting\PeriodResolver;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
+use App\Goals\GoalDefinition;
 use App\Models\Website;
 use App\Modules\ModuleApi;
 use App\Modules\ModuleExtensions;
 use App\Modules\ModuleRegistry;
 use App\Modules\ModuleScope;
+use App\Support\Integration\PlatformReport;
+use App\Support\Ui;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
@@ -35,6 +39,14 @@ use LogicException;
 final class ModuleReports
 {
     public const MAX_ROWS = 100;
+
+    /** Rows and days of the reads added for an assistant: what a language model reads must stay short. */
+    public const ASSISTANT_ROWS = 50;
+
+    public const RECENT_DAYS = 90;
+
+    /** Days searched by searchPaths: a 90-day search costs as much as the Pages report over 90 days (ADR 018). */
+    public const SEARCH_DAYS = 30;
 
     /** Breakdowns a module may read, by their name in the interface. */
     /** Entries and exits count sessions, in sessions mode only. */
@@ -203,6 +215,154 @@ final class ModuleReports
         $branding = app(ModuleExtensions::class)->branding($site);
 
         return ['name' => $branding['name'], 'accent' => $branding['accent']];
+    }
+
+    /**
+     * The names of the custom events received over the period (90 days at most, the latest ones), largest first:
+     * {value, count}. Read from the consolidated statistics.
+     *
+     * @api Part of module API 1, available from the Perysee release named by {@see ModuleApi::ASSISTANT_API_SINCE}.
+     *
+     * @return list<array{value: string, count: int}>
+     */
+    public function eventNames(int $siteId, Carbon $from, Carbon $to, int $limit = self::ASSISTANT_ROWS): array
+    {
+        $limit = max(1, min($limit, self::ASSISTANT_ROWS));
+
+        return $this->read($siteId, $this->recent($from, $to), $to, fn (Website $site, array $period): array => array_slice(
+            array_map(fn (array $row): array => ['value' => (string) $row['value'], 'count' => (int) $row['count']], $this->reports->dimensions($site, $period, 'event')),
+            0, $limit,
+        ));
+    }
+
+    /**
+     * The paths seen over the last 30 days (SEARCH_DAYS) that contain a text (letters only, no wildcard: % and _ are literal),
+     * most viewed first: {value, count}. An empty text gives the most viewed paths. One grouped read of the
+     * consolidated statistics, on the primary key (site, day, type).
+     *
+     * @api Part of module API 1, see {@see self::eventNames()}.
+     *
+     * @return list<array{value: string, count: int}>
+     */
+    public function searchPaths(int $siteId, string $text, int $limit = self::ASSISTANT_ROWS): array
+    {
+        $limit = max(1, min($limit, self::ASSISTANT_ROWS));
+        $text = mb_substr(trim($text), 0, 100);
+        $to = now('UTC')->addDay();
+
+        return $this->read($siteId, $to->copy()->subDays(self::SEARCH_DAYS + 1), $to, function (Website $site, array $period) use ($text, $limit): array {
+            $query = DB::table('stats_dimension_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$period['from'], $period['to']])->where('dimension_type', 'path');
+            if ($text !== '') {
+                $query->whereRaw("dimension_value LIKE ? ESCAPE '!'", ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $text).'%']);
+            }
+
+            return $query->groupBy('dimension_value')->selectRaw('dimension_value AS value, SUM(metric_count) AS count')->orderByDesc('count')->orderBy('value')->limit($limit)->get()
+                ->map(fn ($row): array => ['value' => (string) $row->value, 'count' => (int) $row->count])->all();
+        });
+    }
+
+    /**
+     * How many times each named event arrived over the period (90 days at most), counted in the consolidated
+     * statistics, and whether some events of the site still wait for consolidation (they are not counted yet).
+     *
+     * @api Part of module API 1, see {@see self::eventNames()}.
+     *
+     * @param  list<string>  $names  at most 10
+     * @return array{counts?: array<string, int>, pending?: bool}
+     */
+    public function eventCounts(int $siteId, array $names, Carbon $from, Carbon $to): array
+    {
+        $names = array_slice(array_values(array_unique(array_filter($names, fn ($name): bool => is_string($name) && preg_match(GoalDefinition::EVENT_NAME, $name) === 1))), 0, 10);
+
+        return $this->read($siteId, $this->recent($from, $to), $to, function (Website $site, array $period) use ($names): array {
+            $found = $names === [] ? collect() : DB::table('stats_dimension_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$period['from'], $period['to']])->where('dimension_type', 'event')
+                ->whereIn('dimension_value', array_map('strtolower', $names))->groupBy('dimension_value')->selectRaw('dimension_value AS value, SUM(metric_count) AS count')->pluck('count', 'value');
+            $counts = [];
+            foreach ($names as $name) {
+                $counts[$name] = (int) ($found[strtolower($name)] ?? $found[$name] ?? 0);
+            }
+
+            return ['counts' => $counts, 'pending' => DB::table('events')->where('website_id', $site->id)->whereNull('processed_at')->exists()];
+        });
+    }
+
+    /**
+     * The values of one property of a named event over the period (90 days at most), most frequent first: how many
+     * events carried it and the amount of those that had a value, in the site currency (ADR 008).
+     *
+     * @api Part of module API 1, see {@see self::eventNames()}.
+     *
+     * @return list<array{value: string, count: int, amount: float, valued: int}>
+     */
+    public function eventProperty(int $siteId, string $event, string $key, Carbon $from, Carbon $to, int $limit = self::ASSISTANT_ROWS): array
+    {
+        if (preg_match(GoalDefinition::EVENT_NAME, $event) !== 1 || preg_match('/^[a-z][a-z0-9_]{0,31}$/D', $key) !== 1) {
+            return [];
+        }
+        $limit = max(1, min($limit, self::ASSISTANT_ROWS));
+
+        return $this->read($siteId, $this->recent($from, $to), $to, fn (Website $site, array $period): array => DB::table('stats_event_property_daily')
+            ->where('website_id', $site->id)->where('event_name', strtolower($event))->where('prop_key', $key)->whereBetween('stat_date', [$period['from'], $period['to']])
+            ->groupBy('prop_value')->selectRaw('prop_value AS value, SUM(metric_count) AS count, SUM(value_sum) AS amount, SUM(valued_count) AS valued')
+            ->orderByDesc('count')->orderBy('value')->limit($limit)->get()
+            ->map(fn ($row): array => ['value' => (string) $row->value, 'count' => (int) $row->count, 'amount' => round((int) $row->amount / 1000, 3), 'valued' => (int) $row->valued])->all());
+    }
+
+    /**
+     * The report of one goal of the site in its current version, as its page shows it: totals, amounts (total,
+     * valued hits, average, currency), daily series and breakdowns (each limited to 20 rows). [] for an unknown or
+     * archived goal.
+     *
+     * @api Part of module API 1, see {@see self::eventNames()}.
+     *
+     * @return array<string, mixed>
+     */
+    public function goalReport(int $siteId, int $goalId, Carbon $from, Carbon $to): array
+    {
+        return $this->read($siteId, $from, $to, function (Website $site, array $period) use ($goalId): array {
+            $definition = $this->goals->definition($site, $goalId);
+            $version = $definition === null ? null : $this->goals->version($definition);
+            if ($version === null || ($definition->archived_at ?? null) !== null) {
+                return [];
+            }
+            $report = $this->goals->report($site, $goalId, (int) $version->version, $period);
+            $report['breakdown'] = array_map(fn (array $rows): array => array_slice($rows, 0, 20), $report['breakdown']);
+            unset($report['filters']);
+
+            return ['goal' => ['id' => $goalId, 'name' => (string) $definition->name, 'version' => (int) $version->version]] + $report;
+        });
+    }
+
+    /**
+     * How the site is measured: the mode, the consent setting, the automatic tracking options, the allowed domains,
+     * the currency and time zone, the snippet to install, and the platform its plugin reported (null when none did).
+     *
+     * @api Part of module API 1, see {@see self::eventNames()}.
+     *
+     * @return array{mode?: string, consent_required?: bool, auto?: array{outbound: bool, downloads: bool, not_found: bool}, allowed_domains?: list<string>, excluded_paths?: list<string>, currency?: string|null, timezone?: string, snippet?: string, platform?: array<string, mixed>|null}
+     */
+    public function trackingSetup(int $siteId): array
+    {
+        $site = $this->sites([$siteId])->first();
+        if ($site === null) {
+            return [];
+        }
+
+        return [
+            'mode' => $site->tracking_mode, 'consent_required' => (bool) $site->consent_required,
+            'auto' => ['outbound' => (bool) $site->track_outbound, 'downloads' => (bool) $site->track_downloads, 'not_found' => (bool) $site->track_404],
+            'allowed_domains' => array_values($site->allowed_domains ?? []), 'excluded_paths' => array_values($site->excluded_paths ?? []),
+            'currency' => $site->currency, 'timezone' => $site->timezone, 'snippet' => Ui::snippet($site),
+            'platform' => app(PlatformReport::class)->of($site),
+        ];
+    }
+
+    /** The start of a period of at most RECENT_DAYS days ending at $to. */
+    private function recent(Carbon $from, Carbon $to): Carbon
+    {
+        $earliest = $to->copy()->subDays(self::RECENT_DAYS);
+
+        return $from->lessThan($earliest) ? $earliest : $from;
     }
 
     /**
