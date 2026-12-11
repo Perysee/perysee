@@ -68,11 +68,11 @@ class StorageQuotaSettingTest extends TestCase
         $this->assertNull(app(InstanceHealth::class)->get('storage_quota_bytes'));
     }
 
-    public function test_the_health_page_carries_the_quota_and_the_projection(): void
+    public function test_data_and_storage_carries_the_quota_and_the_projection(): void
     {
         app(InstanceHealth::class)->put('storage_quota_bytes', 1048576 * 100);
 
-        $this->actingAs($this->admin())->get('/health')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($this->admin())->get('/settings/data')->assertInertia(fn (Assert $page) => $page
             ->where('health.storage_quota_bytes', 1048576 * 100)
             ->where('health.storage_projection.status', 'unavailable')
             ->where('health.storage_projection.days', null)

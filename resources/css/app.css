@@ -99,6 +99,123 @@ summary {
     flex: 1;
     border-top: 1px dashed var(--brand-line);
 }
+/* The settings area: a side menu of every setting, the page beside it. */
+.settings-shell {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+}
+.settings-nav {
+    position: sticky;
+    top: 24px;
+    display: grid;
+    gap: 24px;
+}
+.settings-nav-group {
+    display: grid;
+    gap: 2px;
+}
+.settings-nav-label {
+    padding: 0 12px 6px;
+    font: 11px var(--font-mono);
+    color: var(--ui-text-dimmed);
+    text-transform: lowercase;
+}
+.settings-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--brand-radius-control);
+    font-size: 14px;
+    color: var(--ui-text-muted);
+    transition: background 0.12s, color 0.12s;
+}
+.settings-nav-link:hover {
+    background: var(--ui-bg-elevated);
+    color: var(--ui-text-highlighted);
+}
+.settings-nav-link.is-active {
+    background: var(--ui-bg-muted);
+    color: var(--ui-text-highlighted);
+    font-weight: 500;
+}
+.settings-nav-link:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
+}
+.settings-nav-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--ui-text-dimmed);
+}
+.settings-nav-link.is-active .settings-nav-icon {
+    color: var(--ui-primary);
+}
+.settings-nav-link .nav-flag {
+    margin-left: auto;
+}
+.settings-page {
+    min-width: 0;
+}
+.settings-page .page-heading h1 {
+    font-size: 32px;
+    line-height: 38px;
+}
+.settings-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--ui-border-muted);
+}
+.settings-facts > div:first-child {
+    padding-top: 0;
+}
+.settings-facts > div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+.settings-facts dt {
+    color: var(--ui-text-muted);
+}
+.settings-facts dd {
+    font: 13px var(--font-mono);
+    color: var(--ui-text-highlighted);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+    .settings-shell {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+    .settings-nav {
+        position: static;
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        margin: 0 -16px;
+        padding: 0 16px 8px;
+        border-bottom: 1px solid var(--ui-border-muted);
+        scrollbar-width: none;
+    }
+    .settings-nav-group {
+        display: flex;
+        gap: 4px;
+    }
+    .settings-nav-label {
+        display: none;
+    }
+    .settings-nav-link {
+        flex: none;
+        white-space: nowrap;
+    }
+}
 .settings-rows > li {
     display: flex;
     flex-wrap: wrap;

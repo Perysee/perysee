@@ -4,13 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Analytics\AdminAttention;
 use App\Analytics\Diagnostics\SiteActivity;
-use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\Reports;
 use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
 use App\Modules\Events\SchedulerWatch;
 use App\Modules\ModuleExtensions;
 use App\Support\Ui;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Response;
@@ -54,15 +54,17 @@ class WorkspaceController extends Controller
         return Ui::render('placeholder', ['title' => 'Pixels', 'description' => 'Manage lightweight tracking pixels from one place.', 'message' => 'Pixel tracking will be available in a future release. You can already measure pageviews with Lueur.', 'icon' => 'grid-dots', 'website' => null]);
     }
 
-    public function settings(Request $request): Response
+    /** The first page of the settings area: the instance for an administrator, their own account for anyone else. */
+    public function settings(Request $request): Response|RedirectResponse
     {
-        abort_unless($request->user()->is_admin, 403);
+        if (! $request->user()->is_admin) {
+            return redirect()->route('password.edit');
+        }
 
         return Ui::render('settings', ['settings' => [
             'Application name' => config('app.name'),
             'Application address' => config('app.url'),
             'Instance timezone' => config('app.timezone'),
-            'Raw event retention' => app(InstanceHealth::class)->get('raw_retention_days', config('perysee.raw_retention_days')).' days',
         ]]);
     }
 

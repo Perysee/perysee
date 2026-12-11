@@ -5,10 +5,11 @@ import { useToast, defineShortcuts } from "@nuxt/ui/composables";
 import { queryUrl, reportFilters } from "../interface-query.mjs";
 import { createBusyTracker, httpErrorToast, networkErrorToast } from "../navigation-feedback.mjs";
 import { remember, restore } from "../period-memory.mjs";
-import { accountItems, initialsOf, liveEntry, manageItems, settingsItems, siteMenus, workspaceName } from "../top-nav.mjs";
+import { accountItems, initialsOf, liveEntry, manageItems, settingsNav, settingsPaletteItems, siteMenus, workspaceName } from "../top-nav.mjs";
 import BrandLogo from "./BrandLogo.vue";
 import ColorModeButton from "./ColorModeButton.vue";
 import ModuleSlot from "./ModuleSlot.vue";
+import SettingsLayout from "./SettingsLayout.vue";
 import CommandPalette from "./CommandPalette.vue";
 import NavFlag from "./NavFlag.vue";
 import SectionMenu from "./SectionMenu.vue";
@@ -50,15 +51,19 @@ const title = computed(
             "funnel.report": p.value.funnel?.name || "Funnel",
             journeys: "Journeys",
             dashboard: "Home",
-            health: "Instance health",
+            health: "Health",
             "health.audit": "Configuration audit",
-            settings: "Instance settings",
+            settings: "Settings",
+            "settings.data": "Data & storage",
+            "settings.updates": "Updates",
+            "settings.security": "Access policy",
+            "account.security": "Sign-in security",
             "settings.mail": "Mail",
             "settings.license": "License",
             modules: "Modules",
             "modules.settings": "Module settings",
             "auth.login": "Sign in",
-            "auth.password": "Password",
+            "auth.password": "Profile & password",
             install: "Install Perysee",
         })[p.value.screen] ||
         p.value.title ||
@@ -137,12 +142,18 @@ const manage = computed(() =>
           })
         : [],
 );
-const settings = computed(() =>
-    p.value.auth?.is_admin
-        ? settingsItems({ links: p.value.links, screen: p.value.screen, attention: !!p.value.adminAttention })
-        : [],
-);
-// Outside a site the second row lists the workspace: its sites, its modules, and the administration for admins.
+// Every setting lives in one area, opened from the avatar menu; its side menu also holds the admin pages of modules.
+const settingsArgs = computed(() => ({
+    auth: p.value.auth,
+    links: p.value.links,
+    screen: p.value.screen,
+    attention: !!p.value.adminAttention,
+    moduleAdmin: p.value.auth?.is_admin ? moduleItems("admin") : [],
+}));
+const settingsGroups = computed(() => settingsNav(settingsArgs.value));
+const inSettings = computed(() => !hasSite.value && settingsGroups.value.some((group) => group.items.some((item) => item.active)));
+// Outside a site the second row lists the workspace: its sites and the pages modules add to it. Settings are reached
+// from the avatar menu only.
 // A client of the portal has one page outside their sites: the list of them (ADR 017).
 const workspaceLinks = computed(() => [
     ...(p.value.auth?.portal
@@ -152,9 +163,6 @@ const workspaceLinks = computed(() => [
               { label: "All sites", to: p.value.links["sites.index"], active: p.value.screen === "sites.index" },
           ]),
     ...moduleItems("workspace"),
-    ...(p.value.auth?.is_admin
-        ? [{ label: "Modules", to: p.value.links.modules, active: p.value.screen === "modules" }, ...moduleItems("admin")]
-        : []),
 ]);
 // What the command palette offers for the open site: every report, then the pages that manage it.
 const siteEntries = computed(() => [
@@ -229,6 +237,11 @@ const paletteGroups = computed(() => {
                 to: site.url,
                 avatar: siteAvatar(site.favicon_url, site.name),
             })),
+        },
+        {
+            id: "settings",
+            label: "Settings",
+            items: settingsPaletteItems(settingsArgs.value).map((item) => (item.active ? { ...item, suffix: "Current" } : item)),
         },
         {
             id: "actions",
@@ -465,14 +478,13 @@ onBeforeUnmount(() => {
                             :aria-current="item.active ? 'page' : undefined"
                             ><span>{{ item.label }}</span></Link
                         >
-                        <span class="topbar-spacer" />
-                        <SectionMenu v-if="settings.length" label="Settings" :items="settings" :active="settings.some((item) => item.active)" align="end" />
                     </template>
                 </nav>
             </header>
             <main id="main" class="perysee-scroll" :class="{ 'is-navigating': busy }" :aria-busy="busy">
                 <div class="perysee-content" :class="{ 'is-home': p.screen === 'sites.home' }">
-                    <slot />
+                    <SettingsLayout v-if="inSettings" :groups="settingsGroups"><slot /></SettingsLayout>
+                    <slot v-else />
                 </div>
             </main>
         </div>

@@ -45,7 +45,7 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle
 <template>
     <div class="page-heading">
         <div>
-            <h1>Security</h1>
+            <h1>Sign-in security</h1>
             <p class="text-sm text-muted">Two-factor authentication, connected devices and recent activity.</p>
         </div>
     </div>

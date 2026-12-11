@@ -74,15 +74,26 @@ test("no link of the application carries a protocol, so every click stays an Ine
     assert.deepEqual(external, [], "the documentation and the repository sit in the avatar menu, which is closed here");
 });
 
-test("the workspace row lists Sites and the modules of the workspace; the active page is marked", async () => {
+test("the workspace row lists Sites and the modules of the workspace, and no settings: they open from the avatar menu", async () => {
     const html = await render(signedIn());
     const row = html.slice(html.indexOf("perysee-sections"));
 
     assert.match(row, /aria-current="page"[^>]*href="\/dashboard"|href="\/dashboard"[^>]*aria-current="page"/);
     assert.match(row, /href="\/sites"/);
     assert.match(row, /href="\/modules\/notes"/);
-    assert.match(row, /href="\/settings\/modules"/, "administrators reach the module manager");
-    assert.match(row, />Settings</, "and the settings menu");
+    assert.doesNotMatch(row, /href="\/settings|>Settings<|href="\/modules\/audit"/);
+});
+
+test("a settings page sits beside the side menu of every setting, the page you are on marked", async () => {
+    const links = { ...signedIn().links, "settings.data": "/settings/data", "settings.mail": "/settings/mail", "account.security": "/account/security", "health.audit": "/health/audit" };
+    const html = await render(signedIn({ screen: "settings.mail", links }));
+    const menu = html.slice(html.indexOf("settings-nav"), html.indexOf("settings-page"));
+
+    assert.match(menu, /your account/);
+    assert.match(menu, /Data &amp; storage/);
+    assert.match(menu, /aria-current="page"[^>]*href="\/settings\/mail"|href="\/settings\/mail"[^>]*aria-current="page"/);
+    assert.match(menu, /href="\/modules\/audit"/, "the admin pages of modules sit with Modules");
+    assert.match(html, /settings-page[^>]*>[\s\S]*Page body/);
 });
 
 test("the bar shows the white label name and members do not get the administration entries", async () => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accountItems, initialsOf, liveEntry, manageItems, settingsItems, siteMenus, workspaceName } from "../../resources/js/top-nav.mjs";
+import { accountItems, initialsOf, liveEntry, manageItems, settingsNav, settingsPaletteItems, siteMenus, workspaceName } from "../../resources/js/top-nav.mjs";
 
 const href = (key) => `/sites/1/${key}`;
 
@@ -48,31 +48,66 @@ const links = {
     health: "/health",
     "health.audit": "/health/audit",
     settings: "/settings",
+    "settings.data": "/settings/data",
     "settings.mail": "/settings/mail",
     "settings.license": "/settings/license",
     "settings.security": "/settings/security",
+    "settings.updates": "/settings/updates",
     modules: "/settings/modules",
+    "password.edit": "/account/password",
+    "account.security": "/account/security",
 };
+const admin = { name: "Alex Martin", is_admin: true };
+const member = { name: "Bo Lee", is_admin: false };
+const nav = (extra = {}) => settingsNav({ auth: admin, links, screen: "x", attention: false, ...extra });
+const shape = (groups) => groups.map((group) => [group.label, group.items.map((item) => item.label)]);
 
-test("the settings menu lists the administration pages, and marks the one you are on", () => {
-    const items = settingsItems({ links, screen: "settings.mail", attention: false });
-
-    assert.deepEqual(
-        items.map((item) => item.label),
-        ["Instance health", "Configuration audit", "Instance settings", "Mail", "License", "Security"],
-    );
-    assert.equal(items.find((item) => item.active).label, "Mail");
+test("an administrator finds every setting in one place: the account, the instance, then its monitoring", () => {
+    assert.deepEqual(shape(nav()), [
+        ["your account", ["Profile & password", "Sign-in security"]],
+        ["instance", ["General", "Data & storage", "Mail", "Access policy", "Modules", "License", "Updates"]],
+        ["monitoring", ["Health", "Configuration audit"]],
+    ]);
 });
 
-test("Instance health says it needs attention when the instance does", () => {
-    assert.equal(settingsItems({ links, screen: "x", attention: true })[0].flag, "[!]");
-    assert.equal(settingsItems({ links, screen: "x", attention: false })[0].flag, undefined);
+test("a member and a client of the portal only find their own account", () => {
+    assert.deepEqual(shape(nav({ auth: member })), [["your account", ["Profile & password", "Sign-in security"]]]);
+    assert.deepEqual(shape(nav({ auth: { name: "Cy", is_admin: false, portal: true } })), [["your account", ["Profile & password", "Sign-in security"]]]);
 });
 
-test("the settings menu does not list a page whose link is missing", () => {
+test("the page you are on is marked, a module's settings page counts as Modules", () => {
+    const active = (screen) => nav({ screen }).flatMap((group) => group.items).filter((item) => item.active).map((item) => item.label);
+
+    assert.deepEqual(active("settings.data"), ["Data & storage"]);
+    assert.deepEqual(active("modules.settings"), ["Modules"]);
+    assert.deepEqual(active("auth.password"), ["Profile & password"]);
+});
+
+test("Health carries the attention flag when the instance needs it", () => {
+    const health = (attention) => nav({ attention }).at(-1).items[0];
+
+    assert.equal(health(true).flag, "[!]");
+    assert.equal(health(false).flag, undefined);
+});
+
+test("a page whose link is missing is not listed, and the pages of admin modules sit with Modules", () => {
     const { "settings.mail": _mail, ...without } = links;
+    const instance = (extra) => nav(extra)[1].items.map((item) => item.label);
 
-    assert.ok(!settingsItems({ links: without, screen: "x", attention: false }).some((item) => item.label === "Mail"));
+    assert.ok(!instance({ links: without }).includes("Mail"));
+    assert.deepEqual(instance({ moduleAdmin: [{ label: "Agency", to: "/agency", active: false }] }).slice(4, 6), ["Modules", "Agency"]);
+});
+
+test("the command palette finds a setting by what it holds, not only by its page", () => {
+    const items = settingsPaletteItems({ auth: admin, links, screen: "x", attention: false });
+    const find = (word) => items.filter((item) => [item.label, ...(item.keywords ?? [])].some((text) => text.toLowerCase().includes(word))).map((item) => item.label);
+
+    assert.ok(find("retention").includes("Data & storage"));
+    assert.ok(find("smtp").includes("Mail"));
+    assert.ok(find("2fa").includes("Sign-in security"));
+    assert.ok(find("version").includes("Updates"));
+    assert.ok(items.every((item) => item.to && item.icon));
+    assert.deepEqual(settingsPaletteItems({ auth: member, links, screen: "x", attention: false }).map((item) => item.label), ["Profile & password", "Sign-in security"]);
 });
 
 test("the manage menu of a site follows what the person may do", () => {
@@ -108,36 +143,30 @@ const account = (extra = {}) => ({
 });
 const labels = (groups) => groups.map((group) => group.map((item) => item.label));
 
-test("the avatar menu names the person and their role first, then the account, the instance, the help and the way out", () => {
+test("the avatar menu names the person and their role, then one Settings entry, the help and the way out", () => {
     const groups = accountItems(account());
 
-    assert.deepEqual(labels(groups), [
-        ["Alex Martin · admin"],
-        ["Password", "Security", "Modules", "Settings", "Instance health"],
-        ["Documentation", "Source code", "Dark mode"],
-        ["Sign out"],
-    ]);
+    assert.deepEqual(labels(groups), [["Alex Martin · admin"], ["Settings"], ["Documentation", "Source code", "Dark mode"], ["Sign out"]]);
     assert.equal(groups[0][0].type, "label");
+    assert.equal(groups[1][0].to, "/settings");
 });
 
-test("a member sees the account entries only, and the role says member", () => {
-    const groups = accountItems(account({ auth: { name: "Bo Lee", email: "bo@example.test", is_admin: false } }));
+test("a member's Settings opens their account, and a client is named a client without links to Perysee", () => {
+    const memberGroups = accountItems(account({ auth: { name: "Bo Lee", email: "bo@example.test", is_admin: false } }));
+    const client = accountItems(account({ auth: { name: "Cy Client", email: "cy@example.test", is_admin: false, portal: true } }));
 
-    assert.deepEqual(labels(groups), [["Bo Lee · member"], ["Password", "Security"], ["Documentation", "Source code", "Dark mode"], ["Sign out"]]);
+    assert.deepEqual(labels(memberGroups), [["Bo Lee · member"], ["Settings"], ["Documentation", "Source code", "Dark mode"], ["Sign out"]]);
+    assert.equal(memberGroups[1][0].to, "/account/password");
+    assert.deepEqual(labels(client), [["Cy Client · client"], ["Settings"], ["Dark mode"], ["Sign out"]]);
 });
 
-test("a client of the portal is named a client and gets no link to the documentation or the source of Perysee", () => {
-    const groups = accountItems(account({ auth: { name: "Cy Client", email: "cy@example.test", is_admin: false, portal: true } }));
+test("Settings says what it holds, and turns amber when the instance needs attention", () => {
+    const settings = (attention) => accountItems(account({ attention }))[1][0];
 
-    assert.deepEqual(labels(groups), [["Cy Client · client"], ["Password", "Security"], ["Dark mode"], ["Sign out"]]);
-});
-
-test("every entry that leads somewhere says what it holds, and Instance health turns amber when it needs attention", () => {
-    const [, instance] = accountItems(account({ attention: true }));
-
-    for (const item of instance) assert.ok(item.description, `${item.label} has a line saying what it is`);
-    assert.equal(instance.find((item) => item.label === "Instance health").color, "warning");
-    assert.equal(accountItems(account())[1].find((item) => item.label === "Instance health").color, undefined);
+    assert.ok(settings(false).description);
+    assert.equal(settings(true).color, "warning");
+    assert.equal(settings(false).color, undefined);
+    assert.equal(accountItems(account({ attention: true, auth: { name: "Bo", is_admin: false } }))[1][0].color, undefined);
 });
 
 test("the theme entry names the mode it leads to, and the documentation and repository open elsewhere", () => {

@@ -25,25 +25,69 @@ export function liveEntry({ href, active }) {
     return { key: live.key, label: "Live", icon: live.icon, description: live.description, to: href(live.key), active: active(live.key) };
 }
 
-// The administration pages, kept under one Settings menu of the workspace row.
-export function settingsItems({ links, screen, attention }) {
-    const entries = [
-        { label: "Instance health", icon: "i-tabler-activity", link: "health", screen: "health", flagged: attention },
-        { label: "Configuration audit", icon: "i-tabler-checklist", link: "health.audit", screen: "health.audit" },
-        { label: "Instance settings", icon: "i-tabler-settings", link: "settings", screen: "settings" },
-        { label: "Mail", icon: "i-tabler-mail", link: "settings.mail", screen: "settings.mail" },
-        { label: "License", icon: "i-tabler-license", link: "settings.license", screen: "settings.license" },
-        { label: "Security", icon: "i-tabler-shield-lock", link: "settings.security", screen: "settings.security" },
-    ];
-    return entries
-        .filter((entry) => links[entry.link])
-        .map((entry) => ({
-            label: entry.label,
-            icon: entry.icon,
-            to: links[entry.link],
-            active: screen === entry.screen,
-            ...(entry.flagged ? { flag: "[!]", flagLabel: "Needs attention" } : {}),
-        }));
+// Every setting has one place: the settings area, opened from the avatar menu. Its side menu lists the person's own
+// account, then for an administrator the instance and its monitoring. `keywords` let the command palette find a
+// setting by what it holds ("retention", "smtp") without knowing which page holds it.
+const SETTINGS = [
+    {
+        key: "account",
+        label: "your account",
+        entries: [
+            { label: "Profile & password", icon: "i-tabler-user", link: "password.edit", screens: ["auth.password"], keywords: ["password", "name", "email", "mot de passe"] },
+            { label: "Sign-in security", icon: "i-tabler-shield-lock", link: "account.security", screens: ["account.security"], keywords: ["2fa", "two-factor", "devices", "sessions", "recovery codes"] },
+        ],
+    },
+    {
+        key: "instance",
+        label: "instance",
+        admin: true,
+        entries: [
+            { label: "General", icon: "i-tabler-settings", link: "settings", screens: ["settings"], keywords: ["name", "address", "url", "timezone"] },
+            { label: "Data & storage", icon: "i-tabler-database", link: "settings.data", screens: ["settings.data"], keywords: ["retention", "quota", "budget", "storage", "geolocation", "country database", "mmdb"] },
+            { label: "Mail", icon: "i-tabler-mail", link: "settings.mail", screens: ["settings.mail"], keywords: ["smtp", "e-mail", "sender", "outgoing"] },
+            { label: "Access policy", icon: "i-tabler-lock-access", link: "settings.security", screens: ["settings.security"], keywords: ["security", "2fa required", "sign-in policy", "access"] },
+            { label: "Modules", icon: "i-tabler-puzzle", link: "modules", screens: ["modules", "modules.settings"], keywords: ["extensions", "install", "catalog", "plugins"], modules: true },
+            { label: "License", icon: "i-tabler-license", link: "settings.license", screens: ["settings.license"], keywords: ["plan", "subscription", "licence", "key"] },
+            { label: "Updates", icon: "i-tabler-refresh", link: "settings.updates", screens: ["settings.updates"], keywords: ["version", "upgrade", "software update"] },
+        ],
+    },
+    {
+        key: "monitoring",
+        label: "monitoring",
+        admin: true,
+        entries: [
+            { label: "Health", icon: "i-tabler-activity", link: "health", screens: ["health"], keywords: ["scheduler", "cron", "status", "processing"], flagged: true },
+            { label: "Configuration audit", icon: "i-tabler-checklist", link: "health.audit", screens: ["health.audit"], keywords: ["audit", "checks", "configuration"] },
+        ],
+    },
+];
+
+export function settingsNav({ auth, links, screen, attention, moduleAdmin = [] }) {
+    const admin = !!auth?.is_admin;
+    return SETTINGS.filter((group) => admin || !group.admin)
+        .map((group) => ({
+            key: group.key,
+            label: group.label,
+            items: group.entries
+                .filter((entry) => links[entry.link])
+                .flatMap((entry) => {
+                    const item = {
+                        label: entry.label,
+                        icon: entry.icon,
+                        keywords: entry.keywords,
+                        to: links[entry.link],
+                        active: entry.screens.includes(screen),
+                        ...(entry.flagged && attention ? { flag: "[!]", flagLabel: "Needs attention" } : {}),
+                    };
+                    return entry.modules ? [item, ...moduleAdmin] : [item];
+                }),
+        }))
+        .filter((group) => group.items.length);
+}
+
+// The same pages for the command palette, as one flat list.
+export function settingsPaletteItems(options) {
+    return settingsNav(options).flatMap((group) => group.items.filter((item) => item.icon));
 }
 
 // What a person can do to a site besides reading it: set up tracking, share, give access, rename.
@@ -72,28 +116,19 @@ export function initialsOf(name) {
 export const workspaceName = (name) => `${String(name ?? "").split(/\s+/)[0]}'s workspace`;
 
 /**
- * The menu behind the avatar, in four groups: who you are, your account and the instance, help and appearance,
- * the way out. Nothing in the first row of the bar carries the theme, the documentation or the repository any more.
+ * The menu behind the avatar, in four groups: who you are, Settings (the only way into the settings area), help and
+ * appearance, the way out. Nothing in the first row of the bar carries the theme, the documentation or the repository.
  */
 export function accountItems({ auth, links, docsUrl, repositoryUrl, attention, dark, onTheme, onSignOut }) {
     const admin = !!auth?.is_admin;
-    const account = [
-        { label: "Password", icon: "i-tabler-key", description: "Change your sign-in password", to: links["password.edit"] },
-        { label: "Security", icon: "i-tabler-shield-lock", description: "Two-factor sign-in and trusted devices", to: links["account.security"] },
-    ];
-    const instance = admin
-        ? [
-              { label: "Modules", icon: "i-tabler-puzzle", description: "Install and configure modules", to: links.modules },
-              { label: "Settings", icon: "i-tabler-settings", description: "Instance, mail, security", to: links.settings },
-              {
-                  label: "Instance health",
-                  icon: "i-tabler-activity",
-                  description: attention ? "Something needs your attention" : "Collection, storage and scheduler",
-                  to: links.health,
-                  ...(attention ? { color: "warning", class: "is-warn" } : {}),
-              },
-          ]
-        : [];
+    // One entry for every setting: an administrator lands on the instance, anyone else on their own account.
+    const settings = {
+        label: "Settings",
+        icon: "i-tabler-settings",
+        description: admin ? (attention ? "Something needs your attention" : "Your account, the instance and its health") : "Your password and sign-in security",
+        to: admin ? links.settings : links["password.edit"],
+        ...(admin && attention ? { color: "warning", class: "is-warn" } : {}),
+    };
     // The portal of a client wears the agency's brand: no link to the documentation or the source of Perysee.
     const portal = !!auth?.portal;
     const help = [
@@ -104,7 +139,7 @@ export function accountItems({ auth, links, docsUrl, repositoryUrl, attention, d
 
     return [
         [{ label: `${auth?.name} · ${admin ? "admin" : portal ? "client" : "member"}`, type: "label" }],
-        [...account, ...instance],
+        [settings],
         help,
         [{ label: "Sign out", icon: "i-tabler-logout", onSelect: onSignOut }],
     ];

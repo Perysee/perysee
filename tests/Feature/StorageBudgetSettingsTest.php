@@ -123,12 +123,12 @@ class StorageBudgetSettingsTest extends TestCase
         $this->assertSame(1, $this->health()->effectiveRetention()['tier']);
     }
 
-    public function test_the_health_page_shows_the_tier_the_mode_and_the_budget(): void
+    public function test_data_and_storage_shows_the_tier_the_mode_and_the_budget(): void
     {
         $this->overBudgetInAskMode();
 
-        $this->actingAs($this->admin())->get('/health')->assertInertia(fn (Assert $page) => $page
-            ->component('Workspace')->where('screen', 'health')
+        $this->actingAs($this->admin())->get('/settings/data')->assertInertia(fn (Assert $page) => $page
+            ->component('Workspace')->where('screen', 'settings.data')
             ->where('health.storage_budget.budget_bytes', 1000)
             ->where('health.storage_budget.mode', 'ask')
             ->where('health.storage_budget.tier', 0)
@@ -140,7 +140,7 @@ class StorageBudgetSettingsTest extends TestCase
         $this->health()->put('storage_mode', 'auto');
         $this->artisan('perysee:storage-budget')->assertSuccessful();
 
-        $this->get('/health')->assertInertia(fn (Assert $page) => $page
+        $this->get('/settings/data')->assertInertia(fn (Assert $page) => $page
             ->where('health.storage_budget.tier', 1)
             ->where('health.storage_budget.mode', 'auto')
             ->where('health.storage_budget.effective.raw', 30)
@@ -149,9 +149,9 @@ class StorageBudgetSettingsTest extends TestCase
             ->where('health.raw_retention_days', 90));
     }
 
-    public function test_the_health_page_without_a_budget_says_so(): void
+    public function test_data_and_storage_without_a_budget_says_so(): void
     {
-        $this->actingAs($this->admin())->get('/health')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($this->admin())->get('/settings/data')->assertInertia(fn (Assert $page) => $page
             ->where('health.storage_budget.budget_bytes', null)
             ->where('health.storage_budget.mode', 'off')
             ->where('health.storage_budget.tier', 0)

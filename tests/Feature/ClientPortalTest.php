@@ -47,9 +47,11 @@ class ClientPortalTest extends TestCase
         [$client, $site] = $this->client('Acme Shop');
         $this->actingAs($client);
 
-        foreach (['/settings', '/settings/mail', '/settings/license', '/settings/modules', '/settings/security', '/health', '/health/audit', '/sites/create', '/pixels', '/guides/installation'] as $path) {
+        foreach (['/settings/data', '/settings/updates', '/settings/mail', '/settings/license', '/settings/modules', '/settings/security', '/health', '/health/audit', '/sites/create', '/pixels', '/guides/installation'] as $path) {
             $this->get($path)->assertForbidden();
         }
+        // Settings opens their own account, the only settings a client has.
+        $this->get('/settings')->assertRedirect('/account/password');
         $this->post('/sites', ['name' => 'Mine', 'domain' => 'mine.example'])->assertForbidden();
         $this->assertSame(1, Website::count());
         $this->get('/dashboard')->assertRedirect('/sites');
