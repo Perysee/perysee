@@ -155,3 +155,17 @@ test("a site that never received an event says so instead of drawing an empty ch
     assert.match(html, /\/sites\/1\/tracking/);
     assert.match(html, /Nothing in the last 30 minutes/);
 });
+
+test("a client, who has no tracking setup to open, reads the waiting and silent states without a button", async () => {
+    const clientLinks = { ...siteLinks, tracking: null, verify: null };
+    const empty = { report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: false }, availability: { sessions: "available" } }, series: [], sources: [], countries: [], countryCount: 0, comparison: undefined, now: { events: 0, pageviews: 0, minutes: Array(30).fill(0), feed: [] } };
+
+    const waiting = await render({ ...empty, siteLinks: clientLinks, website: { ...base().website, first_collected_at: null } });
+    assert.match(waiting, /Waiting for the first event/);
+    assert.doesNotMatch(waiting, /Set up tracking/);
+    assert.match(waiting, /measurement of this site has not started yet/);
+
+    const silent = await render({ ...empty, siteLinks: clientLinks, website: { ...base().website, silent: true } });
+    assert.match(silent, /no event for several days/);
+    assert.doesNotMatch(silent, /Verify the installation/);
+});
