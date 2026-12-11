@@ -22,6 +22,7 @@ final class UnsafeUrl extends InvalidArgumentException
             'credentials' => 'An address may not carry a user name or password.',
             'unresolved' => 'The host name of the address could not be resolved.',
             'private' => 'The address points to a private, local or reserved network.',
+            'local_disabled' => 'This instance may not call a service on its own network: only an instance on a VPS can.',
             default => 'The address is not valid.',
         });
     }

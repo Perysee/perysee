@@ -115,7 +115,13 @@ class Ui
      * with the other hosts of the site that are not outbound, downloads, and pages not found ("auto": the page says so
      * with <meta name="perysee:status" content="404">).
      */
-    public static function snippet(Website $site): string
+    /**
+     * The data attributes of the tracker script for a site, as the snippet carries them. They are public (they are in
+     * every page of the site), so the integration endpoint hands them to the WordPress and PrestaShop plugins.
+     *
+     * @return array<string, string>
+     */
+    public static function snippetAttributes(Website $site): array
     {
         $attributes = ['data-site' => $site->public_id, 'data-mode' => $site->tracking_mode, 'data-consent-required' => $site->consent_required ? 'true' : 'false'];
         if ($site->excluded_paths) {
@@ -133,6 +139,13 @@ class Ui
         if ($site->track_404) {
             $attributes['data-not-found'] = 'auto';
         }
+
+        return $attributes;
+    }
+
+    public static function snippet(Website $site): string
+    {
+        $attributes = self::snippetAttributes($site);
         $html = '';
         foreach ($attributes as $name => $value) {
             $html .= ' '.$name.'="'.e($value).'"';

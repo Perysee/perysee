@@ -42,3 +42,17 @@ test("the registry only lists real Nuxt UI components", () => {
         assert.ok(existsSync(new URL(`node_modules/@nuxt/ui/dist/runtime/components/${name.slice(1)}.vue`, root)), `${name} is not a Nuxt UI component`);
     }
 });
+
+test("an assistant can build a chat panel: the chat components and the slideover are registered", () => {
+    const names = registered();
+
+    for (const name of ["UChatMessages", "UChatMessage", "UChatPrompt", "UChatPromptSubmit", "USlideover"]) {
+        assert.ok(names.includes(name), `${name} is not registered`);
+    }
+});
+
+test("the top bar offers the slot app.topbar.actions with the site on screen", () => {
+    const layout = read("resources/js/Components/WorkspaceLayout.vue");
+
+    assert.match(layout, /<ModuleSlot\s+name="app\.topbar\.actions"\s+:site="hasSite \? p\.website : null"\s+:modules="p\.modules"/);
+});

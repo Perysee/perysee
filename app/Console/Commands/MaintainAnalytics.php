@@ -55,7 +55,7 @@ class MaintainAnalytics extends Command
                 DB::transaction(function () use ($site): void {
                     DB::table('websites')->where('id', $site->id)->lockForUpdate()->first();
                     DB::table('site_members')->where('website_id', $site->id)->delete();
-                    DB::table('analytics_state')->where('name', 'aggregate_site:'.$site->id)->delete();
+                    DB::table('analytics_state')->whereIn('name', ['aggregate_site:'.$site->id, 'platform:'.$site->id])->delete();
                     DB::table('websites')->where('id', $site->id)->delete();
                 });
             }
