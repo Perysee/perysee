@@ -94,14 +94,16 @@ export function accountItems({ auth, links, docsUrl, repositoryUrl, attention, d
               },
           ]
         : [];
+    // The portal of a client wears the agency's brand: no link to the documentation or the source of Perysee.
+    const portal = !!auth?.portal;
     const help = [
-        ...(docsUrl ? [{ label: "Documentation", icon: "i-tabler-book-2", to: docsUrl, target: "_blank" }] : []),
-        ...(repositoryUrl ? [{ label: "Source code", icon: "i-tabler-brand-github", to: repositoryUrl, target: "_blank" }] : []),
+        ...(docsUrl && !portal ? [{ label: "Documentation", icon: "i-tabler-book-2", to: docsUrl, target: "_blank" }] : []),
+        ...(repositoryUrl && !portal ? [{ label: "Source code", icon: "i-tabler-brand-github", to: repositoryUrl, target: "_blank" }] : []),
         { label: dark ? "Light mode" : "Dark mode", icon: dark ? "i-tabler-sun" : "i-tabler-moon", onSelect: onTheme },
     ];
 
     return [
-        [{ label: `${auth?.name} · ${admin ? "admin" : "member"}`, type: "label" }],
+        [{ label: `${auth?.name} · ${admin ? "admin" : portal ? "client" : "member"}`, type: "label" }],
         [...account, ...instance],
         help,
         [{ label: "Sign out", icon: "i-tabler-logout", onSelect: onSignOut }],

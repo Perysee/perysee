@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -28,6 +29,27 @@ class User extends Authenticatable
     public function websites(): BelongsToMany
     {
         return $this->belongsToMany(Website::class, 'site_members')->withPivot('role')->withTimestamps();
+    }
+
+    /** Read once per request: the model is loaded again by the next one, so a change of role is seen at once. */
+    private ?bool $portalOnly = null;
+
+    /**
+     * Whether this person only uses the client portal: no instance administrator, at least one site, and the client
+     * role on every one of them (ADR 017). Never stored in the session.
+     */
+    public function isPortalOnly(): bool
+    {
+        if ($this->is_admin) {
+            return false;
+        }
+        if ($this->portalOnly === null) {
+            $roles = DB::table('site_members')->where('user_id', $this->id)
+                ->selectRaw('count(*) as sites, sum(case when role = ? then 1 else 0 end) as clients', ['client'])->first();
+            $this->portalOnly = (int) $roles->sites > 0 && (int) $roles->sites === (int) $roles->clients;
+        }
+
+        return $this->portalOnly;
     }
 
     public function twoFactor(): HasOne

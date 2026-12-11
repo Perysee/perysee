@@ -5,6 +5,7 @@ use App\Http\Api\ApiV1Errors;
 use App\Http\Middleware\ApiV1Boundary;
 use App\Http\Middleware\BootstrapInstallation;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RestrictPortalUsers;
 use App\Http\Middleware\TrackSession;
 use App\Http\Middleware\TrustConfiguredProxies;
 use App\Modules\ModuleFailures;
@@ -41,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo('/sites');
         // two-factor: keeps the list of open sessions current
         $middleware->web(append: [TrackSession::class]);
+        // The client portal: after the session, so the user is known (ADR 017).
+        $middleware->web(append: [RestrictPortalUsers::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'db_password', 'installation_secret', 'code', 'recovery_code']);
