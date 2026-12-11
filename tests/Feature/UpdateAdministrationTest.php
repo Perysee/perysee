@@ -92,13 +92,13 @@ class UpdateAdministrationTest extends TestCase
         $this->assertSame($state['error'], $feed->stored()['error']);
     }
 
-    public function test_the_health_page_shows_the_update_state_to_administrators_only(): void
+    public function test_the_updates_page_shows_the_update_state_to_administrators_only(): void
     {
         $this->github($this->release());
         $this->app->make(ReleaseFeed::class)->refresh();
 
-        $this->actingAs(User::factory()->create())->get('/health')->assertForbidden();
-        $this->asAdmin()->get('/health')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAs(User::factory()->create())->get('/settings/updates')->assertForbidden();
+        $this->asAdmin()->get('/settings/updates')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('softwareUpdate.current', config('perysee.version'))
             ->where('softwareUpdate.available.tag', 'v9.9.9')
             ->where('softwareUpdate.status.state', 'idle')

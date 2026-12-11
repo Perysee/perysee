@@ -8,7 +8,7 @@ const save = () => form.put(props.securityUpdateUrl, { preserveScroll: true });
 <template>
     <div class="page-heading">
         <div>
-            <h1>Security</h1>
+            <h1>Access policy</h1>
             <p class="text-sm text-muted">Two-factor policy and the access log of this instance.</p>
         </div>
     </div>

@@ -99,6 +99,123 @@ summary {
     flex: 1;
     border-top: 1px dashed var(--brand-line);
 }
+/* The settings area: a side menu of every setting, the page beside it. */
+.settings-shell {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+}
+.settings-nav {
+    position: sticky;
+    top: 24px;
+    display: grid;
+    gap: 24px;
+}
+.settings-nav-group {
+    display: grid;
+    gap: 2px;
+}
+.settings-nav-label {
+    padding: 0 12px 6px;
+    font: 11px var(--font-mono);
+    color: var(--ui-text-dimmed);
+    text-transform: lowercase;
+}
+.settings-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--brand-radius-control);
+    font-size: 14px;
+    color: var(--ui-text-muted);
+    transition: background 0.12s, color 0.12s;
+}
+.settings-nav-link:hover {
+    background: var(--ui-bg-elevated);
+    color: var(--ui-text-highlighted);
+}
+.settings-nav-link.is-active {
+    background: var(--ui-bg-muted);
+    color: var(--ui-text-highlighted);
+    font-weight: 500;
+}
+.settings-nav-link:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
+}
+.settings-nav-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--ui-text-dimmed);
+}
+.settings-nav-link.is-active .settings-nav-icon {
+    color: var(--ui-primary);
+}
+.settings-nav-link .nav-flag {
+    margin-left: auto;
+}
+.settings-page {
+    min-width: 0;
+}
+.settings-page .page-heading h1 {
+    font-size: 32px;
+    line-height: 38px;
+}
+.settings-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--ui-border-muted);
+}
+.settings-facts > div:first-child {
+    padding-top: 0;
+}
+.settings-facts > div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+.settings-facts dt {
+    color: var(--ui-text-muted);
+}
+.settings-facts dd {
+    font: 13px var(--font-mono);
+    color: var(--ui-text-highlighted);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+    .settings-shell {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+    .settings-nav {
+        position: static;
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        margin: 0 -16px;
+        padding: 0 16px 8px;
+        border-bottom: 1px solid var(--ui-border-muted);
+        scrollbar-width: none;
+    }
+    .settings-nav-group {
+        display: flex;
+        gap: 4px;
+    }
+    .settings-nav-label {
+        display: none;
+    }
+    .settings-nav-link {
+        flex: none;
+        white-space: nowrap;
+    }
+}
 .settings-rows > li {
     display: flex;
     flex-wrap: wrap;
@@ -883,18 +1000,122 @@ button.metric-cell:hover {
 .metric-variation.is-down {
     color: var(--ui-error);
 }
-[role="dialog"] [role="option"][data-highlighted] {
-    background: color-mix(in oklab, var(--ui-primary) 12%, transparent);
-    box-shadow: inset 3px 0 0 var(--ui-primary);
+/* The command palette: a panel anchored near the top, rows that tint on the brand, quiet descriptions. */
+.palette-modal {
+    background: var(--ui-bg-panel);
+    box-shadow: var(--brand-shadow-up), 0 24px 48px -12px rgb(0 0 0 / 0.18);
+    border-radius: var(--brand-radius-panel);
+    overflow: hidden;
+}
+.palette-root {
+    max-height: min(68vh, 560px);
+}
+.palette-input > input {
+    height: 56px;
+    font-size: 15px;
+}
+.palette-viewport {
+    padding: 6px 0;
+}
+.palette-group {
+    padding: 4px 8px;
+}
+.palette-label {
+    padding: 10px 10px 6px;
+    font: 400 11px var(--font-mono);
+    text-transform: lowercase;
+    color: var(--ui-text-dimmed);
+}
+.palette-item {
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 14px;
+}
+.palette-icon {
+    width: 18px;
+    height: 18px;
+    color: var(--ui-text-dimmed);
+}
+.palette-title {
     color: var(--ui-text-highlighted);
 }
-[role="dialog"] [role="option"].palette-current {
-    color: var(--ui-primary);
-    font-weight: 500;
+.palette-suffix {
+    font: 12px var(--font-mono);
+    color: var(--ui-text-dimmed);
 }
-[role="dialog"] [role="option"].palette-current [data-slot="itemLabelSuffix"] {
+.palette-description {
+    margin-top: 1px;
+    font-size: 12px;
+    color: var(--ui-text-muted);
+}
+[role="dialog"] [role="option"][data-highlighted] {
+    background: color-mix(in oklab, var(--ui-primary) 9%, var(--ui-bg-panel));
+    color: var(--ui-text-highlighted);
+}
+[role="dialog"] [role="option"][data-highlighted] .palette-icon {
     color: var(--ui-primary);
-    font-weight: 500;
+}
+[role="dialog"] [role="option"].palette-current .palette-suffix {
+    color: var(--ui-primary);
+}
+.palette-nothing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 36px 24px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ui-text);
+}
+.palette-nothing pre {
+    font: 12px var(--font-mono);
+    color: var(--brand-accent);
+}
+.palette-nothing strong {
+    font-weight: 600;
+    color: var(--ui-text-highlighted);
+}
+.palette-hint {
+    font-size: 12px;
+    color: var(--ui-text-muted);
+}
+.palette-footer {
+    padding: 10px 16px;
+    background: var(--ui-bg-elevated);
+}
+.palette-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 12px;
+    color: var(--ui-text-muted);
+}
+.palette-keys span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.palette-keys kbd {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: 11px var(--font-mono);
+    color: var(--ui-text);
+    background: var(--ui-bg-panel);
+    border: 1px solid var(--ui-border);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+}
+@media (max-width: 640px) {
+    .palette-keys-more {
+        display: none !important;
+    }
 }
 
 .metric-comparison {
@@ -1004,7 +1225,7 @@ button.metric-cell:hover {
     --brand-chart-area: var(--ui-primary);
 }
 .dark [role="dialog"] [role="option"][data-highlighted] {
-    background: var(--ui-bg-accented);
+    background: color-mix(in oklab, var(--ui-primary) 14%, var(--ui-bg-panel));
 }
 
 /* The top bar mark is smaller than the one on the sign in screen, as drawn. */

@@ -93,6 +93,8 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/api/sites/{website}/events/properties', [EventPropertyController::class, 'api'])->name('sites.events.properties.api');
         Route::get('/sites/{website}/export', [AnalyticsController::class, 'export'])->name('sites.export');
         Route::get('/settings', [WorkspaceController::class, 'settings'])->name('settings');
+        Route::get('/settings/data', [InstanceHealthController::class, 'data'])->name('settings.data');
+        Route::get('/settings/updates', [InstanceHealthController::class, 'updates'])->name('settings.updates');
         Route::get('/settings/mail', [MailSettingsController::class, 'show'])->name('settings.mail');
         Route::put('/settings/mail', [MailSettingsController::class, 'update'])->name('settings.mail.update');
         Route::delete('/settings/mail', [MailSettingsController::class, 'reset'])->name('settings.mail.reset');

@@ -29,6 +29,8 @@ const DashboardPage = lazyScreen(() => import("../Components/DashboardPage.vue")
 const SiteHomePage = lazyScreen(() => import("../Components/SiteHomePage.vue"));
 const SiteForm = lazyScreen(() => import("../Components/SiteForm.vue"));
 const HealthPage = lazyScreen(() => import("../Components/HealthPage.vue"));
+const DataStoragePage = lazyScreen(() => import("../Components/DataStoragePage.vue"));
+const UpdatesPage = lazyScreen(() => import("../Components/UpdatesPage.vue"));
 const ConfigurationAuditPage = lazyScreen(() => import("../Components/ConfigurationAuditPage.vue"));
 const MailSettingsPage =lazyScreen(() => import("../Components/MailSettingsPage.vue"));
 const LicensePage = lazyScreen(() => import("../Components/LicensePage.vue"));
@@ -119,6 +121,8 @@ watch(
         <GoalReport v-else-if="p.screen === 'goal.report'" :key="p.goal?.id" v-bind="p" />
         <EventPropertiesPage v-else-if="p.screen === 'event.properties'" v-bind="p" />
         <HealthPage v-else-if="p.screen === 'health'" v-bind="p" />
+        <DataStoragePage v-else-if="p.screen === 'settings.data'" v-bind="p" />
+        <UpdatesPage v-else-if="p.screen === 'settings.updates'" v-bind="p" />
         <ConfigurationAuditPage v-else-if="p.screen === 'health.audit'" v-bind="p" />
         <MailSettingsPage v-else-if="p.screen === 'settings.mail'" v-bind="p" />
         <LicensePage v-else-if="p.screen === 'settings.license'" v-bind="p" />
@@ -130,18 +134,14 @@ watch(
         <template v-else-if="p.screen === 'settings'"
             ><div class="page-heading">
                 <div>
-                    <h1>Instance settings</h1>
-                    <p class="text-sm text-muted">Current configuration</p>
+                    <h1>General</h1>
+                    <p class="text-sm text-muted">How this instance names itself and tells time. These values come from its environment file (.env).</p>
                 </div>
             </div>
             <UCard
-                ><dl class="divide-y divide-default">
-                    <div
-                        v-for="(value, label) in p.settings"
-                        :key="label"
-                        class="py-4 flex justify-between gap-6 text-sm"
-                    >
-                        <dt class="text-muted">{{ label }}</dt>
+                ><dl class="settings-facts">
+                    <div v-for="(value, label) in p.settings" :key="label">
+                        <dt>{{ label }}</dt>
                         <dd>{{ value }}</dd>
                     </div>
                 </dl></UCard
