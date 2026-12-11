@@ -47,7 +47,7 @@ class ClientPortalTest extends TestCase
         [$client, $site] = $this->client('Acme Shop');
         $this->actingAs($client);
 
-        foreach (['/settings', '/settings/mail', '/settings/license', '/settings/modules', '/settings/security', '/health', '/health/audit', '/sites/create', '/pixels', '/guides/installation'] as $path) {
+        foreach (['/settings', '/settings/data', '/settings/updates', '/settings/mail', '/settings/license', '/settings/modules', '/settings/security', '/health', '/health/audit', '/sites/create', '/pixels', '/guides/installation'] as $path) {
             $this->get($path)->assertForbidden();
         }
         $this->post('/sites', ['name' => 'Mine', 'domain' => 'mine.example'])->assertForbidden();

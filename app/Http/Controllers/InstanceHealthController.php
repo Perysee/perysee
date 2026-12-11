@@ -24,13 +24,29 @@ use Inertia\Response;
 
 class InstanceHealthController extends Controller
 {
+    /** What the instance is doing. The settings it used to hold are under Settings: Data & storage and Updates. */
     public function show(Request $request, InstanceHealth $health): Response
+    {
+        abort_unless($request->user()->is_admin, 403);
+
+        return Ui::render('health', ['health' => $health->snapshot(), 'moduleCards' => app(ModuleExtensions::class)->healthCards(), 'moduleFailures' => app(ModuleFailures::class)->summary(), 'cron' => app(CliPhp::class)->cronLine(base_path())]);
+    }
+
+    /** Retention, storage quota and budget, and the country database: the settings that decide what is kept. */
+    public function data(Request $request, InstanceHealth $health): Response
     {
         abort_unless($request->user()->is_admin, 403);
 
         $snapshot = $health->snapshot();
 
-        return Ui::render('health', ['health' => $snapshot, 'geolocation' => $snapshot['geolocation'], 'moduleCards' => app(ModuleExtensions::class)->healthCards(), 'moduleFailures' => app(ModuleFailures::class)->summary(), 'softwareUpdate' => app(UpdateStatus::class)->snapshot(), 'cron' => app(CliPhp::class)->cronLine(base_path())]);
+        return Ui::render('settings.data', ['health' => $snapshot, 'geolocation' => $snapshot['geolocation']]);
+    }
+
+    public function updates(Request $request): Response
+    {
+        abort_unless($request->user()->is_admin, 403);
+
+        return Ui::render('settings.updates', ['softwareUpdate' => app(UpdateStatus::class)->snapshot()]);
     }
 
     public function api(Request $request, InstanceHealth $health): JsonResponse

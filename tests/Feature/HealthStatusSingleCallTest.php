@@ -13,7 +13,7 @@ class HealthStatusSingleCallTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_health_page_reads_the_country_database_status_once(): void
+    public function test_data_and_storage_reads_the_country_database_status_once(): void
     {
         app(InstallationState::class)->exclusive(fn () => app(InstallationState::class)->complete());
         $counter = new class extends Geolocation
@@ -30,7 +30,7 @@ class HealthStatusSingleCallTest extends TestCase
         $this->app->instance(Geolocation::class, $counter);
         $admin = User::factory()->create(['is_admin' => true]);
 
-        $this->actingAs($admin)->get('/health')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($admin)->get('/settings/data')->assertInertia(fn (Assert $page) => $page
             ->has('geolocation.available')
             ->has('health.geolocation.available'));
 

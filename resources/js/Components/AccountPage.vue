@@ -70,7 +70,7 @@ const update = () =>
     <template v-else
         ><div class="page-heading">
             <div>
-                <h1>Change password</h1>
+                <h1>Profile &amp; password</h1>
                 <p class="text-sm text-muted">Keep your account secure.</p>
             </div>
         </div>
