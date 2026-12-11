@@ -75,6 +75,12 @@ class SiteRoleMatrixTest extends TestCase
         'sites.overview' => 'view',
     ];
 
+    /**
+     * Routes the client portal refuses on top of the policy (RestrictPortalUsers): a person who is only a client
+     * previews no goal definition and opens no demonstration page.
+     */
+    private const PORTAL_REFUSED = ['sites.goals.preview', 'demo.show'];
+
     /** Values for the other parameters of a route; a missing record answers 404, which is not a 403. */
     private const PARAMETERS = ['funnel' => 999, 'goal' => 999, 'report' => 999, 'link' => 'missing', 'token' => 999, 'member' => 999, 'invitation' => 999, 'section' => 'pages'];
 
@@ -122,7 +128,7 @@ class SiteRoleMatrixTest extends TestCase
                 }
                 $method = collect($route->methods())->first(fn (string $method): bool => $method !== 'HEAD');
                 $status = $this->actingAs($user)->call($method, route($route->getName(), $parameters, false), ['confirmation' => 'matrix.example'])->getStatusCode();
-                $allowed = $role?->can($capability) ?? false;
+                $allowed = ($role?->can($capability) ?? false) && ! ($role === SiteRole::Client && in_array($route->getName(), self::PORTAL_REFUSED, true));
                 $label = ($role?->value ?? 'stranger').' '.$method.' '.$route->getName();
                 if ($allowed && in_array($status, [403, 500], true)) {
                     $failures[] = "{$label}: expected access, got {$status}";

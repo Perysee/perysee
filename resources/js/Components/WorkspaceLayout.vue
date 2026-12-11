@@ -142,9 +142,14 @@ const settings = computed(() =>
         : [],
 );
 // Outside a site the second row lists the workspace: its sites, its modules, and the administration for admins.
+// A client of the portal has one page outside their sites: the list of them (ADR 017).
 const workspaceLinks = computed(() => [
-    { label: "Sites", to: p.value.links.dashboard, active: p.value.screen === "dashboard" },
-    { label: "All sites", to: p.value.links["sites.index"], active: p.value.screen === "sites.index" },
+    ...(p.value.auth?.portal
+        ? [{ label: "Your sites", to: p.value.links["sites.index"], active: p.value.screen === "sites.index" }]
+        : [
+              { label: "Sites", to: p.value.links.dashboard, active: p.value.screen === "dashboard" },
+              { label: "All sites", to: p.value.links["sites.index"], active: p.value.screen === "sites.index" },
+          ]),
     ...moduleItems("workspace"),
     ...(p.value.auth?.is_admin
         ? [{ label: "Modules", to: p.value.links.modules, active: p.value.screen === "modules" }, ...moduleItems("admin")]
@@ -232,7 +237,9 @@ const paletteGroups = computed(() => {
                     ? [{ label: "Home", icon: "i-tabler-home", keywords: ["dashboard", "accueil", "overview"], to: p.value.links.dashboard, kbds: ["g", "h"], ...(p.value.screen === "dashboard" ? { active: true, suffix: "Current" } : {}) }]
                     : []),
                 { label: "All sites", icon: "i-tabler-world", keywords: ["sites", "list"], to: p.value.links["sites.index"], kbds: ["g", "s"], ...(p.value.screen === "sites.index" ? { active: true, suffix: "Current" } : {}) },
-                { label: "Add site", icon: "i-tabler-plus", keywords: ["new", "create", "ajouter", "nouveau"], to: p.value.links["sites.create"] },
+                ...(p.value.links["sites.create"]
+                    ? [{ label: "Add site", icon: "i-tabler-plus", keywords: ["new", "create", "ajouter", "nouveau"], to: p.value.links["sites.create"] }]
+                    : []),
                 ...(hasFilterBar.value
                     ? [{ label: "Add a filter", icon: "i-tabler-filter-plus", keywords: ["filter", "filtre", "segment"], kbds: ["/"], run: () => window.dispatchEvent(new Event("perysee:open-filter")) }]
                     : []),
@@ -425,7 +432,7 @@ onBeforeUnmount(() => {
                         /></Link>
                         <span class="topbar-spacer" />
                         <SectionMenu v-if="siteModules.length" label="Modules" :items="siteModules" align="end" />
-                        <SectionMenu label="Manage" :items="manage" :active="manage.some((item) => item.active)" align="end" />
+                        <SectionMenu v-if="manage.length" label="Manage" :items="manage" :active="manage.some((item) => item.active)" align="end" />
                         <div v-if="p.screen === 'sites.home'" class="period-seg" role="group" aria-label="Period">
                             <button
                                 v-for="preset in [

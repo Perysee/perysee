@@ -6,8 +6,10 @@ use App\Http\Requests\InviteMemberRequest;
 use App\Mail\InstanceMailer;
 use App\Mail\SiteInvitationMail;
 use App\Models\SiteInvitation;
+use App\Models\User;
 use App\Models\Website;
 use App\Modules\BrandName;
+use App\Support\SiteRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,8 +24,13 @@ class SiteInvitationController extends Controller
         abort_if(RateLimiter::tooManyAttempts($key, 20), 429, 'Too many invitations. Try again later.');
         RateLimiter::hit($key, 3600);
         [$invitation, $token] = SiteInvitation::issue($website, $request->validated('email'), $request->validated('role'), $request->user());
+        $response = $this->delivered($website, $invitation, $token);
+        // Not refused: on this site the administrator will only have the rights of a client (ADR 017).
+        if ($invitation->role === SiteRole::Client->value && User::whereRaw('lower(email) = ?', [$invitation->email])->where('is_admin', true)->exists()) {
+            $response->with('warning', __(':email administers this instance. As a client of this site, they will only read its statistics here.', ['email' => $invitation->email]));
+        }
 
-        return $this->delivered($website, $invitation, $token);
+        return $response;
     }
 
     public function resend(Request $request, Website $website, int $invitation): RedirectResponse
