@@ -144,12 +144,20 @@ class ModuleApiSurfaceTest extends TestCase
         ],
         OutboundUrl::class => [
             'check(string $url, bool $allowPrivate = false): App\\Support\\Outbound\\ResolvedUrl',
+            'checkLocalService(string $url): App\\Support\\Outbound\\ResolvedUrl',
             'static isPublic(string $ip): bool',
         ],
         OutboundHttp::class => [
             'const TIMEOUT_SECONDS',
-            'postJson(string $url, array $body, array $headers = array ('."\n".'), bool $allowPrivate = false): Illuminate\\Http\\Client\\Response',
-            'send(string $url, string $json, array $headers = array ('."\n".'), bool $allowPrivate = false): Illuminate\\Http\\Client\\Response',
+            'const MAX_TIMEOUT_SECONDS',
+            'toLocalService(): self',
+            'withTimeout(int $seconds): self',
+            'getJson(string $url, array $headers = array (
+)): Illuminate\\Http\\Client\\Response',
+            'postJson(string $url, array $body, array $headers = array (
+), bool $allowPrivate = false): Illuminate\\Http\\Client\\Response',
+            'send(string $url, string $json, array $headers = array (
+), bool $allowPrivate = false): Illuminate\\Http\\Client\\Response',
         ],
         ResolvedUrl::class => [
             'property string $url',
@@ -162,6 +170,8 @@ class ModuleApiSurfaceTest extends TestCase
         ],
         OutboundFailed::class => [
             'property ?int $status',
+            'property ?string $hint',
+            'static hintOf(string $body): ?string',
         ],
         QueuedMail::class => [
             'static fromPayload(array $payload): Illuminate\\Mail\\Mailable',
@@ -189,6 +199,9 @@ class ModuleApiSurfaceTest extends TestCase
         ],
         ModuleReports::class => [
             'const MAX_ROWS',
+            'const ASSISTANT_ROWS',
+            'const RECENT_DAYS',
+            'const SEARCH_DAYS',
             'const BREAKDOWNS',
             'for(string $module): self',
             'totals(int $siteId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to): array',
@@ -198,6 +211,12 @@ class ModuleApiSurfaceTest extends TestCase
             'compare(int $siteId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to, Illuminate\\Support\\Carbon $previousFrom, Illuminate\\Support\\Carbon $previousTo): array',
             'activity(array $siteIds): array',
             'brand(int $siteId): array',
+            'eventNames(int $siteId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to, int $limit = 50): array',
+            'searchPaths(int $siteId, string $text, int $limit = 50): array',
+            'eventCounts(int $siteId, array $names, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to): array',
+            'eventProperty(int $siteId, string $event, string $key, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to, int $limit = 50): array',
+            'goalReport(int $siteId, int $goalId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to): array',
+            'trackingSetup(int $siteId): array',
         ],
         PrintDocument::class => [
             'const MAX_ROWS',
@@ -228,6 +247,21 @@ class ModuleApiSurfaceTest extends TestCase
             'const SECTIONS_TOTAL',
             'register(string $module, string $key, App\\Modules\\Contracts\\ReportSource|string $source): void',
             'collect(int $siteId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to): array',
+        ],
+        \App\Support\Outbound\LocalNetwork::class => [
+            'static allowed(): bool',
+        ],
+        \App\Support\Integration\PlatformReport::class => [
+            'const PLATFORMS',
+            'const FLAGS',
+            'record(App\\Models\\Website $site, string $platform, string $version, array $flags = array (
+)): void',
+            'of(App\\Models\\Website $site): ?array',
+            'forget(App\\Models\\Website $site): void',
+        ],
+        \App\Analytics\Tracking\UpdateTrackingOptions::class => [
+            'const OPTIONS',
+            '__invoke(App\\Models\\Website $site, array $options, ?int $actorId = NULL): array',
         ],
     ];
 
@@ -265,7 +299,7 @@ class ModuleApiSurfaceTest extends TestCase
     public static function files(): array
     {
         $root = dirname(__DIR__, 2);
-        $files = [...glob($root.'/app/Goals/*.php'), ...glob($root.'/app/Funnels/*.php'), ...glob($root.'/app/Mail/Outbox/*.php'), ...glob($root.'/app/Support/Outbound/*.php')];
+        $files = [...glob($root.'/app/Goals/*.php'), ...glob($root.'/app/Funnels/*.php'), ...glob($root.'/app/Mail/Outbox/*.php'), ...glob($root.'/app/Support/Outbound/*.php'), ...glob($root.'/app/Support/Integration/*.php'), ...glob($root.'/app/Analytics/Tracking/*.php')];
         $modules = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/app/Modules', \FilesystemIterator::SKIP_DOTS));
         foreach ($modules as $file) {
             if ($file->getExtension() === 'php' && ! str_contains($file->getPathname(), '/app/Modules/Events/')) {

@@ -76,4 +76,16 @@ final class ModuleApi
      * and the activity and brand of a site in the read facade (ModuleReports::activity and ::brand). Additions inside API 1.
      */
     public const PRINT_DOCUMENT_SINCE = '0.16.0';
+
+    /**
+     * The first Perysee release with what an assistant needs (Additions inside API 1):
+     *  - in the read facade, the event names, the paths seen, the counts of named events, the values of an event
+     *    property, the report of one goal with its amounts, and the tracking setup of a site (ModuleReports);
+     *  - the platform a plugin reported (App\Support\Integration\PlatformReport);
+     *  - the automatic tracking options written with the continuity log (App\Analytics\UpdateTrackingOptions);
+     *  - outbound calls with a longer timeout, GET, and a local service on a VPS (OutboundHttp, OutboundUrl,
+     *    App\Support\Outbound\LocalNetwork);
+     *  - the slot `app.topbar.actions` and the chat components of Nuxt UI in the browser.
+     */
+    public const ASSISTANT_API_SINCE = '0.17.0';
 }

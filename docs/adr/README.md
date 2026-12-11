@@ -21,5 +21,6 @@ Decisions that shape the code and that a contributor would otherwise have to red
 | [015](015-tracker-delivery-batching-and-backoff.md) | Tracker delivery: static script, batched sends and back-off | proposed |
 | [016](016-outgoing-mail-queue.md) | Outgoing e-mail queue with an hourly cap | proposed |
 | [017](017-site-roles-and-capabilities.md) | Site roles and capabilities: owner, analyst, viewer, client | proposed |
+| [018](018-assistant-module-api.md) | What the Core gives an assistant module, the integration endpoint and the local network rule | proposed |
 
 To add one, copy the structure of an existing record (Context, Decision, Consequences), take the next number and update this table.

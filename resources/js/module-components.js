@@ -5,6 +5,10 @@ import UAlert from "@nuxt/ui/components/Alert.vue";
 import UBadge from "@nuxt/ui/components/Badge.vue";
 import UButton from "@nuxt/ui/components/Button.vue";
 import UCard from "@nuxt/ui/components/Card.vue";
+import UChatMessage from "@nuxt/ui/components/ChatMessage.vue";
+import UChatMessages from "@nuxt/ui/components/ChatMessages.vue";
+import UChatPrompt from "@nuxt/ui/components/ChatPrompt.vue";
+import UChatPromptSubmit from "@nuxt/ui/components/ChatPromptSubmit.vue";
 import UCheckbox from "@nuxt/ui/components/Checkbox.vue";
 import UColorPicker from "@nuxt/ui/components/ColorPicker.vue";
 import UEmpty from "@nuxt/ui/components/Empty.vue";
@@ -17,6 +21,7 @@ import UPagination from "@nuxt/ui/components/Pagination.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
 import USelect from "@nuxt/ui/components/Select.vue";
 import USeparator from "@nuxt/ui/components/Separator.vue";
+import USlideover from "@nuxt/ui/components/Slideover.vue";
 import USwitch from "@nuxt/ui/components/Switch.vue";
 import UTextarea from "@nuxt/ui/components/Textarea.vue";
 import UTooltip from "@nuxt/ui/components/Tooltip.vue";
@@ -26,6 +31,10 @@ export const moduleComponents = {
     UBadge,
     UButton,
     UCard,
+    UChatMessage,
+    UChatMessages,
+    UChatPrompt,
+    UChatPromptSubmit,
     UCheckbox,
     UColorPicker,
     UEmpty,
@@ -38,6 +47,7 @@ export const moduleComponents = {
     UPopover,
     USelect,
     USeparator,
+    USlideover,
     USwitch,
     UTextarea,
     UTooltip,
