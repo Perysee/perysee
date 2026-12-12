@@ -59,6 +59,8 @@ class SiteRoleMatrixTest extends TestCase
         'sites.tracking' => 'seeSetup',
         'sites.verify' => 'seeSetup',
         'sites.verify.probe' => 'update',
+        'sites.onboarding' => 'update',
+        'sites.onboarding.status' => 'update',
         'sites.team' => 'seeSetup',
         'sites.team.leave' => 'view',
         'sites.team.update' => 'manageMembers',

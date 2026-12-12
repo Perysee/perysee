@@ -4,7 +4,15 @@ import { usePage } from "@inertiajs/vue3";
 
 // What the instance is doing: collection, consolidation, e-mail, storage and modules. The settings are under
 // Settings (Data & storage, Mail, Updates); each warning here says where to act.
-const props = defineProps(["health", "cron", "moduleCards", "moduleFailures"]);
+const props = defineProps(["health", "hosting", "cron", "moduleCards", "moduleFailures"]);
+// The limits of the hosting plan, with what to change when one gets in the way.
+const hostingStates = { good: { color: "success", label: "Good" }, watch: { color: "warning", label: "Watch" }, fix: { color: "error", label: "Fix" } };
+const hostingRows = computed(() => props.hosting ?? []);
+const hostingSummary = computed(() => {
+    const fix = hostingRows.value.filter((row) => row.state === "fix").length;
+    const watch = hostingRows.value.filter((row) => row.state === "watch").length;
+    return fix ? { color: "error", label: `${fix} to fix` } : watch ? { color: "warning", label: `${watch} to watch` } : { color: "success", label: "All good" };
+});
 const page = usePage();
 const mailQueue = computed(() => props.health.mail_queue);
 const mailStopped = {
@@ -155,6 +163,23 @@ const processing = computed(() =>
                 { accessorKey: 'rows', header: 'Rows (estimate)' },
             ]"
     /></UCard>
+    <UCard v-if="hostingRows.length" class="mb-6" :ui="{ body: 'p-0 sm:p-0' }">
+        <template #header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-medium">Your hosting</h2>
+                <UBadge :color="hostingSummary.color" variant="subtle">{{ hostingSummary.label }}</UBadge>
+            </div>
+        </template>
+        <ul class="divide-y divide-default">
+            <li v-for="row in hostingRows" :key="row.code" class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:gap-4">
+                <UBadge class="shrink-0 sm:mt-0.5 sm:w-16 justify-center" :color="hostingStates[row.state].color" variant="subtle">{{ hostingStates[row.state].label }}</UBadge>
+                <div class="min-w-0 text-sm">
+                    <p><span class="font-medium">{{ row.label }}</span> <span class="text-muted">· {{ row.value }}</span></p>
+                    <p v-if="row.action" class="data-note mt-1">{{ row.action }}</p>
+                </div>
+            </li>
+        </ul>
+    </UCard>
     <UCard class="mb-6">
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">

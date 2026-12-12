@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Analytics\Continuity\ContinuityLog;
+use App\Analytics\Hosting\HostingReport;
 use App\Analytics\Ingestion\Geolocation;
 use App\Analytics\InstanceHealth;
 use App\Analytics\StorageBudget;
@@ -29,7 +30,10 @@ class InstanceHealthController extends Controller
     {
         abort_unless($request->user()->is_admin, 403);
 
-        return Ui::render('health', ['health' => $health->snapshot(), 'moduleCards' => app(ModuleExtensions::class)->healthCards(), 'moduleFailures' => app(ModuleFailures::class)->summary(), 'cron' => app(CliPhp::class)->cronLine(base_path())]);
+        $snapshot = $health->snapshot();
+        $hosting = app(HostingReport::class);
+
+        return Ui::render('health', ['health' => $snapshot, 'hosting' => $hosting->rows($hosting->facts($snapshot['mail_queue'] ?? [])), 'moduleCards' => app(ModuleExtensions::class)->healthCards(), 'moduleFailures' => app(ModuleFailures::class)->summary(), 'cron' => app(CliPhp::class)->cronLine(base_path())]);
     }
 
     /** Retention, storage quota and budget, and the country database: the settings that decide what is kept. */

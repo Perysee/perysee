@@ -24,6 +24,7 @@ use App\Http\Controllers\SiteFaviconController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SiteInvitationController;
 use App\Http\Controllers\SiteMemberController;
+use App\Http\Controllers\SiteOnboardingController;
 use App\Http\Controllers\TrackingCheckController;
 use App\Http\Controllers\TwoFactorChallengeController;
 use App\Http\Controllers\WebsiteController;
@@ -124,6 +125,8 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/tracking', [WebsiteController::class, 'tracking'])->name('sites.tracking');
         // Installation check
         Route::get('/sites/{website}/tracking/verify', [TrackingCheckController::class, 'show'])->name('sites.verify');
+        Route::get('/sites/{website}/onboarding', [SiteOnboardingController::class, 'show'])->name('sites.onboarding');
+        Route::get('/api/sites/{website}/onboarding/status', [SiteOnboardingController::class, 'status'])->middleware('throttle:onboarding-status')->name('sites.onboarding.status');
         Route::post('/sites/{website}/tracking/probe', [TrackingCheckController::class, 'probeToken'])->middleware('throttle:tracker-probe')->name('sites.verify.probe');
         Route::get('/sites/{website}/team', [SiteMemberController::class, 'index'])->name('sites.team');
         Route::delete('/sites/{website}/team/me', [SiteMemberController::class, 'leave'])->name('sites.team.leave');
