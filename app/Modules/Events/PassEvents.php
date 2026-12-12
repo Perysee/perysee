@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Events;
 
+use App\Analytics\Hosting\HostingSamples;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -57,6 +58,9 @@ final class PassEvents
         try {
             $events = app(DomainEvents::class);
             $to = now('UTC')->toIso8601String();
+            if ($processed > 0) {
+                app(HostingSamples::class)->pass(now('UTC')->getTimestamp(), intdiv(hrtime(true) - $this->startedNs, 1_000_000), $processed);
+            }
             $this->publishConversions();
             if ($processed > 0 && $events->listening(AggregationCompleted::class)) {
                 $events->publish(new AggregationCompleted($processed, intdiv(hrtime(true) - $this->startedNs, 1_000_000), $to));
