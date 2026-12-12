@@ -17,6 +17,7 @@ use App\Installation\InstallationState;
 use App\Models\Website;
 use App\Support\BatchThrottle;
 use App\Support\Coordination;
+use App\Support\ReplayMarks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -356,7 +357,9 @@ class TrackingController extends Controller
     /** Whether a send (its `b` identifier) of this site was already stored. */
     private function replayed(int $siteId, string $send): bool
     {
-        return Cache::get('collect:batch:'.$siteId.':'.$send) !== null;
+        $coordination = app(Coordination::class);
+
+        return $coordination instanceof ReplayMarks ? $coordination->stored($siteId, $send) : Cache::get('collect:batch:'.$siteId.':'.$send) !== null;
     }
 
     /**
@@ -368,6 +371,12 @@ class TrackingController extends Controller
      */
     private function markStored(int $siteId, array $sends): void
     {
+        $coordination = app(Coordination::class);
+        if ($coordination instanceof ReplayMarks) {
+            $coordination->markStored($siteId, $sends, self::BATCH_MARK_SECONDS);
+
+            return;
+        }
         foreach ($sends as $send) {
             try {
                 Cache::put('collect:batch:'.$siteId.':'.$send, 1, self::BATCH_MARK_SECONDS);
