@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Analytics\Reporting\ReportCache;
 use App\Mail\Outbox\MailTypes;
 use App\Modules\Catalog\CatalogSignature;
 use App\Modules\Catalog\ModuleCatalog;
@@ -17,7 +18,9 @@ use App\Modules\Reports\ReportSources;
 use App\Support\CacheCoordination;
 use App\Support\Coordination;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -43,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ReportSources::class);
         // A module may rebind this before its first use; the default keeps the state in the application cache.
         $this->app->singleton(Coordination::class, CacheCoordination::class);
+        // What a request read about the report versions and the waiting events is forgotten with the request.
+        $this->app->scoped(ReportCache::class);
     }
 
     /**
@@ -52,6 +57,8 @@ class AppServiceProvider extends ServiceProvider
     {
         app()->setLocale('en');
         $this->namedLimiters();
+        // A process that serves several requests (the tests, Octane) reads the versions and the waiting events again for each.
+        Event::listen(RequestHandled::class, fn () => $this->app->forgetInstance(ReportCache::class));
         if (! app()->environment('local', 'testing')) {
             config(['session.secure' => true]);
         }

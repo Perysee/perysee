@@ -36,6 +36,8 @@ class ModuleReportsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // These tests write statistics directly, not through the aggregation that renews the report cache.
+        config(['perysee.report_cache.enabled' => false]);
         app(InstallationState::class)->exclusive(fn () => app(InstallationState::class)->complete());
         $modules = $this->installationDirectory.'/modules';
         mkdir($modules);

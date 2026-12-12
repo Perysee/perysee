@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Analytics\Continuity\ContinuityLog;
 use App\Analytics\Diagnostics\SiteActivity;
+use App\Analytics\Reporting\ReportCache;
 use App\Analytics\Reporting\Reports;
 use App\Http\Requests\SaveWebsiteRequest;
 use App\Licensing\Licensing;
@@ -124,6 +125,8 @@ class WebsiteController extends Controller
                 DB::table('site_measurement_periods')->insert(['website_id' => $locked->id, 'started_at' => $changed, 'mode' => $data['tracking_mode']]);
             }
             $locked->update($data);
+            // Its time zone, mode or currency shape the reports of the site.
+            app(ReportCache::class)->bump($locked->id);
 
             return $changes;
         }, 3);

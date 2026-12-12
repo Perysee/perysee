@@ -6,6 +6,7 @@ namespace App\Analytics\Maintenance;
 
 use App\Analytics\Aggregation\Segments;
 use App\Analytics\Continuity\ContinuityLog;
+use App\Analytics\Reporting\ReportCache;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -174,6 +175,9 @@ final class RetentionPurge
             return 0;
         }
         KeyedDelete::rows($table, $keys, $rows);
+        if (in_array('website_id', $keys, true)) {
+            app(ReportCache::class)->bump($rows->pluck('website_id')->unique());
+        }
 
         return $rows->count();
     }
@@ -192,6 +196,7 @@ final class RetentionPurge
         return DB::transaction(function () use ($ids): int {
             $events = DB::table('events')->whereIn('id', $ids)->lockForUpdate()->get();
             $sites = DB::table('websites')->whereIn('id', $events->pluck('website_id')->unique())->whereNull('deleting_at')->get()->keyBy('id');
+            app(ReportCache::class)->bump($sites->keys());
             $segments = app(Segments::class);
             $segments->begin($events);
             foreach ($events as $event) {

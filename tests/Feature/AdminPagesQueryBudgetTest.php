@@ -136,6 +136,33 @@ class AdminPagesQueryBudgetTest extends TestCase
         $this->assertQueryBudget(17, $this->page('/sites/'.$this->site->id.'/funnels/'.$this->funnel.$this->week()), 'funnel');
     }
 
+    /**
+     * A page and its budget on a second visit, once the report cache holds its figures. Measured on both engines (first
+     * visit in brackets): dashboard 10 (15), home 18 (31), overview 10 (19), pages 10 (17), countries 10 (21), goal 13 (26).
+     *
+     * @return iterable<string, array{string, int}>
+     */
+    public static function cachedPages(): iterable
+    {
+        yield 'dashboard' => ['/dashboard', 12];
+        yield 'site home' => ['/sites/{site}', 20];
+        yield 'overview' => ['/sites/{site}/overview?from=2026-11-08&to=2026-11-14', 12];
+        yield 'pages' => ['/sites/{site}/pages?from=2026-11-08&to=2026-11-14', 12];
+        yield 'countries' => ['/sites/{site}/countries?from=2026-11-08&to=2026-11-14', 12];
+        yield 'goal' => ['/sites/{site}/goals/{goal}?from=2026-11-08&to=2026-11-14', 15];
+    }
+
+    #[DataProvider('cachedPages')]
+    public function test_a_second_visit_reads_the_report_cache(string $url, int $budget): void
+    {
+        $url = str_replace(['{site}', '{goal}'], [(string) $this->site->id, (string) $this->goal], $url);
+        $first = $this->queriesDuring($this->page($url));
+        app()->forgetScopedInstances();
+        $second = $this->assertQueryBudget($budget, $this->page($url), $url.', second visit');
+
+        $this->assertLessThan(count($first), count($second), "The second visit of {$url} did not use the report cache.");
+    }
+
     public function test_the_settings_of_a_site(): void
     {
         // Measured 9 / 9.

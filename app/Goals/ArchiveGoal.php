@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Goals;
 
+use App\Analytics\Reporting\ReportCache;
 use App\Models\Website;
 use App\Modules\ModuleApi;
 use Illuminate\Database\RecordNotFoundException;
@@ -27,6 +28,7 @@ final class ArchiveGoal
         $goal = DB::table('goals')->where('website_id', $site->id)->where('id', $goalId)->firstOrFail();
         if ($goal->archived_at === null) {
             DB::table('goals')->where('id', $goalId)->whereNull('archived_at')->update(['archived_at' => now('UTC'), 'updated_at' => now('UTC')]);
+            app(ReportCache::class)->bump($site->id);
         }
 
         return $goalId;
