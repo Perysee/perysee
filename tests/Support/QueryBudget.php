@@ -2,6 +2,8 @@
 
 namespace Tests\Support;
 
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -55,5 +57,17 @@ trait QueryBudget
     protected function budget(int $sqlite, int $mariadb): int
     {
         return in_array(DB::getDriverName(), ['mariadb', 'mysql'], true) ? $mariadb : $sqlite;
+    }
+
+    /**
+     * Serves what follows as an HTTP request of the given page: the report cache remembers its reads within a request
+     * only, so a budget measured on a page is measured with that request.
+     */
+    protected function withinRequest(string $uri = '/'): void
+    {
+        $request = Request::create($uri);
+        $request->setRouteResolver(fn (): Route => new Route('GET', ltrim($uri, '/') ?: '/', []));
+        $this->app->instance('request', $request);
+        $this->app->forgetScopedInstances();
     }
 }

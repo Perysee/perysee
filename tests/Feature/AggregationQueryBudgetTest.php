@@ -9,10 +9,12 @@ use App\Analytics\Reporting\Reports;
 use App\Models\Website;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\QueryBudget;
 use Tests\TestCase;
 
 class AggregationQueryBudgetTest extends TestCase
 {
+    use QueryBudget;
     use RefreshDatabase;
 
     private function seedEvents(Website $site, int $count, int $sessions): void
@@ -115,6 +117,7 @@ class AggregationQueryBudgetTest extends TestCase
         }
         $period = ['from' => '2026-10-20', 'to' => '2026-10-26', 'filters' => [], 'source_group' => 'all', 'provider' => null];
 
+        $this->withinRequest('/sites/'.$site->id.'/sources');
         foreach (['source', 'country'] as $type) {
             $queries = $this->queriesDuring(fn () => app(Reports::class)->dimensionReport($site, $period, $type));
 

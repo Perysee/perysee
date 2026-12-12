@@ -120,6 +120,35 @@ class ReportCacheTest extends TestCase
         $this->assertFalse($after['freshness']['pending']);
     }
 
+    public function test_a_long_console_process_sees_the_aggregations_of_other_processes(): void
+    {
+        // The scheduler runs the module tasks in one process, which nothing resets between two reads.
+        $cache = app(ReportCache::class);
+        $this->traffic($this->site, 1, '/new');
+        $this->assertTrue($cache->pending($this->site->id));
+        $version = $cache->version($this->site->id);
+        $before = app(Reports::class)->overview($this->site, $this->period())['totals']['pageviews'];
+
+        // Another process aggregates: the waiting events are gone and the version of the site changed.
+        app()->instance(ReportCache::class, new ReportCache);
+        app(Aggregator::class)->run();
+        app()->instance(ReportCache::class, $cache);
+
+        $this->assertFalse($cache->pending($this->site->id), 'the waiting flag is read again');
+        $this->assertNotSame($version, $cache->version($this->site->id), 'the version is read again');
+        $this->assertSame($before + 7, app(Reports::class)->overview($this->site, $this->period())['totals']['pageviews']);
+    }
+
+    public function test_a_request_reads_the_waiting_flag_and_the_version_once(): void
+    {
+        $this->traffic($this->site, 1, '/new');
+        $reads = fn (): array => $this->queriesDuring(fn () => [app(ReportCache::class)->pending($this->site->id), app(ReportCache::class)->pending($this->site->id)]);
+        $this->assertCount(2, $reads(), 'outside a request every read asks');
+
+        $this->withinRequest('/sites/'.$this->site->id);
+        $this->assertCount(1, $reads(), 'a request asks once');
+    }
+
     public function test_an_aggregation_of_another_site_invalidates_nothing(): void
     {
         $this->readAll();

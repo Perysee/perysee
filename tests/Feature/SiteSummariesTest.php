@@ -110,6 +110,7 @@ class SiteSummariesTest extends TestCase
 
     public function test_sites_the_cache_holds_are_not_read_again(): void
     {
+        $this->withinRequest('/dashboard');
         $request = Request::create('/dashboard', 'GET', ['period' => '30d', 'compare' => 'previous']);
         $cold = app(SiteSummaries::class)->for(collect($this->sites), $request);
         app()->forgetScopedInstances();
