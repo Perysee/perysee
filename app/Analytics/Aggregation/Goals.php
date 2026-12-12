@@ -5,6 +5,7 @@ namespace App\Analytics\Aggregation;
 use App\Analytics\Continuity\ContinuityLog;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\Filters;
+use App\Analytics\Reporting\ReportCache;
 use App\Goals\PathMatcher;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -128,6 +129,7 @@ class Goals
                 $like = $goal->type === 'path' ? PathMatcher::like($goal->match_mode, $goal->value) : null;
                 $like === null ? $query->where($goal->type === 'event' ? 'event_name' : 'path', $goal->value) : $query->whereRaw("path LIKE ? ESCAPE '!'", [$like]);
                 $rows = $query->orderBy('id')->limit($limit)->get();
+                app(ReportCache::class)->bump($site->id);
                 $firsts = $this->firstEvents($rows);
                 $this->process($rows->map(fn ($event): array => [$event, $site])->all(), [$site->id => [$goal]], fn (int $s, string $key): ?object => $firsts[$s.'|'.$key] ?? null, false);
                 if ($rows->count() < $limit) {

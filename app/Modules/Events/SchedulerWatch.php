@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Events;
 
+use App\Analytics\Hosting\HostingSamples;
 use App\Analytics\InstanceHealth;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -32,6 +33,8 @@ final class SchedulerWatch
         } catch (Throwable) {
         }
         $health->put('heartbeat', now('UTC')->toIso8601String());
+        // The real interval of the cron job, for the hosting card: kept in the cache, not in the database.
+        app(HostingSamples::class)->beat(now('UTC')->getTimestamp());
         if (! is_string($previous)) {
             return;
         }

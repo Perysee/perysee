@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '0.18.1',
+    'version' => '0.19.0',
     // Version of the tracker script (public/tracker/lueur.v1.js, built from resources/js/lueur.js), which has no version of
     // its own: raise it when a change of the script can move the figures. 1.0.0 counted pageviews and events; 1.1.0 added
     // the value, props and id of an event; 1.2.0 groups the sends, backs off and sends again what waited, with its `age`
@@ -74,6 +74,8 @@ return [
     'collect' => [
         'rate_limit' => ['max_attempts' => 120, 'decay_seconds' => 60],
     ],
+    // Short cache of the costly reports, made stale by every aggregation of the site (App\Analytics\Reporting\ReportCache).
+    'report_cache' => ['enabled' => (bool) env('PERYSEE_REPORT_CACHE', true), 'ttl' => 900],
     'redis_enabled' => (bool) env('PERYSEE_REDIS_ENABLED', false),
     'landing_url' => env('PERYSEE_LANDING_URL', 'https://perysee.com'),
     'docs_url' => env('PERYSEE_DOCS_URL', 'https://docs.perysee.com'),

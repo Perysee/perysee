@@ -31,9 +31,17 @@ const submit = () =>
         <div>
             <h1>{{ editing ? "Site settings" : "Add site" }}</h1>
             <p class="text-sm text-muted">
-                Your website, measurement and privacy settings.
+                {{ editing ? "Your website, measurement and privacy settings." : "Step 1 of 3: your website. Then install Lueur and check the first visit." }}
             </p>
         </div>
+        <UButton
+            v-if="editing && siteLinks?.onboarding"
+            :to="siteLinks.onboarding"
+            icon="i-tabler-route"
+            color="neutral"
+            variant="outline"
+            label="Reopen the installation guide"
+        />
         <UButton
             :to="editing ? siteLinks.show : page.props.links['sites.index']"
             icon="i-tabler-arrow-left"

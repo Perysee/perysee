@@ -36,11 +36,15 @@ class Reports
      * @param  array<string, mixed>  $period
      * @param  array<string, mixed>|null  $current  the overview of $period when the caller already has it
      * @param  bool  $totalsOnly  skip the series, and skip a site whose statistics are being rebuilt altogether
+     * @param  array{rows?: Collection, hourly?: Collection, history?: array, changes?: array}  $known  reads of the previous period the caller already made
      * @return array<string, mixed>
      */
-    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false, ?array $previous = null): array
+    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false, ?array $previous = null, array $known = []): array
     {
-        return app(ComparisonReliability::class)->comparison($site, $period, $current, $totalsOnly, $withSeries, $previous);
+        $compute = fn (): array => app(ComparisonReliability::class)->comparison($site, $period, $current, $totalsOnly, $withSeries, $previous, $known);
+
+        // The verdict depends only on the two periods and the flags: the overview handed in is the one of $period.
+        return $known === [] ? $this->cache()->remember($site, 'comparison', [$period, $totalsOnly, $withSeries, $previous], $compute) : $compute();
     }
 
     /**
@@ -59,7 +63,10 @@ class Reports
      */
     public function overview(Website $site, array $period, array $known = []): array
     {
-        return app(SeriesReport::class)->overview($site, $period, $known);
+        $compute = fn (): array => app(SeriesReport::class)->overview($site, $period, $known);
+
+        // The totals of a single day are a few rows: cheaper to read than to keep.
+        return $known === [] && $period['from'] !== $period['to'] ? $this->cache()->remember($site, 'overview', [$period], $compute) : $compute();
     }
 
     /**
@@ -67,22 +74,29 @@ class Reports
      */
     public function series(Website $site, array $period, array $known = []): array
     {
-        return app(SeriesReport::class)->series($site, $period, $known);
+        $compute = fn (): array => app(SeriesReport::class)->series($site, $period, $known);
+
+        return $known === [] ? $this->cache()->remember($site, 'series', [$period], $compute) : $compute();
     }
 
     public function dimensions(Website $site, array $period, string $type = 'path', ?string $value = null): array
     {
-        return app(DimensionReports::class)->dimensions($site, $period, $type, $value);
+        return $this->cache()->remember($site, 'dimensions', [$period, $type, $value], fn (): array => app(DimensionReports::class)->dimensions($site, $period, $type, $value));
     }
 
     public function dimensionReport(Website $site, array $period, string $type, ?string $value = null): array
     {
-        return app(DimensionReports::class)->dimensionReport($site, $period, $type, $value);
+        return $this->cache()->remember($site, 'dimensionReport', [$period, $type, $value], fn (): array => app(DimensionReports::class)->dimensionReport($site, $period, $type, $value));
     }
 
     public function clientCoverage(Website $site, array $period): array
     {
-        return app(DimensionReports::class)->clientCoverage($site, $period);
+        return $this->cache()->remember($site, 'clientCoverage', [$period], fn (): array => app(DimensionReports::class)->clientCoverage($site, $period));
+    }
+
+    private function cache(): ReportCache
+    {
+        return app(ReportCache::class);
     }
 
     public function receptionTotals(Website $site): array

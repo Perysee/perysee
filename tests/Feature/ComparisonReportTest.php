@@ -354,6 +354,8 @@ class ComparisonReportTest extends TestCase
 
     public function test_comparison_adds_at_most_four_queries(): void
     {
+        // The cost of computing a comparison: without the report cache, which would serve the second read.
+        config(['perysee.report_cache.enabled' => false]);
         $site = $this->memberSite();
         $this->measured($site, '2026-10-01 00:00:00');
         $this->day($site, '2026-10-20', 10);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Analytics\Continuity;
 
 use App\Analytics\Maintenance\RetentionPurge;
+use App\Analytics\Reporting\ReportCache;
 use App\Models\Website;
 use App\Modules\Events\ContinuityBreakRecorded;
 use App\Modules\Events\DomainEvents;
@@ -80,6 +81,8 @@ final class ContinuityLog
             'payload' => $this->encode($payload),
             'actor_id' => $actorId,
         ]);
+        // The comparisons show this entry: the reports cached for the site, or for every site, are read again.
+        $siteId === null ? app(ReportCache::class)->bumpAll() : app(ReportCache::class)->bump($siteId);
 
         return $severity === self::BREAKS && app(DomainEvents::class)->listening(ContinuityBreakRecorded::class) ? new ContinuityBreakRecorded($siteId, $kind, $scope, $dataFrom) : null;
     }
@@ -188,11 +191,56 @@ final class ContinuityLog
                 ->orWhere(fn ($undated) => $undated->whereNull('data_from')->where('occurred_at', '>=', $start->format('Y-m-d H:i:s.v'))->where('occurred_at', '<', $end->format('Y-m-d H:i:s.v'))))
             ->orderBy('occurred_at')->orderBy('id')
             ->get(['kind', 'scope', 'severity', 'occurred_at', 'data_from'])
-            ->map(fn ($row) => [
-                'at' => $row->data_from ?? Carbon::parse($row->occurred_at, 'UTC')->setTimezone($site->timezone)->toDateString(),
-                'kind' => $row->kind, 'scope' => $row->scope, 'severity' => $row->severity,
-            ])
+            ->map(fn ($row) => $this->entry($row, $site))
             ->all();
+    }
+
+    /**
+     * {@see between()} for several sites in one read: each site gets the entries between its own local days.
+     *
+     * @param  array<int, array{0: Website, 1: string, 2: string}>  $ranges  the site, from and to, by site id
+     * @return array<int, list<array{at: string, kind: string, scope: string, severity: string}>>
+     */
+    public function betweenForSites(array $ranges): array
+    {
+        if ($ranges === []) {
+            return [];
+        }
+        $bounds = array_map(fn (array $range): array => [
+            Carbon::createFromFormat('!Y-m-d', $range[1], $range[0]->timezone)->utc()->format('Y-m-d H:i:s.v'),
+            Carbon::createFromFormat('!Y-m-d', $range[2], $range[0]->timezone)->addDay()->utc()->format('Y-m-d H:i:s.v'),
+        ], $ranges);
+        $rows = DB::table('continuity_log')
+            ->where(fn ($query) => $query->whereIn('website_id', array_keys($ranges))->orWhereNull('website_id'))
+            ->where(fn ($query) => $query->whereBetween('data_from', [min(array_column($ranges, 1)), max(array_column($ranges, 2))])
+                ->orWhere(fn ($undated) => $undated->whereNull('data_from')->where('occurred_at', '>=', min(array_column($bounds, 0)))->where('occurred_at', '<', max(array_column($bounds, 1)))))
+            ->orderBy('occurred_at')->orderBy('id')
+            ->get(['website_id', 'kind', 'scope', 'severity', 'occurred_at', 'data_from']);
+        $entries = [];
+        foreach ($ranges as $id => [$site, $from, $to]) {
+            [$start, $end] = $bounds[$id];
+            $entries[$id] = $rows
+                ->filter(fn ($row): bool => ($row->website_id === null || (int) $row->website_id === $id)
+                    && ($row->data_from !== null ? $row->data_from >= $from && $row->data_from <= $to : $this->instant($row->occurred_at) >= $start && $this->instant($row->occurred_at) < $end))
+                ->map(fn ($row) => $this->entry($row, $site))->values()->all();
+        }
+
+        return $entries;
+    }
+
+    /** An instant of the log in the format the bounds are compared in, whatever precision the database returns. */
+    private function instant(string $at): string
+    {
+        return Carbon::parse($at, 'UTC')->format('Y-m-d H:i:s.v');
+    }
+
+    /** @return array{at: string, kind: string, scope: string, severity: string} */
+    private function entry(object $row, Website $site): array
+    {
+        return [
+            'at' => $row->data_from ?? Carbon::parse($row->occurred_at, 'UTC')->setTimezone($site->timezone)->toDateString(),
+            'kind' => $row->kind, 'scope' => $row->scope, 'severity' => $row->severity,
+        ];
     }
 
     /** Lists are compared as sets, the way the collector reads them. */

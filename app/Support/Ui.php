@@ -45,7 +45,7 @@ class Ui
         if (isset($data['period'], $site)) {
             $data['today'] = now($site->timezone)->toDateString();
         }
-        if (in_array($screen, ['sites.tracking', 'sites.verify'], true)) {
+        if (in_array($screen, ['sites.tracking', 'sites.verify', 'sites.onboarding'], true)) {
             $data['snippet'] = self::snippet($site);
         }
         if ($screen === 'sites.verify') {
@@ -105,6 +105,7 @@ class Ui
         // Installation check
         $links['verify'] = $can['seeSetup'] ? route('sites.verify', $site) : null;
         $links['probe'] = $can['update'] ? route('sites.verify.probe', $site) : null;
+        $links['onboarding'] = $can['update'] ? route('sites.onboarding', $site) : null;
         $links['demo'] = $site->is_demo && app()->environment('local') ? route('demo.show', $site) : null;
 
         return $links;
