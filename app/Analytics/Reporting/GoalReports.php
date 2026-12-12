@@ -54,6 +54,11 @@ class GoalReports
      */
     public function activeWithConversions(Website $site, array $period): array
     {
+        return app(ReportCache::class)->remember($site, 'goals', [$period], fn (): array => $this->computeActiveWithConversions($site, $period));
+    }
+
+    private function computeActiveWithConversions(Website $site, array $period): array
+    {
         $goals = DB::table('goals')->join('goal_versions', fn ($join) => $join->on('goal_versions.goal_id', '=', 'goals.id')->on('goal_versions.version', '=', 'goals.current_version'))
             ->where('goals.website_id', $site->id)->whereNull('goals.archived_at')->orderBy('goals.id')
             ->get(['goals.id', 'goals.name', 'goals.current_version', 'goal_versions.type', 'goal_versions.value', 'goal_versions.match_mode']);
@@ -85,6 +90,11 @@ class GoalReports
      * @return array<string, mixed>
      */
     public function report(Website $site, int $goal, int $version, array $period): array
+    {
+        return app(ReportCache::class)->remember($site, 'goal', [$goal, $version, $period], fn (): array => $this->computeReport($site, $goal, $version, $period));
+    }
+
+    private function computeReport(Website $site, int $goal, int $version, array $period): array
     {
         $sessionsMode = $site->tracking_mode === 'sessions';
         $coverage = $this->coverage($site, $goal, $version, $period);
@@ -172,6 +182,11 @@ class GoalReports
      * @return array{status: string, missing_sessions: int, not_reconstructible: bool, backfilling: bool, message: string}
      */
     public function coverage(Website $site, int $goal, int $version, array $period): array
+    {
+        return app(ReportCache::class)->remember($site, 'goalCoverage', [$goal, $version, $period], fn (): array => $this->computeCoverage($site, $goal, $version, $period));
+    }
+
+    private function computeCoverage(Website $site, int $goal, int $version, array $period): array
     {
         $segment = app(SegmentReports::class)->coverage($site, $period);
         $retention = (int) app(InstanceHealth::class)->get('raw_retention_days', config('perysee.raw_retention_days', 90));

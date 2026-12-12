@@ -23,6 +23,8 @@ class GoalReportingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // These tests write statistics directly, not through the aggregation that renews the report cache.
+        config(['perysee.report_cache.enabled' => false]);
         app(InstallationState::class)->exclusive(fn () => app(InstallationState::class)->complete());
         $this->travelTo(now('UTC')->setDate(2026, 10, 26)->setTime(12, 0));
         $this->site = Website::factory()->create(['tracking_mode' => 'sessions']);

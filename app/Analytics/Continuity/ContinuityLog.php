@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Analytics\Continuity;
 
 use App\Analytics\Maintenance\RetentionPurge;
+use App\Analytics\Reporting\ReportCache;
 use App\Models\Website;
 use App\Modules\Events\ContinuityBreakRecorded;
 use App\Modules\Events\DomainEvents;
@@ -80,6 +81,8 @@ final class ContinuityLog
             'payload' => $this->encode($payload),
             'actor_id' => $actorId,
         ]);
+        // The comparisons show this entry: the reports cached for the site, or for every site, are read again.
+        $siteId === null ? app(ReportCache::class)->bumpAll() : app(ReportCache::class)->bump($siteId);
 
         return $severity === self::BREAKS && app(DomainEvents::class)->listening(ContinuityBreakRecorded::class) ? new ContinuityBreakRecorded($siteId, $kind, $scope, $dataFrom) : null;
     }

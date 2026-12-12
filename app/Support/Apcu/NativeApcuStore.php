@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Apcu;
+
+/** The APCu extension itself. Every call is guarded: without the extension, nothing is found and nothing is kept. */
+final class NativeApcuStore implements ApcuStore
+{
+    public function available(): bool
+    {
+        return extension_loaded('apcu') && function_exists('apcu_enabled') && apcu_enabled();
+    }
+
+    public function processId(): int
+    {
+        return (int) getmypid();
+    }
+
+    public function fetch(string $key): mixed
+    {
+        if (! $this->available()) {
+            return false;
+        }
+        $value = apcu_fetch($key, $success);
+
+        return $success ? $value : false;
+    }
+
+    public function add(string $key, mixed $value, int $ttl): bool
+    {
+        return $this->available() && apcu_add($key, $value, $ttl);
+    }
+
+    public function store(string $key, mixed $value, int $ttl): bool
+    {
+        return $this->available() && apcu_store($key, $value, $ttl);
+    }
+
+    public function increment(string $key, int $step): int|false
+    {
+        if (! $this->available()) {
+            return false;
+        }
+        $value = apcu_inc($key, $step, $success);
+
+        return $success ? (int) $value : false;
+    }
+
+    public function decrement(string $key, int $step): int|false
+    {
+        if (! $this->available()) {
+            return false;
+        }
+        $value = apcu_dec($key, $step, $success);
+
+        return $success ? (int) $value : false;
+    }
+}

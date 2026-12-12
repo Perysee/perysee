@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Analytics\InstanceHealth;
+use App\Analytics\Reporting\ReportCache;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -36,6 +37,7 @@ class PruneEventValues extends Command
         if (! DB::table('events')->whereNull('processed_at')->where('received_at', '<', $cutoff)->exists()) {
             foreach (DB::table('stats_event_property_daily')->where('stat_date', '<', $cutoff)->select('website_id', 'stat_date')->distinct()->orderBy('stat_date')->limit(max(1, intdiv($limit, 20)))->get() as $day) {
                 DB::table('stats_event_property_daily')->where('website_id', $day->website_id)->where('stat_date', $day->stat_date)->delete();
+                app(ReportCache::class)->bump((int) $day->website_id);
                 $days++;
             }
         }

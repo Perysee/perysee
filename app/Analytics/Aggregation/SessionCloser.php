@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Analytics\Aggregation;
 
 use App\Analytics\Continuity\ContinuityLog;
+use App\Analytics\Reporting\ReportCache;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,8 @@ final class SessionCloser
     private function closeBatch($rows, Carbon $now): void
     {
         $sites = DB::table('websites')->whereIn('id', $rows->pluck('website_id')->unique())->get(['id', 'timezone', 'deleting_at'])->keyBy('id');
+        // Engaged sessions change in the statistics of these sites.
+        app(ReportCache::class)->bump($sites->keys());
         $conversions = [];
         foreach ($rows->groupBy('website_id') as $site => $sessions) {
             foreach ($sessions->pluck('session_key')->chunk(500) as $keys) {

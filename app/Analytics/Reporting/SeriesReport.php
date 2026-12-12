@@ -38,7 +38,7 @@ class SeriesReport
             'attribution_v2_since' => isset($known['freshness']) ? null : app(InstanceHealth::class)->get('attribution_v2_since'),
             'measurement_periods' => $history,
             'availability' => ['sessions' => $sessionAvailability, 'dimensions' => $pageviews === 0 ? 'unavailable' : ($knownDimensions === $pageviews ? 'available' : 'partial'), 'countries' => $rows->sum('country_pageviews') === 0 ? 'unavailable' : ((int) $rows->sum('country_pageviews') < $pageviews ? 'partial' : 'available')],
-            'freshness' => $known['freshness'] ?? ['aggregated_at' => app(InstanceHealth::class)->get('aggregate_site:'.$site->id), 'pending' => DB::table('events')->where('website_id', $site->id)->whereNull('processed_at')->exists()],
+            'freshness' => $known['freshness'] ?? ['aggregated_at' => app(InstanceHealth::class)->get('aggregate_site:'.$site->id), 'pending' => app(ReportCache::class)->pending($site->id)],
         ];
 
         return ! empty($period['filters']) ? app(SegmentReports::class)->overview($site, $period, $base) : $base;

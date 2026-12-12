@@ -100,10 +100,23 @@ class SiteSummariesTest extends TestCase
 
     public function test_the_batch_reads_each_table_once_whatever_the_number_of_sites(): void
     {
+        config(['perysee.report_cache.enabled' => false]);
         $request = Request::create('/dashboard', 'GET', ['period' => '30d', 'compare' => 'previous']);
         $three = $this->queriesDuring(fn () => app(SiteSummaries::class)->for(collect($this->sites), $request));
         $one = $this->queriesDuring(fn () => app(SiteSummaries::class)->for(collect([$this->sites[0]]), $request));
 
         $this->assertSame(count($one), count($three), implode("\n", $three));
+    }
+
+    public function test_sites_the_cache_holds_are_not_read_again(): void
+    {
+        $request = Request::create('/dashboard', 'GET', ['period' => '30d', 'compare' => 'previous']);
+        $cold = app(SiteSummaries::class)->for(collect($this->sites), $request);
+        app()->forgetScopedInstances();
+        $warm = $this->queriesDuring(fn () => $this->assertEquals($cold, app(SiteSummaries::class)->for(collect($this->sites), $request)));
+
+        // Only whether events wait is read again, for all the sites at once.
+        $this->assertCount(1, $warm, implode("\n", $warm));
+        $this->assertStringContainsString('processed_at', $warm[0]);
     }
 }

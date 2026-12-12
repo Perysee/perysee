@@ -3,6 +3,7 @@
 namespace App\Analytics\Aggregation;
 
 use App\Analytics\InstanceHealth;
+use App\Analytics\Reporting\ReportCache;
 use App\Modules\Events\PassEvents;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -198,6 +199,8 @@ class Aggregator
                 app(InstanceHealth::class)->put('aggregate_site:'.$site->id, now('UTC')->toIso8601String());
             }
         }
+        // The cached reports of these sites are read again once the batch is committed.
+        app(ReportCache::class)->bump($sites->keys());
         DB::table('events')->whereIn('id', $events->pluck('id'))->update(['processed_at' => now('UTC')->format('Y-m-d H:i:s.v')]);
 
         return $events->count();

@@ -5,6 +5,7 @@ namespace App\Analytics\Aggregation;
 use App\Analytics\Continuity\ContinuityLog;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\Filters;
+use App\Analytics\Reporting\ReportCache;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -247,6 +248,7 @@ class Segments
                 $missing = fn () => DB::table('events')->where('id', '>', $through)->whereNotNull('processed_at')->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'));
                 $rows = $missing()->orderBy('id')->limit($limit)->get();
                 $sites = DB::table('websites')->whereIn('id', $rows->pluck('website_id')->unique())->whereNull('deleting_at')->get()->keyBy('id');
+                app(ReportCache::class)->bump($sites->keys());
                 $this->begin($rows);
                 foreach ($rows as $event) {
                     if ($site = $sites->get($event->website_id)) {
