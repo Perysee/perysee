@@ -55,7 +55,11 @@ class Website extends Model
     public function roleOf(User $user): ?string
     {
         if (! array_key_exists($user->id, $this->roles)) {
-            $this->roles[$user->id] = $this->members()->whereKey($user->id)->first()?->pivot->role;
+            // A site listed through the user's own sites already carries the role in its pivot: no read needed.
+            $pivot = $this->relationLoaded('pivot') ? $this->getRelation('pivot') : null;
+            $this->roles[$user->id] = $pivot !== null && (int) $pivot->getAttribute('user_id') === $user->id && $pivot->getAttribute('role') !== null
+                ? $pivot->getAttribute('role')
+                : $this->members()->whereKey($user->id)->first()?->pivot->role;
         }
 
         return $this->roles[$user->id];

@@ -67,12 +67,16 @@ class SeriesReport
     }
 
     /**
-     * @param  array{rows?: Collection, history?: array}  $known  the daily rows and measurement periods the caller already read
+     * @param  array{rows?: Collection, hourly?: Collection, history?: array}  $known  the daily or hourly rows and measurement periods the caller already read
      */
     public function series(Website $site, array $period, array $known = []): array
     {
         $hourly = $period['granularity'] === 'hour';
-        $rows = ! $hourly && isset($known['rows']) ? $known['rows']->keyBy('stat_date') : DB::table($hourly ? 'stats_hourly' : 'stats_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$period['from'], $period['to']])->orderBy($hourly ? 'bucket_start' : 'stat_date')->get()->keyBy($hourly ? 'bucket_start' : 'stat_date');
+        $rows = match (true) {
+            ! $hourly && isset($known['rows']) => $known['rows']->keyBy('stat_date'),
+            $hourly && isset($known['hourly']) => $known['hourly']->keyBy('bucket_start'),
+            default => null,
+        } ?? DB::table($hourly ? 'stats_hourly' : 'stats_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$period['from'], $period['to']])->orderBy($hourly ? 'bucket_start' : 'stat_date')->get()->keyBy($hourly ? 'bucket_start' : 'stat_date');
         $keys = $this->bucketKeys($site, $period);
         $history = $known['history'] ?? $this->measurementPeriods($site, $period);
         $series = [];

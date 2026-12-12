@@ -5,6 +5,7 @@ namespace App\Analytics\Reporting;
 use App\Analytics\Continuity\ContinuityLog;
 use App\Models\Website;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ComparisonReliability
@@ -17,9 +18,10 @@ class ComparisonReliability
      * @param  bool  $totalsOnly  skip the series, and skip a site whose statistics are being rebuilt altogether
      * @param  bool  $withSeries  with $totalsOnly, still give the aligned series (the charts of the home page)
      * @param  array<string, mixed>|null  $previous  the period to compare with; by default the one of the same length that ends the day before
+     * @param  array{rows?: Collection, hourly?: Collection, history?: array, changes?: list<array{at: string, kind: string, scope: string, severity: string}>}  $known  reads of the previous period the caller already made
      * @return array<string, mixed>
      */
-    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false, ?array $previous = null): array
+    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false, ?array $previous = null, array $known = []): array
     {
         $report = app(SeriesReport::class);
         $current ??= $report->overview($site, $period);
@@ -29,13 +31,15 @@ class ComparisonReliability
 
             return ['period' => ['from' => $previous['from'], 'to' => $previous['to']], 'totals' => null, 'reliability' => $reliability];
         }
+        $changes = $known['changes'] ?? null;
+        unset($known['changes']);
         $known = [
-            'rows' => DB::table('stats_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$previous['from'], $previous['to']])->get(),
-            'history' => $report->measurementPeriods($site, $previous),
+            'rows' => $known['rows'] ?? DB::table('stats_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$previous['from'], $previous['to']])->get(),
+            'history' => $known['history'] ?? $report->measurementPeriods($site, $previous),
             'freshness' => $current['freshness'],
-        ];
+        ] + $known;
         $overview = $report->overview($site, $previous, $known);
-        $changes = array_values(array_filter(app(ContinuityLog::class)->between($site, $previous['from'], $period['to']), fn (array $entry): bool => $entry['severity'] === ContinuityLog::BREAKS));
+        $changes = array_values(array_filter($changes ?? app(ContinuityLog::class)->between($site, $previous['from'], $period['to']), fn (array $entry): bool => $entry['severity'] === ContinuityLog::BREAKS));
 
         return [
             'period' => ['from' => $previous['from'], 'to' => $previous['to']],
