@@ -36,11 +36,12 @@ class Reports
      * @param  array<string, mixed>  $period
      * @param  array<string, mixed>|null  $current  the overview of $period when the caller already has it
      * @param  bool  $totalsOnly  skip the series, and skip a site whose statistics are being rebuilt altogether
+     * @param  array{rows?: Collection, hourly?: Collection, history?: array, changes?: array}  $known  reads of the previous period the caller already made
      * @return array<string, mixed>
      */
-    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false, ?array $previous = null): array
+    public function comparison(Website $site, array $period, ?array $current = null, bool $totalsOnly = false, bool $withSeries = false, ?array $previous = null, array $known = []): array
     {
-        return app(ComparisonReliability::class)->comparison($site, $period, $current, $totalsOnly, $withSeries, $previous);
+        return app(ComparisonReliability::class)->comparison($site, $period, $current, $totalsOnly, $withSeries, $previous, $known);
     }
 
     /**

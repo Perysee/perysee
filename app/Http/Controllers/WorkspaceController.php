@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Analytics\AdminAttention;
 use App\Analytics\Diagnostics\SiteActivity;
 use App\Analytics\Reporting\Reports;
+use App\Analytics\Reporting\SiteSummaries;
 use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
 use App\Modules\Events\SchedulerWatch;
@@ -19,23 +20,16 @@ class WorkspaceController extends Controller
 {
     use AppliesHomeDefaults;
 
-    public function dashboard(Request $request, Reports $reports): Response
+    public function dashboard(Request $request, SiteSummaries $summaries): Response
     {
         $this->applyHomeDefaults($request);
         $sites = $request->user()->websites()->whereNull('deleting_at')->orderBy('name')->paginate(20);
         SiteActivity::annotate($sites); // installation check: last event and silent flag
-        $summaries = [];
-        $charts = [];
+        // One read per table for all the sites of the page, never one per site.
+        ['periods' => $periods, 'summaries' => $summaries, 'charts' => $charts, 'comparisons' => $comparisons] = $summaries->for($sites->getCollection(), $request);
         $sitePeriods = [];
-        $comparisons = [];
         foreach ($sites as $site) {
-            $period = $reports->period($request, $site);
-            $sitePeriods[$site->id] = ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone];
-            $summaries[$site->id] = $reports->overview($site, $period);
-            $charts[$site->id] = $reports->series($site, $period);
-            if ($period['compare'] === 'previous') {
-                $comparisons[$site->id] = $reports->comparison($site, $period, $summaries[$site->id], totalsOnly: true, withSeries: true);
-            }
+            $sitePeriods[$site->id] = ['from' => $periods[$site->id]['from'], 'to' => $periods[$site->id]['to'], 'timezone' => $site->timezone];
         }
 
         $attention = array_map(fn (array $item): array => $item + ['link' => route('health', [], false)], app(AdminAttention::class)->for($request));
