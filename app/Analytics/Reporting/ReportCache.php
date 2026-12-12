@@ -26,8 +26,9 @@ use Throwable;
  * - At most {@see TTL} seconds, and nothing over {@see MAX_ROWS} rows. Nothing for a public share link, so that a
  *   widely shared link cannot fill the cache.
  *
- * Scoped to a request (or a queued job): the versions and waiting flags read are remembered until it ends, and a bump
- * of this process forgets them for its site.
+ * Within an HTTP request, the versions and waiting flags read are remembered until it ends, and a bump of this process
+ * forgets them for its site. A console process (the scheduler, a module task) reads them every time: it lives across
+ * the aggregations of other processes, and a report it sends must not rest on a verdict read before them.
  */
 final class ReportCache
 {
@@ -110,6 +111,10 @@ final class ReportCache
     /** The version of the statistics of a site, with the one of the instance; a site that has none yet gets one. */
     public function version(int $siteId): string
     {
+        if (! $this->withinRequest()) {
+            return $this->read('reports:v:'.$siteId).$this->read('reports:v:all');
+        }
+
         return $this->token($siteId).($this->global ??= $this->read('reports:v:all'));
     }
 
@@ -184,7 +189,17 @@ final class ReportCache
     /** Whether events of the site still wait for the aggregation, read once per request. */
     public function pending(int $siteId): bool
     {
+        if (! $this->withinRequest()) {
+            return DB::table('events')->where('website_id', $siteId)->whereNull('processed_at')->exists();
+        }
+
         return $this->pending[$siteId] ??= DB::table('events')->where('website_id', $siteId)->whereNull('processed_at')->exists();
+    }
+
+    /** Whether this runs for a routed HTTP request, the span the remembered values are valid for. */
+    private function withinRequest(): bool
+    {
+        return request()->route() !== null;
     }
 
     private function enabled(): bool
