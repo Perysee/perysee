@@ -143,8 +143,9 @@ class HostingReportTest extends TestCase
         $card = json_encode($response->viewData('page')['props']['hosting']);
         $this->assertStringNotContainsString(base_path(), $card);
         $this->assertStringNotContainsString(storage_path(), $card);
-        $this->assertStringNotContainsString((string) config('app.key'), $card);
-        $this->assertStringNotContainsString((string) config('database.connections.mariadb.password'), $card ?: 'x');
+        foreach (array_filter([config('app.key'), config('database.connections.mariadb.password'), config('mail.mailers.smtp.password')]) as $secret) {
+            $this->assertStringNotContainsString((string) $secret, $card);
+        }
     }
 
     public function test_the_card_is_not_shown_to_someone_who_is_not_an_administrator(): void
