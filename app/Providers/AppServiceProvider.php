@@ -92,6 +92,8 @@ class AppServiceProvider extends ServiceProvider
             'license' => 6,
             'site-favicon' => 120,
             'tracker-probe' => 6,
+            // The live test of the first-site guide asks every 5 seconds: room for two open tabs.
+            'onboarding-status' => 24,
             'account-security' => 10,
         ];
         foreach ($limits as $name => $perMinute) {

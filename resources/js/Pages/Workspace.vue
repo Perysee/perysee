@@ -41,6 +41,7 @@ const AccountPage = lazyScreen(() => import("../Components/AccountPage.vue"));
 const InstallerPage = lazyScreen(() => import("../Components/InstallerPage.vue"));
 const TrackingPage = lazyScreen(() => import("../Components/TrackingPage.vue"));
 const TrackingVerifyPage = lazyScreen(() => import("../Components/TrackingVerifyPage.vue"));
+const SiteOnboardingPage = lazyScreen(() => import("../Components/SiteOnboardingPage.vue"));
 const TeamPage = lazyScreen(() => import("../Components/TeamPage.vue"));
 const InvitationPage = lazyScreen(() => import("../Components/InvitationPage.vue"));
 const ModulesPage = lazyScreen(() => import("../Components/ModulesPage.vue"));
@@ -111,6 +112,7 @@ watch(
         />
         <TrackingPage v-else-if="p.screen === 'sites.tracking'" v-bind="p" />
         <TrackingVerifyPage v-else-if="p.screen === 'sites.verify'" v-bind="p" />
+        <SiteOnboardingPage v-else-if="p.screen === 'sites.onboarding'" :key="p.website.id" v-bind="p" />
         <SharingPage v-else-if="p.screen === 'sites.sharing'" v-bind="p" />
         <ApiTokensPage v-else-if="p.screen === 'sites.api-tokens'" v-bind="p" />
         <TeamPage v-else-if="p.screen === 'sites.team'" v-bind="p" />
