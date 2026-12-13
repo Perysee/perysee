@@ -54,7 +54,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::post('/login/two-factor', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:two-factor-challenge')->name('login.two-factor.store');
     });
     Route::middleware(['auth', RequireTwoFactor::class])->group(function (): void {
-        Route::post('/client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:10,1')->name('client-errors');
+        Route::post('/client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:client-errors')->name('client-errors');
         Route::get('/dashboard', [WorkspaceController::class, 'dashboard'])->name('dashboard');
         Route::get('/pixels', [WorkspaceController::class, 'pixels'])->name('pixels');
         Route::get('/modules/{module}/assets/{file}', ModuleAssetController::class)->where('file', '[A-Za-z0-9_.-]+')->name('modules.assets');
