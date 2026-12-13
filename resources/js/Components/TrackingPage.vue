@@ -71,7 +71,7 @@ window.lueur.push(['consent', true]);</code></pre>
             <UButton
                 :to="siteLinks.verify"
                 icon="i-tabler-checkup-list"
-                label="Verify the installation"
+                label="Installation check"
                 color="neutral"
                 variant="outline"
             /><UButton

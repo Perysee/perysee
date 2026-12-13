@@ -47,7 +47,7 @@ const visit = (number) => {
         <div v-for="item in attention ?? []" :key="item.code" class="pd-alert" role="status">
             <UIcon name="i-tabler-alert-triangle" class="pd-icon" aria-hidden="true" /><b>Something needs your attention</b
             ><span>{{ item.message }}</span>
-            <Link :href="item.link">Instance health</Link>
+            <Link :href="item.link">Health</Link>
         </div>
         <div v-if="sites.data.length" class="st-grid">
             <SiteCard v-for="(site, index) in sites.data" :key="site.id" v-bind="card(site)" :tone="index" />

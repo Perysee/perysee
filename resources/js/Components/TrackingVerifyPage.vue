@@ -93,7 +93,7 @@ async function runTest() {
 <template>
     <div class="page-heading">
         <div>
-            <h1>Verify the installation</h1>
+            <h1>Installation check</h1>
             <p class="text-sm text-muted">Find out why events do or do not arrive.</p>
         </div>
         <div class="flex flex-wrap gap-2 items-center">
