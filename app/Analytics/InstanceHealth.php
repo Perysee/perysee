@@ -5,6 +5,7 @@ namespace App\Analytics;
 use App\Analytics\Ingestion\Geolocation;
 use App\Mail\Outbox\OutboxDelivery;
 use App\Support\Coordination;
+use App\Updates\AvailableUpdates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -116,18 +117,30 @@ class InstanceHealth
 
     public function attention(): array
     {
+        return $this->adminState()['attention'];
+    }
+
+    /**
+     * The attention list and, in the same read, the summary of the available updates (AvailableUpdates::STATE) that
+     * the badge of the bar shows: an administrator's page costs no query more for it.
+     *
+     * @return array{attention: list<array{code: string, message: string}>, updates: mixed}
+     */
+    public function adminState(): array
+    {
         // Set only when the mail server refused the credentials or the sender: retrying cannot help (ADR 016). It does
         // not depend on the scheduler, so it is reported in every case.
-        $state = $this->many(['heartbeat', OutboxDelivery::SUSPENDED]);
+        $state = $this->many(['heartbeat', OutboxDelivery::SUSPENDED, AvailableUpdates::STATE]);
+        $updates = $state[AvailableUpdates::STATE] ?? null;
         $mail = $state[OutboxDelivery::SUSPENDED] ?? null;
         $mailAlert = is_array($mail) ? [['code' => 'mail_queue', 'message' => ($mail['category'] ?? '') === 'authentication'
             ? 'The mail server refused the login: alerts and reports are on hold. Check the mail settings.'
             : 'The mail server refused the sender address: alerts and reports are on hold. Check the mail settings.']] : [];
         $silentMinutes = $this->silentMinutes($state['heartbeat'] ?? null);
         if ($silentMinutes === null || $silentMinutes >= 10) {
-            return [...$mailAlert, ['code' => 'scheduler', 'message' => $silentMinutes === null
+            return ['attention' => [...$mailAlert, ['code' => 'scheduler', 'message' => $silentMinutes === null
                 ? 'The scheduler has never run on this instance. Reports, funnels and journeys will not update until it does.'
-                : "The scheduler has not run for {$silentMinutes} minutes. Reports, funnels and journeys will not update until it does."]];
+                : "The scheduler has not run for {$silentMinutes} minutes. Reports, funnels and journeys will not update until it does."]], 'updates' => $updates];
         }
         $oldest = DB::table('events')->whereNull('processed_at')->min('received_at');
         $waitingMinutes = $oldest === null ? 0 : intdiv(max(0, now('UTC')->timestamp - Carbon::parse($oldest, 'UTC')->timestamp), 60);
@@ -140,7 +153,7 @@ class InstanceHealth
         // The budget alert reads the last hourly measurement, never the engine's statistics.
         $budget = app(StorageBudget::class)->alert();
 
-        return [...$attention, ...($storage === null ? [] : [$storage]), ...($budget === null ? [] : [$budget]), ...$mailAlert];
+        return ['attention' => [...$attention, ...($storage === null ? [] : [$storage]), ...($budget === null ? [] : [$budget]), ...$mailAlert], 'updates' => $updates];
     }
 
     public function snapshot(): array

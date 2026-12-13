@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Updates\ReleaseFeed;
+use App\Updates\UpdateNotifier;
 use App\Updates\Version;
 use Illuminate\Console\Command;
 
@@ -12,7 +13,7 @@ class CheckForUpdate extends Command
 
     protected $description = 'Look for a newer published release and remember the answer';
 
-    public function handle(ReleaseFeed $feed): int
+    public function handle(ReleaseFeed $feed, UpdateNotifier $notifier): int
     {
         if (! $feed->enabled()) {
             $this->warn('Update checks are disabled (PERYSEE_UPDATE_CHECK=false).');
@@ -25,6 +26,7 @@ class CheckForUpdate extends Command
 
             return self::FAILURE;
         }
+        $notifier->announce();
         $latest = $feed->available();
         if ($latest !== null) {
             $this->info("Version {$latest->version()} is available (installed: {$feed->currentVersion()}). Run `php artisan perysee:update`.");

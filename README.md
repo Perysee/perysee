@@ -37,7 +37,7 @@ L'administrateur est créé avec un mot de passe saisi (invite masquée) ou gén
 - Comparaison avec la période précédente : le pourcentage n'apparaît que lorsqu'il est fiable, sinon la raison est affichée.
 - Lueur, le collecteur : pages vues sans identifiant ou sessions, consentement configurable, événements nommés.
 - Rapports : pages, sessions, sources (dont IA), campagnes, appareils, pays, filtres croisés, funnels et parcours Sankey, exports CSV.
-- Page de santé, rétention réglable et mise à jour assistée avec sauvegarde et retour arrière.
+- Page de santé, rétention réglable et mise à jour assistée avec sauvegarde et retour arrière ; mises à jour automatiques la nuit (correctifs par défaut) et administrateurs prévenus des nouvelles versions du Core et des modules.
 - [Modules](#modules) : White label, Annotations, Example.
 
 ## Développement local

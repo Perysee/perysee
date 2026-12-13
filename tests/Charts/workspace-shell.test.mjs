@@ -192,6 +192,23 @@ test("administrators see a health badge only when the instance needs attention, 
     );
 });
 
+test("administrators see an update badge: to Updates for a new Perysee, to Modules for module updates only", async () => {
+    const links = { ...signedIn().links, "settings.updates": "/settings/updates" };
+    const core = topbar(await render(signedIn({ links, adminUpdates: { core: "0.22.1", modules: 2 } })));
+    const badge = (html) => html.match(/<a[^>]*update-badge[^>]*>/)?.[0] ?? "";
+    assert.match(badge(core), /href="\/settings\/updates"/);
+    assert.match(badge(core), /title="Perysee 0\.22\.1 and 2 module updates available"/);
+    assert.match(core, /update-badge(?:(?!<\/a>).)*Update available</s);
+    const modules = topbar(await render(signedIn({ links, adminUpdates: { core: null, modules: 1 } })));
+    assert.match(badge(modules), /href="\/settings\/modules"/);
+    assert.match(badge(modules), /title="1 module update available"/);
+    assert.doesNotMatch(topbar(await render(signedIn({ links, adminUpdates: { core: null, modules: 0 } }))), /Update available/);
+    assert.doesNotMatch(
+        topbar(await render(signedIn({ links, adminUpdates: { core: "0.22.1", modules: 0 }, auth: { id: 2, name: "Bo", email: "bo@example.test", is_admin: false } }))),
+        /Update available/,
+    );
+});
+
 test("the account is a round button with the initials of the person", async () => {
     assert.match(topbar(await render(signedIn())), /aria-label="Account menu"[^>]*>\s*A\s*</);
     assert.match(topbar(await render(signedIn({ auth: { id: 1, name: "Alex Martin", email: "a@example.test", is_admin: true } }))), />\s*AM\s*</);

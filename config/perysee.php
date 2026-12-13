@@ -28,6 +28,8 @@ return [
     'update' => [
         'check' => (bool) env('PERYSEE_UPDATE_CHECK', true),
         'repository' => env('PERYSEE_UPDATE_REPOSITORY', 'Perysee/perysee'),
+        // Imposes the automatic updates (off, patch or minor) instead of the setting of the administration page.
+        'auto' => env('PERYSEE_AUTO_UPDATE'),
     ],
     // Set PERYSEE_MODULES=false to start Perysee without loading any module (recovery when a module breaks the instance).
     'modules_enabled' => (bool) env('PERYSEE_MODULES', true),

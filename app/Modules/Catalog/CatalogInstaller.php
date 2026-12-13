@@ -79,7 +79,8 @@ final class CatalogInstaller
 
     /**
      * What this entry means for this instance, as the Modules page and the command show it: installed (this version or
-     * a newer one), unavailable (with the reason), update (an older version is installed) or available.
+     * a newer one), unavailable (with the reason), update (an older version is installed; {@see CatalogUpdater} disables
+     * and enables it again) or available.
      *
      * @return array{state: 'installed'|'unavailable'|'update'|'available', reason: ?string}
      */
@@ -92,11 +93,7 @@ final class CatalogInstaller
             $installed !== null => 'update',
             default => 'available',
         };
-        $reason = match ($state) {
-            'unavailable' => $refusal,
-            'update' => $installed?->enabled ? 'Disable it first, then update.' : null,
-            default => null,
-        };
+        $reason = $state === 'unavailable' ? $refusal : null;
 
         return ['state' => $state, 'reason' => $reason];
     }

@@ -3,10 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Analytics\InstanceHealth;
+use App\Modules\Notifications\NotificationChannels;
+use App\Updates\AvailableUpdates;
 use App\Updates\ReleaseFeed;
+use App\Updates\UpdatePolicy;
 use App\Updates\UpdateStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,6 +29,7 @@ class InstanceUpdateController extends Controller
         if ($state['error'] !== null) {
             throw ValidationException::withMessages(['update' => $state['error']]);
         }
+        app(AvailableUpdates::class)->remember();
 
         return back()->with('status', $feed->available() === null ? 'Perysee is up to date.' : 'A new version is available.');
     }
@@ -47,6 +52,28 @@ class InstanceUpdateController extends Controller
         $status->request($release->tag, $data['dump'], $request->user()->id);
 
         return back()->with('status', "Update to {$release->version()} requested. It starts within a minute; the site is unavailable for its duration.");
+    }
+
+    /** The automatic updates: which versions install alone, when, and who else is told. */
+    public function policy(Request $request, UpdatePolicy $policy, NotificationChannels $channels): RedirectResponse
+    {
+        abort_unless($request->user()->is_admin, 403);
+        $keys = array_column($channels->available(), 'key');
+        $data = $request->validate([
+            'mode' => ['required', Rule::in(UpdatePolicy::MODES)],
+            'hour' => ['required', 'integer', 'between:0,23'],
+            'channels' => ['array', 'max:10'],
+            'channels.*.key' => ['required', 'string', Rule::in($keys)],
+            'channels.*.target' => ['required', 'string', 'max:320'],
+        ]);
+        foreach ($data['channels'] ?? [] as $index => $channel) {
+            if ($channel['key'] === 'core.mail' && filter_var(trim($channel['target']), FILTER_VALIDATE_EMAIL) === false) {
+                throw ValidationException::withMessages(["channels.{$index}.target" => 'Give an e-mail address.']);
+            }
+        }
+        $policy->save($policy->forced() ? $policy->mode() : $data['mode'], (int) $data['hour'], $data['channels'] ?? []);
+
+        return back()->with('status', 'Automatic update settings saved.');
     }
 
     public function cancel(Request $request, UpdateStatus $status): RedirectResponse

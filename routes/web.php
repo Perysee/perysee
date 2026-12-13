@@ -69,6 +69,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::post('/health/updates/check', [InstanceUpdateController::class, 'check'])->middleware('throttle:instance-updates')->name('health.updates.check');
         Route::post('/health/updates', [InstanceUpdateController::class, 'request'])->middleware('throttle:instance-updates')->name('health.updates.request');
         Route::delete('/health/updates', [InstanceUpdateController::class, 'cancel'])->name('health.updates.cancel');
+        Route::put('/settings/updates/policy', [InstanceUpdateController::class, 'policy'])->middleware('throttle:instance-updates')->name('settings.updates.policy');
         Route::get('/api/sites/{website}/filter-options', [AnalyticsController::class, 'filterOptions'])->name('sites.filter-options');
         Route::get('/api/sites/{website}/events/recent', [AnalyticsController::class, 'api'])->defaults('report', 'recent')->name('sites.api.recent');
         Route::get('/api/sites/{website}/{report}', [AnalyticsController::class, 'api'])->whereIn('report', ['overview', 'timeseries', 'dimensions', 'recent'])->name('sites.api');

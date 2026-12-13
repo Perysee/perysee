@@ -2,9 +2,10 @@
 import { confirmAction } from "../confirm.mjs";
 import { computed } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
+import AutomaticUpdatesCard from "./AutomaticUpdatesCard.vue";
 
 // The installed version, the check for a new one and the update itself.
-const props = defineProps(["softwareUpdate"]);
+const props = defineProps(["softwareUpdate", "automaticUpdates"]);
 const page = usePage();
 const updateRequest = useForm({ password: "", dump: "auto" });
 const updateCheck = useForm({});
@@ -158,4 +159,5 @@ const cancelRequest = async () => {
             <code>php artisan perysee:update:rollback</code>.
         </p></UCard
     >
+    <AutomaticUpdatesCard v-if="automaticUpdates" :settings="automaticUpdates" />
 </template>

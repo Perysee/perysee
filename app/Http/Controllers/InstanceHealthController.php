@@ -11,9 +11,12 @@ use App\Analytics\StorageTiers;
 use App\Modules\Events\DomainEvents;
 use App\Modules\ModuleExtensions;
 use App\Modules\ModuleFailures;
+use App\Modules\Notifications\NotificationChannels;
 use App\Support\AccessLog;
 use App\Support\CliPhp;
 use App\Support\Ui;
+use App\Updates\AvailableUpdates;
+use App\Updates\UpdatePolicy;
 use App\Updates\UpdateStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -50,7 +53,15 @@ class InstanceHealthController extends Controller
     {
         abort_unless($request->user()->is_admin, 403);
 
-        return Ui::render('settings.updates', ['softwareUpdate' => app(UpdateStatus::class)->snapshot()]);
+        return Ui::render('settings.updates', [
+            'softwareUpdate' => app(UpdateStatus::class)->snapshot(),
+            'automaticUpdates' => [
+                ...app(UpdatePolicy::class)->settings(),
+                'image' => app(UpdateStatus::class)->managedByImage(),
+                'channels_available' => array_values(array_filter(app(NotificationChannels::class)->available(), fn (array $channel): bool => $channel['configured'])),
+                'modules' => array_values(array_map(fn (string $id, array $module): array => ['id' => $id] + $module, array_keys($updates = app(AvailableUpdates::class)->modules()), $updates)),
+            ],
+        ]);
     }
 
     public function api(Request $request, InstanceHealth $health): JsonResponse
