@@ -1,4 +1,5 @@
 <script setup>
+import { confirmAction } from "../confirm.mjs";
 import { computed, ref } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 import AccessEntries from "./AccessEntries.vue";
@@ -15,16 +16,16 @@ const lowCodes = computed(() => props.twoFactor.remaining_codes <= 2);
 const begin = () => start.post(props.securityUrls.start, { preserveScroll: true, onFinish: () => start.reset() });
 const activate = () => confirm.post(props.securityUrls.confirm, { preserveScroll: true, onFinish: () => confirm.reset() });
 const regenerate = () => manage.post(props.securityUrls.recovery, { preserveScroll: true, onFinish: () => manage.reset() });
-const disable = () => {
-    if (window.confirm("Turn off two-factor authentication? Your account will be protected by the password alone.")) {
+const disable = async () => {
+    if (await confirmAction({ title: "Turn off two-factor authentication?", description: "Your account will be protected by the password alone.", confirmLabel: "Turn off", danger: true })) {
         manage.delete(props.securityUrls.disable, { preserveScroll: true, onFinish: () => manage.reset() });
     }
 };
-const revoke = (row) => {
-    if (window.confirm(`Sign out ${row.device}?`)) router.delete(row.revoke_url, { preserveScroll: true });
+const revoke = async (row) => {
+    if (await confirmAction({ title: `Sign out ${row.device}?`, confirmLabel: "Sign out", danger: true })) router.delete(row.revoke_url, { preserveScroll: true });
 };
-const revokeOthers = () => {
-    if (window.confirm("Sign out every other device?")) router.delete(props.securityUrls.revoke_others, { preserveScroll: true });
+const revokeOthers = async () => {
+    if (await confirmAction({ title: "Sign out every other device?", confirmLabel: "Sign out", danger: true })) router.delete(props.securityUrls.revoke_others, { preserveScroll: true });
 };
 async function copyText(text, flag) {
     try {

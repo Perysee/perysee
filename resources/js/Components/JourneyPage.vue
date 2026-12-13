@@ -1,4 +1,5 @@
 <script setup>
+import {confirmAction} from '../confirm.mjs';
 import {computed,ref,watch,onBeforeUnmount} from 'vue';
 import {router,usePage} from '@inertiajs/vue3';
 import DateRange from './DateRange.vue';
@@ -23,7 +24,7 @@ watch(()=>props.job,job=>{
 },{immediate:true});
 onBeforeUnmount(()=>{stopPolling();controller?.abort();});
 const navigate=extras=>router.get(queryUrl(page.props.currentUrl,{...reportFilters(page.url),from:props.period.from,to:props.period.to,version:props.version,start_type:startType.value,start_value:startValue.value,...extras}));
-const archive=()=>{if(confirm('Archive this funnel? Its definitions remain available.'))router.delete(props.archiveUrl);};
+const archive=async()=>{if(await confirmAction({title:'Archive this funnel?',description:'Its definitions remain available.',confirmLabel:'Archive'}))router.delete(props.archiveUrl);};
 </script>
 <template>
 <ReportHeader :title="isFunnel?funnel.name:'Journeys'" :demo="website.is_demo" :meta="[website.domain,isFunnel?'Ordered steps, intermediate actions allowed':'Actions after an entry point']"><UButton v-if="job" label="Refresh report" icon="i-tabler-refresh" color="neutral" variant="ghost" size="sm" @click="router.post(calculateUrl,{...reportFilters(page.url),from:period.from,to:period.to,version,start_type:startType,start_value:startValue})"/><UButton v-if="isFunnel && can?.manageMeasurement && !funnel.archived_at" label="Edit funnel" color="neutral" variant="outline" size="sm" @click="editing=!editing"/><UButton v-if="isFunnel && can?.manageMeasurement && !funnel.archived_at" label="Archive" color="neutral" variant="ghost" size="sm" @click="archive"/><UButton v-if="status?.status==='ready'" :href="reportLinks.export" external label="Export CSV" icon="i-tabler-download" color="neutral" variant="outline" size="sm"/></ReportHeader>

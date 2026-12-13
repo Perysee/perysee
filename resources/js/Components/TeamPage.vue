@@ -1,4 +1,5 @@
 <script setup>
+import { confirmAction } from "../confirm.mjs";
 import { computed, ref } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 const props = defineProps([
@@ -22,23 +23,23 @@ const inviteRole = computed(() => roles.value.find((role) => role.value === invi
 const copied = ref(false);
 const copyFailed = ref(false);
 const owners = computed(() => props.members.filter((member) => member.role === "owner").length);
-const sendInvite = () => {
-    if (invite.role === "owner" && !confirm("An owner can invite people, change roles and delete the site. Invite as owner?")) return;
+const sendInvite = async () => {
+    if (invite.role === "owner" && !(await confirmAction({ title: "Invite as owner?", description: "An owner can invite people, change roles and delete the site.", confirmLabel: "Invite as owner" }))) return;
     invite.post(props.inviteUrl, { preserveScroll: true, onSuccess: () => invite.reset("email") });
 };
-const changeRole = (member, role) => {
-    if (role === "owner" && !confirm(`Make ${member.name} an owner of ${props.website.name}?`)) return;
+const changeRole = async (member, role) => {
+    if (role === "owner" && !(await confirmAction({ title: `Make ${member.name} an owner of ${props.website.name}?`, description: "An owner can invite people, change roles and delete the site.", confirmLabel: "Make owner" }))) return;
     router.put(member.update_url, { role }, { preserveScroll: true });
 };
-const remove = (member) => {
-    if (confirm(`Remove ${member.name} from ${props.website.name}?`)) router.delete(member.remove_url, { preserveScroll: true });
+const remove = async (member) => {
+    if (await confirmAction({ title: `Remove ${member.name} from ${props.website.name}?`, confirmLabel: "Remove", danger: true })) router.delete(member.remove_url, { preserveScroll: true });
 };
-const leave = () => {
-    if (confirm(`Leave ${props.website.name}? You will lose access to its reports.`)) router.delete(props.leaveUrl);
+const leave = async () => {
+    if (await confirmAction({ title: `Leave ${props.website.name}?`, description: "You will lose access to its reports.", confirmLabel: "Leave", danger: true })) router.delete(props.leaveUrl);
 };
 const resend = (invitation) => router.post(invitation.resend_url, {}, { preserveScroll: true });
-const revoke = (invitation) => {
-    if (confirm(`Revoke the invitation sent to ${invitation.email}?`)) router.delete(invitation.revoke_url, { preserveScroll: true });
+const revoke = async (invitation) => {
+    if (await confirmAction({ title: `Revoke the invitation sent to ${invitation.email}?`, confirmLabel: "Revoke", danger: true })) router.delete(invitation.revoke_url, { preserveScroll: true });
 };
 async function copy() {
     try {
@@ -102,7 +103,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
                         size="sm"
                         @update:model-value="(role) => changeRole(member, role)"
                     />
-                    <UButton label="Remove" :aria-label="'Remove ' + member.name" color="neutral" variant="ghost" size="sm" :disabled="member.role === 'owner' && owners < 2" @click="remove(member)" />
+                    <UButton label="Remove" icon="i-tabler-trash" :aria-label="'Remove ' + member.name" color="error" variant="ghost" size="sm" :disabled="member.role === 'owner' && owners < 2" @click="remove(member)" />
                 </div>
                 <UBadge v-else :label="roleLabel(member.role)" variant="subtle" color="neutral" />
             </li>
@@ -141,7 +142,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
                     </div>
                     <div class="flex gap-2">
                         <UButton label="Resend" color="neutral" variant="outline" size="sm" @click="resend(invitation)" />
-                        <UButton label="Revoke" color="neutral" variant="ghost" size="sm" @click="revoke(invitation)" />
+                        <UButton label="Revoke" icon="i-tabler-trash" color="error" variant="ghost" size="sm" @click="revoke(invitation)" />
                     </div>
                 </li>
             </ul>

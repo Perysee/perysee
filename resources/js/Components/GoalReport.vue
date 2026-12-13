@@ -1,4 +1,5 @@
 <script setup>
+import {confirmAction} from '../confirm.mjs';
 import {computed,ref} from 'vue';
 import {router,usePage} from '@inertiajs/vue3';
 import DateRange from './DateRange.vue';
@@ -21,7 +22,7 @@ const money=value=>formatMoney(value,props.report.amounts?.currency);
 const columns=title=>[{accessorKey:'label',header:title},{accessorKey:sessions.value?'conversions':'hits',header:sessions.value?'Conversions':'Goal hits'},...(sessions.value?[{accessorKey:'sessions',header:'Sessions'},{accessorKey:'rate',header:'Rate'}]:[]),...(valued.value?[{accessorKey:'amount',header:'Value'},{accessorKey:'average',header:'Average'}]:[])];
 const cells=rows=>rows.map(row=>({...row,conversions:count(row.conversions),sessions:count(row.sessions),rate:percent(row.rate),amount:row.valued_hits?money(row.amount):'—',average:row.average===null?'—':money(row.average)}));
 const navigate=extras=>router.get(queryUrl(page.props.currentUrl,{...reportFilters(page.url),from:props.period.from,to:props.period.to,version:props.version,...extras}));
-const archive=()=>{if(confirm('Archive this goal? Its figures remain available.'))router.delete(props.archiveUrl);};
+const archive=async()=>{if(await confirmAction({title:'Archive this goal?',description:'Its figures remain available.',confirmLabel:'Archive'}))router.delete(props.archiveUrl);};
 </script>
 <template>
 <ReportHeader :title="goal.name" :demo="website.is_demo" :meta="[website.domain,(definition.type==='event'?'Event ':{prefix:'Page starts with ',wildcard:'Page matches '}[definition.match_mode]??'Page ')+definition.value,definition.threshold>1?'Reached on hit '+definition.threshold:null]"><UButton v-if="can?.manageMeasurement && !goal.archived_at" label="Edit goal" color="neutral" variant="outline" size="sm" @click="editing=!editing"/><UButton v-if="can?.manageMeasurement && !goal.archived_at" label="Archive" color="neutral" variant="ghost" size="sm" @click="archive"/><UButton :href="exportUrl" external label="Export CSV" icon="i-tabler-download" color="neutral" variant="outline" size="sm"/></ReportHeader>
