@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '0.21.0',
+    'version' => '0.22.0',
     // Version of the tracker script (public/tracker/lueur.v1.js, built from resources/js/lueur.js), which has no version of
     // its own: raise it when a change of the script can move the figures. 1.0.0 counted pageviews and events; 1.1.0 added
     // the value, props and id of an event; 1.2.0 groups the sends, backs off and sends again what waited, with its `age`
@@ -28,6 +28,8 @@ return [
     'update' => [
         'check' => (bool) env('PERYSEE_UPDATE_CHECK', true),
         'repository' => env('PERYSEE_UPDATE_REPOSITORY', 'Perysee/perysee'),
+        // Imposes the automatic updates (off, patch or minor) instead of the setting of the administration page.
+        'auto' => env('PERYSEE_AUTO_UPDATE'),
     ],
     // Set PERYSEE_MODULES=false to start Perysee without loading any module (recovery when a module breaks the instance).
     'modules_enabled' => (bool) env('PERYSEE_MODULES', true),

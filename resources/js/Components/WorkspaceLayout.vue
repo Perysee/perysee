@@ -21,6 +21,16 @@ import { initials, siteAvatar } from "../site-avatar.mjs";
 const page = usePage(),
     siteSearch = ref("");
 const p = computed(() => page.props);
+// The badge of the bar when a newer Core or module version can be installed: to Updates for the Core, else to Modules.
+const updateBadge = computed(() => {
+    const updates = p.value.auth?.is_admin ? p.value.adminUpdates : null;
+    if (!updates || (!updates.core && !updates.modules)) {
+        return null;
+    }
+    const parts = [updates.core ? `Perysee ${updates.core}` : null, updates.modules ? `${updates.modules} module ${updates.modules === 1 ? "update" : "updates"}` : null].filter(Boolean);
+
+    return { href: updates.core ? p.value.links["settings.updates"] : p.value.links.modules, title: `${parts.join(" and ")} available` };
+});
 const title = computed(
     () =>
         ({
@@ -431,6 +441,9 @@ onBeforeUnmount(() => {
                     </button>
                     <Link v-if="p.auth.is_admin && p.adminAttention" :href="p.links.health" class="health-badge">
                         <i aria-hidden="true" /><span>{{ p.adminIssues }} {{ p.adminIssues === 1 ? "issue" : "issues" }}</span>
+                    </Link>
+                    <Link v-if="updateBadge" :href="updateBadge.href" class="health-badge update-badge" :title="updateBadge.title">
+                        <UIcon name="i-tabler-arrow-big-up-lines" aria-hidden="true" /><span>Update available</span>
                     </Link>
                     <UDropdownMenu :items="accountMenu" :content="{ align: 'end', sideOffset: 6 }" :ui="menuUi">
                         <button type="button" class="account-avatar" aria-label="Account menu">

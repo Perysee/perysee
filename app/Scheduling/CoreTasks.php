@@ -33,6 +33,8 @@ final class CoreTasks
 
             new Task('update-check', 'perysee:update:check --quiet-unless-new', '17 4 * * *'),
             new Task('modules-catalog', 'perysee:modules catalog --refresh-only', '43 4 * * *'),
+            // Automatic updates (UpdatePolicy), four times an hour: outside the update window, two reads.
+            new Task('update-auto', 'perysee:update:auto', '6,24,36,54 * * * *'),
             // The license is confirmed daily, at a time drawn from the instance (not everyone at once); nothing is sent
             // before an activation. The hour and minute come from the application key: stable for one instance, spread
             // across instances.

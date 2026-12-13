@@ -22,6 +22,7 @@ class SchedulerCoreTasksTest extends TestCase
             'perysee:update --requested --yes',
             'perysee:update:check --quiet-unless-new',
             'perysee:modules catalog --refresh-only',
+            'perysee:update:auto',
             'perysee:license refresh --quiet-if-none',
             'perysee:prune-access-log --limit=1000',
             'perysee:prune-api-tokens',

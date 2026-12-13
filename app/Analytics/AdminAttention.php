@@ -2,6 +2,7 @@
 
 namespace App\Analytics;
 
+use App\Updates\AvailableUpdates;
 use Illuminate\Http\Request;
 
 /**
@@ -30,8 +31,24 @@ class AdminAttention
      */
     public function all(Request $request): array
     {
+        return $this->state($request)['attention'];
+    }
+
+    /**
+     * The newer versions for the badge of the bar, read with the attention list: administrators only.
+     *
+     * @return ?array{core: ?string, modules: int}
+     */
+    public function updates(Request $request): ?array
+    {
+        return $request->user()?->is_admin ? app(AvailableUpdates::class)->fromSummary($this->state($request)['updates']) : null;
+    }
+
+    /** @return array{attention: list<array{code: string, message: string}>, updates: mixed} */
+    private function state(Request $request): array
+    {
         if (! $request->attributes->has(self::MEMO)) {
-            $request->attributes->set(self::MEMO, $this->health->attention());
+            $request->attributes->set(self::MEMO, $this->health->adminState());
         }
 
         return $request->attributes->get(self::MEMO);

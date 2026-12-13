@@ -4,10 +4,12 @@ namespace App\Console\Commands;
 
 use App\Modules\Catalog\CatalogException;
 use App\Modules\Catalog\CatalogInstaller;
+use App\Modules\Catalog\CatalogUpdater;
 use App\Modules\Catalog\ModuleCatalog;
 use App\Modules\InvalidModuleBundle;
 use App\Modules\ModuleInstaller;
 use App\Modules\ModuleRegistry;
+use App\Updates\UpdateNotifier;
 use Illuminate\Console\Command;
 use RuntimeException;
 
@@ -68,12 +70,20 @@ class ModulesCommand extends Command
 
     private function installFromCatalog(string $id): int
     {
+        $installed = app(ModuleRegistry::class)->all()[$id] ?? null;
         try {
-            $manifest = app(CatalogInstaller::class)->install($id);
+            $manifest = $installed !== null
+                ? app(CatalogUpdater::class)->update($id, (bool) $this->option('accept-risk'))
+                : app(CatalogInstaller::class)->install($id);
         } catch (CatalogException $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;
+        }
+        if ($installed !== null) {
+            $this->info("Module {$manifest->id} updated to {$manifest->version} from the catalog".($installed->enabled ? ' and enabled again.' : '. Enable it to apply its database changes.'));
+
+            return self::SUCCESS;
         }
         $this->info("Module {$manifest->id} {$manifest->version} installed from the catalog. Enable it to start using it.");
 
@@ -94,6 +104,7 @@ class ModulesCommand extends Command
 
             return self::FAILURE;
         }
+        app(UpdateNotifier::class)->announce();
         if ($this->option('refresh-only')) {
             return self::SUCCESS;
         }
