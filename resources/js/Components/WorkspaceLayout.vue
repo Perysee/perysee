@@ -11,6 +11,7 @@ import ColorModeButton from "./ColorModeButton.vue";
 import ModuleSlot from "./ModuleSlot.vue";
 import SettingsLayout from "./SettingsLayout.vue";
 import CommandPalette from "./CommandPalette.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import NavFlag from "./NavFlag.vue";
 import SectionMenu from "./SectionMenu.vue";
 import { menuUi } from "../menu-ui.mjs";
@@ -39,7 +40,7 @@ const title = computed(
                   }[p.value.section]
                 : p.value.website?.name || "Overview",
             "sites.tracking": "Tracking setup",
-            "sites.verify": "Verify installation",
+            "sites.verify": "Installation check",
             "sites.sharing": "Sharing",
             "sites.api-tokens": "API access",
             "sites.team": "Team",
@@ -50,10 +51,10 @@ const title = computed(
             "event.properties": "Event properties",
             "funnel.report": p.value.funnel?.name || "Funnel",
             journeys: "Journeys",
-            dashboard: "Home",
+            dashboard: "Sites",
             health: "Health",
             "health.audit": "Configuration audit",
-            settings: "Settings",
+            settings: "General",
             "settings.data": "Data & storage",
             "settings.updates": "Updates",
             "settings.security": "Access policy",
@@ -77,8 +78,8 @@ const siteFlags = {
 const hasSite = computed(
     () => p.value.website?.id && p.value.screen !== "sites.index",
 );
-const moduleItems = (zone) =>
-    (p.value.modules?.navigation?.[zone] ?? []).map((item) => ({
+const moduleItems = (zone, place = null) =>
+    (p.value.modules?.navigation?.[zone] ?? []).filter((item) => place === null || (item.place ?? "modules") === place).map((item) => ({
         label: item.label,
         icon: item.icon,
         to: item.url,
@@ -91,8 +92,10 @@ const siteModules = computed(() => [
         to: item.url,
         active: p.value.currentUrl === item.url,
     })),
-    ...moduleItems("site"),
+    ...moduleItems("site", "modules"),
 ]);
+// Module reports sit beside Live; module pages that manage the site join the Manage menu.
+const siteReports = computed(() => (hasSite.value ? moduleItems("site", "reports") : []));
 // The period and filters chosen on a report follow the person to the next one.
 const sectionParams = computed(() => {
     const values = { ...reportFilters(page.url) };
@@ -139,7 +142,7 @@ const manage = computed(() =>
               canShare: p.value.canShare,
               canManageApiTokens: p.value.canManageApiTokens,
               canUpdate: p.value.canUpdate,
-          })
+          }).concat(moduleItems("site", "manage"))
         : [],
 );
 // Every setting lives in one area, opened from the avatar menu; its side menu also holds the admin pages of modules.
@@ -168,12 +171,13 @@ const workspaceLinks = computed(() => [
 const siteEntries = computed(() => [
     ...menus.value.flatMap((menu) => menu.items),
     ...(live.value ? [live.value] : []),
+    ...siteReports.value,
     ...(siteHome.value ? [siteHome.value] : []),
     ...manage.value,
 ]);
 const siteMenu = computed(() => [
     [
-        { label: "Home", to: p.value.links.dashboard, icon: "i-tabler-home" },
+        { label: "Sites", to: p.value.links.dashboard, icon: "i-tabler-home" },
         { label: "All sites", to: p.value.links["sites.index"], icon: "i-tabler-world" },
     ],
     p.value.navigation.map((site) => ({
@@ -248,7 +252,7 @@ const paletteGroups = computed(() => {
             label: "Actions",
             items: [
                 ...(p.value.links?.dashboard
-                    ? [{ label: "Home", icon: "i-tabler-home", keywords: ["dashboard", "accueil", "overview"], to: p.value.links.dashboard, kbds: ["g", "h"], ...(p.value.screen === "dashboard" ? { active: true, suffix: "Current" } : {}) }]
+                    ? [{ label: "Sites", icon: "i-tabler-home", keywords: ["home", "dashboard", "accueil", "overview"], to: p.value.links.dashboard, kbds: ["g", "h"], ...(p.value.screen === "dashboard" ? { active: true, suffix: "Current" } : {}) }]
                     : []),
                 { label: "All sites", icon: "i-tabler-world", keywords: ["sites", "list"], to: p.value.links["sites.index"], kbds: ["g", "s"], ...(p.value.screen === "sites.index" ? { active: true, suffix: "Current" } : {}) },
                 ...(p.value.links["sites.create"]
@@ -257,7 +261,7 @@ const paletteGroups = computed(() => {
                 ...(hasFilterBar.value
                     ? [{ label: "Add a filter", icon: "i-tabler-filter-plus", keywords: ["filter", "filtre", "segment"], kbds: ["/"], run: () => window.dispatchEvent(new Event("perysee:open-filter")) }]
                     : []),
-                { label: "Toggle light / dark mode", icon: "i-tabler-moon", keywords: ["theme", "dark", "light", "sombre", "clair", "appearance"], run: toggleColorMode },
+                { label: dark.value ? "Light mode" : "Dark mode", icon: dark.value ? "i-tabler-sun" : "i-tabler-moon", keywords: ["theme", "dark", "light", "sombre", "clair", "appearance"], run: toggleColorMode },
                 { label: "Sign out", icon: "i-tabler-logout", keywords: ["logout", "deconnexion"], run: () => router.post(p.value.links.logout) },
             ],
         },
@@ -268,7 +272,6 @@ defineShortcuts({
     meta_k: { usingInput: true, handler: togglePalette },
     ctrl_k: { usingInput: true, handler: togglePalette },
     "g-h": () => p.value.auth && router.visit(p.value.links.dashboard),
-    "g-d": () => p.value.auth && router.visit(p.value.links.dashboard),
     "g-s": () => p.value.auth && router.visit(p.value.links["sites.index"]),
 });
 const toast = useToast(),
@@ -355,6 +358,7 @@ onBeforeUnmount(() => {
     <UApp>
         <Head :title="title" />
         <a href="#main" class="skip-link">Skip to content</a>
+        <ConfirmDialog />
         <CommandPalette
             v-if="p.auth && p.screen !== 'install'"
             v-model:open="paletteOpen"
@@ -452,6 +456,15 @@ onBeforeUnmount(() => {
                             ><span>{{ live.label }}</span
                             ><i class="live-dot" aria-hidden="true"
                         /></Link>
+                        <Link
+                            v-for="item in siteReports"
+                            :key="item.to"
+                            :href="item.to"
+                            class="section-link"
+                            :class="{ 'is-active': item.active }"
+                            :aria-current="item.active ? 'page' : undefined"
+                            ><span>{{ item.label }}</span></Link
+                        >
                         <span class="topbar-spacer" />
                         <SectionMenu v-if="siteModules.length" label="Modules" :items="siteModules" align="end" />
                         <SectionMenu v-if="manage.length" label="Manage" :items="manage" :active="manage.some((item) => item.active)" align="end" />

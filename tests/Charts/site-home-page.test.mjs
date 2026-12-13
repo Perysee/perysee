@@ -167,5 +167,13 @@ test("a client, who has no tracking setup to open, reads the waiting and silent 
 
     const silent = await render({ ...empty, siteLinks: clientLinks, website: { ...base().website, silent: true } });
     assert.match(silent, /no event for several days/);
-    assert.doesNotMatch(silent, /Verify the installation/);
+    assert.doesNotMatch(silent, /Installation check/);
+});
+
+test("a site whose first visits wait for the consolidation says so instead of a bare zero", async () => {
+    const html = await render({ report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: true }, availability: { sessions: "available" } }, comparison: undefined });
+
+    assert.match(html, /data-first-figures[^>]*>Visits received\. They are counted at the next consolidation/);
+    const settled = await render({ report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: false }, availability: { sessions: "available" } }, comparison: undefined });
+    assert.doesNotMatch(settled, /data-first-figures/);
 });

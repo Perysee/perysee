@@ -1,4 +1,5 @@
 <script setup>
+import { confirmAction } from "../confirm.mjs";
 import { computed, ref } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 const props = defineProps(["website", "siteLinks", "apiTokens", "scopeOptions", "scopeLabels", "rateLimits", "apiBase", "created"]);
@@ -23,8 +24,8 @@ const example = computed(() => (props.created ? `curl -H "Authorization: Bearer 
 function create() {
     form.post(props.siteLinks["api-tokens"], { preserveScroll: true, onSuccess: () => form.reset("label", "expires_on") });
 }
-function revoke(token) {
-    if (window.confirm("Revoke this token? Every integration that uses it stops working immediately.")) {
+async function revoke(token) {
+    if (await confirmAction({ title: "Revoke this token?", description: "Every integration that uses it stops working immediately.", confirmLabel: "Revoke", danger: true })) {
         router.delete(token.revoke_url, { preserveScroll: true });
     }
 }

@@ -28,7 +28,7 @@ const state = computed(() => {
             figure: "[!!] no event for several days",
             title: "Silent: no event for several days",
             text: "Check that the script is still on your pages.",
-            action: "Verify the installation",
+            action: "Installation check",
             url: props.site.verify_url,
             button: "pd-btn--l",
         } : {

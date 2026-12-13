@@ -34,9 +34,19 @@ async function render(pageProps) {
 test("the head names the page, counts the sites and offers to add one", async () => {
     const html = await render(props([site(1, "Acme"), site(2, "Blog")]));
 
-    assert.match(html, /<h1>Your sites<\/h1>/);
+    assert.match(html, /<h1>All sites<\/h1>/);
     assert.match(html, /<p class="st-sub"><b>2<\/b> sites<\/p>/);
     assert.match(html, /<a[^>]*class="st-addbtn"[^>]*href="\/sites\/create"[^>]*>(?:(?!<\/a>).)*Add site/s);
+});
+
+test("a client of the portal reads Your sites, and the access column names the role in words", async () => {
+    inertia.usePage().props = { links: { "sites.index": "/sites" }, auth: { portal: true } };
+    const app = createSSRApp({ render: () => h(Directory, props([site(1, "Acme", { pivot: { role: "client" } })], { roleLabels: { client: "Client", owner: "Owner" } })) });
+    app.use(ui);
+    const html = (await renderToString(app)).replace(/<!--.*?-->/g, "");
+
+    assert.match(html, /<h1>Your sites<\/h1>/);
+    assert.match(html, /<span class="dir-tag">Client<\/span>/);
 });
 
 test("a site is its letter on a square, its name with the domain under it, never beside a badge glued to it", async () => {

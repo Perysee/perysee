@@ -19,6 +19,8 @@ const site = computed(() => ({ ...props.website, tracking_url: props.siteLinks.t
 const to = (url) => queryUrl(url, { from: props.period.from, to: props.period.to });
 const total = computed(() => props.report.totals.pageviews);
 const previousTotal = computed(() => props.comparison?.totals?.[metric.value] ?? null);
+// The first visits of a new site are received but not yet consolidated: say when they show instead of a bare zero.
+const firstFigures = computed(() => !!props.report.freshness?.pending && total.value === 0 && !previousTotal.value);
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
 const countryName = (code) => {
     try {
@@ -54,6 +56,7 @@ const eventLabel = (event) => event.label;
                             vs previous period<template v-if="previousTotal !== null"> · {{ figure(previousTotal) }}</template
                             ><span class="sr-only">{{ lead.variation.label }}</span>
                         </p>
+                        <p v-else-if="firstFigures" class="sh-vs" data-first-figures>Visits received. They are counted at the next consolidation, within a few minutes.</p>
                         <p v-else-if="lead.unavailable" class="sh-vs">Unavailable on this site</p>
                         <p v-else-if="lead.variation?.reasonText" class="sh-vs">Previous: {{ lead.variation.previousText }}. {{ lead.variation.reasonText }}</p>
                     </div>
