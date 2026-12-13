@@ -38,6 +38,7 @@ class HandleInertiaRequests extends Middleware
             $links[$name] = route($name);
         }
         $links['modules'] = route('modules.index');
+        $links['client-errors'] = $user ? route('client-errors') : null;
         // The client portal has no site creation and no dashboard of its own: its home is the list of its sites.
         if ($user?->isPortalOnly()) {
             $links['sites.create'] = $links['sites.store'] = null;

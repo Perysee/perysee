@@ -10,14 +10,18 @@ import { applyBrand } from "../branding.mjs";
 import ModuleSlot from "../Components/ModuleSlot.vue";
 import PageLoadError from "../Components/PageLoadError.vue";
 import EmptyState from "../Components/EmptyState.vue";
-import { isChunkLoadError, reloadOnce } from "../page-errors.mjs";
-// A screen whose file is gone after an update reloads the page once; otherwise it shows an error, never a blank page.
+import { isChunkLoadError, reloadOnce, reportScreenError, retryDelay } from "../page-errors.mjs";
+// A screen whose file could not be fetched is asked again twice (a phone that lost the network a moment), then the
+// page reloads once (the files of an update); otherwise it shows an error, never a blank page.
 const lazyScreen = (loader) =>
     defineAsyncComponent({
         loader,
         errorComponent: PageLoadError,
-        onError(error, retry, fail) {
-            if (!(isChunkLoadError(error) && reloadOnce())) {
+        onError(error, retry, fail, attempts) {
+            const delay = retryDelay(error, attempts);
+            if (delay !== null) {
+                setTimeout(retry, delay);
+            } else if (!(isChunkLoadError(error) && reloadOnce())) {
                 console.error(error);
                 fail();
             }
@@ -74,8 +78,13 @@ const moduleScreen = computed(() => moduleHost.screens[p.value.screen]);
 // An error while a screen renders replaces that screen with an error, until the next visit.
 const screenError = ref(null);
 onErrorCaptured((error) => {
+    // A file fetched inside a screen (a chart) that disappeared with an update: the reload picks up the new ones.
+    if (isChunkLoadError(error) && reloadOnce()) {
+        return false;
+    }
     console.error(error);
     screenError.value = error;
+    reportScreenError(error, p.value.screen, p.value.links?.["client-errors"]);
     return false;
 });
 watch(
@@ -91,7 +100,7 @@ watch(
         <AccountPage v-else v-bind="p" />
     </template>
     <template v-else>
-        <PageLoadError v-if="screenError" :title="isChunkLoadError(screenError) ? undefined : 'This page could not be shown'" />
+        <PageLoadError v-if="screenError" :error="screenError" :title="isChunkLoadError(screenError) ? undefined : 'This page could not be shown'" />
         <template v-else-if="p.screen === 'sites.show'"
             ><ReportPage
                 :key="p.website.id + ':' + (p.section || 'overview')"
