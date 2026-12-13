@@ -177,3 +177,21 @@ test("a site whose first visits wait for the consolidation says so instead of a 
     const settled = await render({ report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: false }, availability: { sessions: "available" } }, comparison: undefined });
     assert.doesNotMatch(settled, /data-first-figures/);
 });
+
+test("the tiles offer to ask about them only when an active module answers questions", async () => {
+    const { askState } = await server.ssrLoadModule("/resources/js/ask.mjs");
+    assert.doesNotMatch(await render(), /Ask about/);
+
+    askState.module = "assistant";
+    askState.handler = () => true;
+    try {
+        assert.doesNotMatch(await render({ modules: { active: [] } }), /Ask about/, "the module is off for this site");
+        const html = await render({ modules: { active: ["assistant"] } });
+        for (const card of ["traffic", "countries", "sources", "funnel", "goal"]) {
+            assert.match(html, new RegExp(`aria-label="Ask about the ${card}`));
+        }
+    } finally {
+        askState.module = null;
+        askState.handler = null;
+    }
+});
