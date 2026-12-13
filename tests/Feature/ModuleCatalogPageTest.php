@@ -94,6 +94,33 @@ class ModuleCatalogPageTest extends TestCase
         return User::factory()->create(['is_admin' => true]);
     }
 
+    public function test_the_page_asks_the_catalog_again_when_its_answer_is_more_than_an_hour_old(): void
+    {
+        $this->publish([['slug' => 'alpha', 'version' => '1.2.0']]);
+        $catalog = app(ModuleCatalog::class);
+        $remembered = $catalog->stored();
+        $remembered['entries'][0]['version'] = '1.1.0';
+        $remembered['checked_at'] = now('UTC')->subMinutes(61)->toIso8601String();
+        app(InstanceHealth::class)->put(ModuleCatalog::STATE, $remembered);
+
+        $this->actingAs($this->admin())->get('/settings/modules')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('catalog.entries.0.version', '1.2.0'));
+        // One request from publish(), one from the page.
+        Http::assertSentCount(2);
+    }
+
+    public function test_the_page_does_not_ask_the_catalog_again_within_the_hour(): void
+    {
+        $this->publish([['slug' => 'alpha']]);
+        $this->travel(59)->minutes();
+        Http::swap(new HttpFactory);
+        Http::fake();
+
+        $this->actingAs($this->admin())->get('/settings/modules')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('catalog.entries.0.slug', 'alpha'));
+        Http::assertNothingSent();
+    }
+
     public function test_the_page_lists_what_the_catalog_offers_and_why_something_cannot_be_installed(): void
     {
         $this->publish([
