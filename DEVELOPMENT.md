@@ -198,7 +198,8 @@ Les tâches horaires ont chacune leur minute, jamais un multiple de cinq, pour n
 | `perysee:rebuild-segments --batch=500` | 5 min | Reconstruction des segments sur l'historique conservé. |
 | `perysee:rebuild-goals --batch=500` | 1 min | Compte les événements passés pour un objectif défini après coup. Sans travail en attente, le coût est une lecture. |
 | `perysee:journey-reports --batch=500 --budget=10` | 1 min | Rapports de parcours asynchrones. |
-| `perysee:update:check --quiet-unless-new` | 04:17 | Cherche une nouvelle version. |
+| `perysee:update:check --quiet-unless-new` | 04:17 | Cherche une nouvelle version et prévient les administrateurs une fois par version (`UpdateNotifier`). |
+| `perysee:update:auto` | 4 fois par heure (6, 24, 36, 54) | Annonce le résultat de la dernière mise à jour ; dans la plage de nuit, demande la nouvelle version du Core ou met à jour les modules du catalogue que le réglage autorise. Hors de la plage : deux lectures. |
 | `perysee:modules catalog --refresh-only` | 04:43 | Rafraîchit le catalogue de modules. |
 | `perysee:license refresh --quiet-if-none` | une fois par jour entre 01:00 et 05:59 | Confirme la licence auprès de Perysee et envoie le nombre de sites suivis ; l'heure dépend de la clé de l'application. Sans licence activée, ne fait rien et n'envoie rien. |
 | `perysee:prune-access-log --limit=1000` | toutes les heures à :03 | Supprime les entrées du journal d'accès de plus de 90 jours. |
@@ -438,6 +439,14 @@ Sans terminal : cPanel > phpMyAdmin > Exporter (méthode personnalisée, SQL, av
 ### Sans terminal
 
 Le bouton de la page Santé (mot de passe demandé) n'agit que si le cron de l'instance tourne : il dépose une demande, le planificateur la prend dans la minute. Sans cron, aucune mise à jour assistée n'est possible. La mise à jour manuelle reste décrite par `perysee:update --archive perysee.zip --sha256 …` exécutée par le support ou un cron temporaire surveillé. Aucun endpoint public ne lance de migration.
+
+### Mises à jour automatiques et notifications (depuis 0.22.0)
+
+- **Réglage** (Réglages › Mises à jour, `App\Updates\UpdatePolicy`, état `update_policy`) : `off`, `patch` (0.21.x → 0.21.y, par défaut) ou `minor` (aussi 0.22.0) ; jamais une majeure ni une préversion. Plage de deux heures (3 h par défaut, fuseau du planificateur). `PERYSEE_AUTO_UPDATE=off|patch|minor` impose le mode : la page l'affiche sans permettre de le changer.
+- **Core** : `perysee:update:auto` dépose la même demande que le bouton (`UpdateStatus::request($tag, 'auto', null)`, `automatic: true`) ; la tâche `update-requested` l'exécute avec sauvegarde et retour arrière. Une instance Docker n'est jamais mise à jour en place : seules les notifications restent.
+- **Modules** : seuls ceux installés depuis le catalogue (`module_sources`), trois par passage. `CatalogUpdater` désactive, met à jour puis réactive (migrations de la nouvelle version) ; un échec de téléchargement réactive l'ancienne version, une nouvelle version qui ne s'active pas reste désactivée. Un module expérimental actif n'est qu'annoncé. Le bouton Update de la page Modules passe aussi par `CatalogUpdater` : plus besoin de désactiver le module avant.
+- **Une version tentée seule ne l'est jamais deux fois** (`UpdatePolicy::remember`) : un échec ne se répète pas tous les quarts d'heure.
+- **Notifications** (`UpdateNotifier`, état `update_notices`) : une nouvelle version du Core ou d'un module est annoncée une fois ; le résultat d'une mise à jour du Core (réussie, échouée, à surveiller) l'est une fois s'il date de moins de 24 h ; chaque mise à jour automatique de module aussi. Envoi par `core.mail` à chaque administrateur (si l'e-mail est configuré) et aux canaux choisis dans le réglage (`NotificationChannels::send`, qui ne lève jamais). Badge « Update available » de la barre : prop partagée `adminUpdates` (`AvailableUpdates::summary()`, administrateurs seulement).
 
 La mise à jour assistée est validée localement (tests PHP sur un arbre temporaire, sans toucher au dépôt) ; elle n'est pas qualifiée sur cPanel/Apache/LiteSpeed réels.
 

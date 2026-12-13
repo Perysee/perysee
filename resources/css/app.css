@@ -625,6 +625,10 @@ button.metric-cell:hover {
     white-space: nowrap;
     color: var(--ui-warning);
 }
+.update-badge {
+    background: var(--ui-bg-elevated);
+    color: var(--ui-primary);
+}
 .health-badge i {
     width: 7px;
     height: 7px;

@@ -34,7 +34,7 @@ class HandleInertiaRequests extends Middleware
         }
         $user = $request->user();
         $links = [];
-        foreach (['sites.index', 'sites.create', 'sites.store', 'dashboard', 'login', 'login.store', 'logout', 'password.edit', 'password.update', 'health', 'health.audit', 'health.update', 'health.storage', 'health.storage.budget', 'health.storage.agreement', 'health.geolocation', 'health.updates.check', 'health.updates.request', 'settings', 'settings.data', 'settings.updates', 'settings.mail', 'settings.mail.test', 'settings.license', 'settings.license.refresh', 'install', 'install.unlock', 'install.database', 'install.administrator'] as $name) {
+        foreach (['sites.index', 'sites.create', 'sites.store', 'dashboard', 'login', 'login.store', 'logout', 'password.edit', 'password.update', 'health', 'health.audit', 'health.update', 'health.storage', 'health.storage.budget', 'health.storage.agreement', 'health.geolocation', 'health.updates.check', 'health.updates.request', 'settings', 'settings.data', 'settings.updates', 'settings.updates.policy', 'settings.mail', 'settings.mail.test', 'settings.license', 'settings.license.refresh', 'install', 'install.unlock', 'install.database', 'install.administrator'] as $name) {
             $links[$name] = route($name);
         }
         $links['modules'] = route('modules.index');
@@ -59,6 +59,8 @@ class HandleInertiaRequests extends Middleware
             'adminAttention' => fn () => app(AdminAttention::class)->for($request) !== [],
             // How many things need an administrator's attention: the bar says "1 issue", "2 issues".
             'adminIssues' => fn () => count(app(AdminAttention::class)->for($request)),
+            // Newer versions of the Core and of the installed modules, for the badge of the bar: administrators only.
+            'adminUpdates' => fn () => app(AdminAttention::class)->updates($request),
             'links' => Ui::relativize($links),
             'branding' => fn () => app(ModuleExtensions::class)->branding($this->currentSite($request) ?? $this->portalSite($user)),
             'modules' => fn () => $user && ! $user->isPortalOnly() ? [

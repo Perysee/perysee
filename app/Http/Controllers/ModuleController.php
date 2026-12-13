@@ -6,6 +6,7 @@ use App\Licensing\Licensing;
 use App\Models\Website;
 use App\Modules\Catalog\CatalogException;
 use App\Modules\Catalog\CatalogInstaller;
+use App\Modules\Catalog\CatalogUpdater;
 use App\Modules\Catalog\ModuleCatalog;
 use App\Modules\InvalidModuleBundle;
 use App\Modules\Module;
@@ -16,6 +17,7 @@ use App\Modules\ModuleLoader;
 use App\Modules\ModuleRegistry;
 use App\Modules\ModuleScope;
 use App\Support\Ui;
+use App\Updates\AvailableUpdates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -140,18 +142,24 @@ class ModuleController extends Controller
         return redirect()->route('modules.index')->with('status', "Module {$manifest->name} installed. Enable it to start using it.");
     }
 
-    public function installFromCatalog(Request $request, CatalogInstaller $installer, string $module): RedirectResponse
+    public function installFromCatalog(Request $request, CatalogInstaller $installer, CatalogUpdater $updater, ModuleRegistry $registry, string $module): RedirectResponse
     {
         $this->authorizeAdministrator($request);
         abort_unless(config('perysee.module_uploads'), 403, 'Installing modules is turned off on this instance.');
+        $installed = $registry->all()[$module] ?? null;
         try {
-            $manifest = $installer->install($module);
+            // An administrator who enabled an experimental module already accepted its risk.
+            $manifest = $installed !== null ? $updater->update($module, acceptRisk: true) : $installer->install($module);
         } catch (CatalogException $exception) {
             return redirect()->route('modules.index')->with('error', $exception->getMessage());
         }
-        Log::info('A module was installed from the catalog.', ['module' => $manifest->id, 'version' => $manifest->version, 'user' => $request->user()->id]);
+        Log::info($installed !== null ? 'A module was updated from the catalog.' : 'A module was installed from the catalog.', ['module' => $manifest->id, 'version' => $manifest->version, 'user' => $request->user()->id]);
 
-        return redirect()->route('modules.index')->with('status', "Module {$manifest->name} {$manifest->version} installed. Enable it to start using it.");
+        return redirect()->route('modules.index')->with('status', match (true) {
+            $installed === null => "Module {$manifest->name} {$manifest->version} installed. Enable it to start using it.",
+            $installed->enabled => "Module {$manifest->name} updated to {$manifest->version} and enabled again.",
+            default => "Module {$manifest->name} updated to {$manifest->version}. Enable it to apply its database changes and start it.",
+        });
     }
 
     public function refreshCatalog(Request $request, ModuleCatalog $catalog): RedirectResponse
@@ -161,6 +169,7 @@ class ModuleController extends Controller
             return redirect()->route('modules.index')->with('error', 'The module catalog is turned off on this instance (PERYSEE_MODULE_CATALOG).');
         }
         $state = $catalog->refresh();
+        app(AvailableUpdates::class)->remember();
 
         return redirect()->route('modules.index')->with($state['error'] === null ? 'status' : 'error', $state['error'] ?? 'Catalog checked.');
     }
@@ -181,6 +190,7 @@ class ModuleController extends Controller
         // since then shows. A failed attempt is dated too, so an unreachable catalog is not asked on every visit.
         if ($catalog->enabled() && ($state['checked_at'] === null || Carbon::parse($state['checked_at'])->lt(now()->subHour()))) {
             $state = $catalog->refresh();
+            app(AvailableUpdates::class)->remember();
         }
         $entries = [];
         foreach ($catalog->enabled() ? $catalog->entries() : [] as $entry) {

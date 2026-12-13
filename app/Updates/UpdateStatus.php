@@ -44,13 +44,14 @@ final class UpdateStatus
         return (array) $this->health->get(self::STATE, []) + ['state' => 'idle'];
     }
 
-    public function request(string $tag, string $dump, int $userId): void
+    /** Asks the scheduler to install $tag; without a user, the request comes from the automatic updates. */
+    public function request(string $tag, string $dump, ?int $userId): void
     {
-        $this->health->put(self::REQUEST, ['tag' => Version::tag($tag), 'dump' => $dump, 'user' => $userId, 'at' => now('UTC')->toIso8601String()]);
+        $this->health->put(self::REQUEST, ['tag' => Version::tag($tag), 'dump' => $dump, 'user' => $userId, 'automatic' => $userId === null, 'at' => now('UTC')->toIso8601String()]);
     }
 
     /**
-     * @return ?array{tag: string, dump: string, user: int, at: string}
+     * @return ?array{tag: string, dump: string, user: ?int, automatic?: bool, at: string}
      */
     public function requested(): ?array
     {
