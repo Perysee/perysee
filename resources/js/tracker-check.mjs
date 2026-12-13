@@ -1,4 +1,4 @@
-// Pure helpers of the "Verify the installation" page: they classify what the browser saw, so the page only
+// Pure helpers of the "Installation check" page: they classify what the browser saw, so the page only
 // has to display the verdict.
 
 /**
@@ -40,7 +40,7 @@ export function classifyProbe(result) {
     if (status === 429)
         return { outcome: "throttled", level: "warning", title: "Too many tests", message: "The test limit was reached for this site.", action: "Wait a minute and try again." };
     if (status === 503)
-        return { outcome: "database", level: "error", title: "The collector could not use its database", message: "The collector answered but could not read or write the database, or the installation is unfinished.", action: "Open Instance health and check the database connection and the failure counter." };
+        return { outcome: "database", level: "error", title: "The collector could not use its database", message: "The collector answered but could not read or write the database, or the installation is unfinished.", action: "Open Health and check the database connection and the failure counter." };
     if (status === 404)
         return { outcome: "missing", level: "error", title: "The collector address was not found", message: "The server has no /api/collect at this address, or the site is being deleted.", action: "Check that the web server sends every request to public/index.php and that the folder is the right one." };
     if (status === 403 || /html/i.test(contentType))

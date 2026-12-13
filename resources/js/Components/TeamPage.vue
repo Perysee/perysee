@@ -124,7 +124,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
             <ul class="data-note mt-3 space-y-1">
                 <li v-for="role in roles" :key="role.value"><strong>{{ role.label }}</strong>: {{ role.description }}</li>
             </ul>
-            <p class="data-note mt-3">Invitations are e-mailed through the server set up under Administration, Mail (or in .env). Without one, you get a link to send yourself.</p>
+            <p class="data-note mt-3">Invitations are e-mailed through the server set up under Settings, Mail (or in .env). Without one, you get a link to send yourself.</p>
         </section>
         <section v-if="invitations.length" class="settings-section" aria-labelledby="team-pending">
             <div class="settings-section-head">

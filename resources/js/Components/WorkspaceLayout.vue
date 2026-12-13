@@ -39,7 +39,7 @@ const title = computed(
                   }[p.value.section]
                 : p.value.website?.name || "Overview",
             "sites.tracking": "Tracking setup",
-            "sites.verify": "Verify installation",
+            "sites.verify": "Installation check",
             "sites.sharing": "Sharing",
             "sites.api-tokens": "API access",
             "sites.team": "Team",
@@ -50,10 +50,10 @@ const title = computed(
             "event.properties": "Event properties",
             "funnel.report": p.value.funnel?.name || "Funnel",
             journeys: "Journeys",
-            dashboard: "Home",
+            dashboard: "Sites",
             health: "Health",
             "health.audit": "Configuration audit",
-            settings: "Settings",
+            settings: "General",
             "settings.data": "Data & storage",
             "settings.updates": "Updates",
             "settings.security": "Access policy",
@@ -173,7 +173,7 @@ const siteEntries = computed(() => [
 ]);
 const siteMenu = computed(() => [
     [
-        { label: "Home", to: p.value.links.dashboard, icon: "i-tabler-home" },
+        { label: "Sites", to: p.value.links.dashboard, icon: "i-tabler-home" },
         { label: "All sites", to: p.value.links["sites.index"], icon: "i-tabler-world" },
     ],
     p.value.navigation.map((site) => ({
@@ -248,7 +248,7 @@ const paletteGroups = computed(() => {
             label: "Actions",
             items: [
                 ...(p.value.links?.dashboard
-                    ? [{ label: "Home", icon: "i-tabler-home", keywords: ["dashboard", "accueil", "overview"], to: p.value.links.dashboard, kbds: ["g", "h"], ...(p.value.screen === "dashboard" ? { active: true, suffix: "Current" } : {}) }]
+                    ? [{ label: "Sites", icon: "i-tabler-home", keywords: ["home", "dashboard", "accueil", "overview"], to: p.value.links.dashboard, kbds: ["g", "h"], ...(p.value.screen === "dashboard" ? { active: true, suffix: "Current" } : {}) }]
                     : []),
                 { label: "All sites", icon: "i-tabler-world", keywords: ["sites", "list"], to: p.value.links["sites.index"], kbds: ["g", "s"], ...(p.value.screen === "sites.index" ? { active: true, suffix: "Current" } : {}) },
                 ...(p.value.links["sites.create"]
@@ -257,7 +257,7 @@ const paletteGroups = computed(() => {
                 ...(hasFilterBar.value
                     ? [{ label: "Add a filter", icon: "i-tabler-filter-plus", keywords: ["filter", "filtre", "segment"], kbds: ["/"], run: () => window.dispatchEvent(new Event("perysee:open-filter")) }]
                     : []),
-                { label: "Toggle light / dark mode", icon: "i-tabler-moon", keywords: ["theme", "dark", "light", "sombre", "clair", "appearance"], run: toggleColorMode },
+                { label: dark.value ? "Light mode" : "Dark mode", icon: dark.value ? "i-tabler-sun" : "i-tabler-moon", keywords: ["theme", "dark", "light", "sombre", "clair", "appearance"], run: toggleColorMode },
                 { label: "Sign out", icon: "i-tabler-logout", keywords: ["logout", "deconnexion"], run: () => router.post(p.value.links.logout) },
             ],
         },
@@ -268,7 +268,6 @@ defineShortcuts({
     meta_k: { usingInput: true, handler: togglePalette },
     ctrl_k: { usingInput: true, handler: togglePalette },
     "g-h": () => p.value.auth && router.visit(p.value.links.dashboard),
-    "g-d": () => p.value.auth && router.visit(p.value.links.dashboard),
     "g-s": () => p.value.auth && router.visit(p.value.links["sites.index"]),
 });
 const toast = useToast(),

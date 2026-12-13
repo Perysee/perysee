@@ -86,7 +86,7 @@ onBeforeUnmount(() => poll?.stop());
             <h1>Set up {{ website.name }}</h1>
             <p class="text-sm text-muted">Install Lueur on {{ website.domain }}, then check that the first visit arrives.</p>
         </div>
-        <UButton :to="siteLinks.show" color="neutral" variant="ghost" label="I'll do it later" />
+        <UButton v-if="outcome !== 'received'" :to="siteLinks.show" color="neutral" variant="ghost" label="I'll do it later" />
     </div>
     <ol class="mb-6 flex flex-wrap gap-2 text-sm" aria-label="Steps">
         <li v-for="(item, index) in steps" :key="item.key" class="flex items-center gap-2" :aria-current="step === item.key ? 'step' : undefined">
@@ -145,7 +145,6 @@ onBeforeUnmount(() => poll?.stop());
 
         <div class="flex flex-wrap gap-2 mt-6">
             <UButton icon="i-tabler-player-play" label="I installed it: test now" @click="startTest" />
-            <UButton :to="siteLinks.show" color="neutral" variant="ghost" label="I'll do it later" />
         </div>
     </UCard>
 
@@ -169,17 +168,14 @@ onBeforeUnmount(() => poll?.stop());
             </ul>
             <div class="flex flex-wrap gap-2 mt-5">
                 <UButton icon="i-tabler-refresh" label="Try again" @click="startTest" />
-                <UButton v-if="siteLinks.verify" :to="siteLinks.verify" icon="i-tabler-checkup-list" label="Open the installation check" color="neutral" variant="outline" />
+                <UButton v-if="siteLinks.verify" :to="siteLinks.verify" icon="i-tabler-checkup-list" label="Installation check" color="neutral" variant="outline" />
                 <UButton color="neutral" variant="ghost" label="Back to the instructions" @click="step = 'install'" />
             </div>
         </div>
         <div v-else role="status" aria-live="polite" data-outcome="waiting">
-            <p class="flex items-center gap-2 text-sm"><UIcon name="i-tabler-loader-2" class="animate-spin" /> Waiting for the first event…</p>
+            <p class="flex items-center gap-2 text-sm"><UIcon name="i-tabler-loader-2" class="animate-spin" aria-hidden="true" /> Waiting for the first event…</p>
             <p class="data-note mt-2">Open <ULink :href="`https://${website.domain}`" target="_blank" rel="noopener" class="underline">{{ website.domain }}</ULink> in another tab. This page checks every 5 seconds, for 2 minutes.</p>
             <UButton class="mt-5" color="neutral" variant="ghost" label="Back to the instructions" @click="step = 'install'" />
-        </div>
-        <div class="mt-6 border-t border-default pt-4">
-            <UButton :to="siteLinks.show" color="neutral" variant="link" label="I'll do it later" class="p-0" />
         </div>
     </UCard>
 </template>

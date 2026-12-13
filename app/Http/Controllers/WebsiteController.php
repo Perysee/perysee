@@ -12,6 +12,7 @@ use App\Models\Website;
 use App\Modules\Events\DomainEvents;
 use App\Modules\ModuleExtensions;
 use App\Support\Currencies;
+use App\Support\SiteRole;
 use App\Support\Ui;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class WebsiteController extends Controller
         $websites = $query->orderBy('name')->paginate(20)->withQueryString();
         SiteActivity::annotate($websites); // installation check: last event and silent flag
 
-        return Ui::render('sites.index', ['websites' => $websites, 'search' => $search]);
+        return Ui::render('sites.index', ['websites' => $websites, 'search' => $search, 'roleLabels' => array_combine(SiteRole::values(), array_map(fn (SiteRole $role): string => $role->label(), SiteRole::cases()))]);
     }
 
     public function create(): Response

@@ -70,14 +70,14 @@ test("an administrator is told when the scheduler is silent, with the way to the
 
     assert.match(html, /The scheduler has never run on this instance\./);
     assert.match(html, /href="\/health"/);
-    assert.match(html, /Instance health/);
+    assert.match(html, /<a[^>]*href="\/health"[^>]*>Health<\/a>/);
 });
 
 test("nothing is shown when there is nothing to look at", async () => {
     const html = await render(props());
 
     assert.doesNotMatch(html, /scheduler/i);
-    assert.doesNotMatch(html, /Instance health/);
+    assert.doesNotMatch(html, /href="\/health"/);
 });
 
 test("a site that never received an event says so and offers the tracking setup, a site with traffic does not", async () => {

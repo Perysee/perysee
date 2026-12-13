@@ -3,7 +3,7 @@ import { siteAvatar } from "../site-avatar.mjs";
 import { ref, watch } from "vue";
 import { Link, router, usePage } from "@inertiajs/vue3";
 import EmptyState from "./EmptyState.vue";
-const props = defineProps(["websites", "search"]);
+const props = defineProps(["websites", "search", "roleLabels"]);
 const page = usePage(),
     query = ref(props.search || "");
 watch(
@@ -28,7 +28,7 @@ const columns = [
 <template>
     <header class="st-head">
         <div>
-            <h1>Your sites</h1>
+            <h1>{{ page.props.auth?.portal ? "Your sites" : "All sites" }}</h1>
             <p class="st-sub"><b>{{ websites.total }}</b> {{ websites.total === 1 ? "site" : "sites" }}</p>
         </div>
         <Link v-if="page.props.links['sites.create']" class="st-addbtn" :href="page.props.links['sites.create']"><UIcon name="i-tabler-plus" class="st-plus" aria-hidden="true" />Add site</Link>
@@ -84,7 +84,7 @@ const columns = [
                 ><span class="dir-mode">{{ row.original.tracking_mode === "sessions" ? "Sessions" : "Pageviews" }}</span>
                 <small class="dir-domain">{{ row.original.consent_required ? "Consent required" : "Publisher assessed" }}</small></template
             >
-            <template #role-cell="{ row }"><span class="dir-tag">{{ row.original.pivot?.role }}</span></template>
+            <template #role-cell="{ row }"><span class="dir-tag">{{ roleLabels?.[row.original.pivot?.role] ?? row.original.pivot?.role }}</span></template>
             <template #actions-cell="{ row }"
                 ><UButton
                     :to="row.original.can_update ? row.original.edit_url : row.original.url"

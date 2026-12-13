@@ -26,7 +26,7 @@ const docsUrl = (finding) => page.props.docsUrl + props.docsPath + "#" + finding
             <h1>Configuration audit</h1>
             <p class="text-sm text-muted">What the current settings imply, read when this page opens. Nothing here changes a setting.</p>
         </div>
-        <UButton :to="healthUrl" label="Instance health" icon="i-tabler-activity" color="neutral" variant="outline" size="sm" />
+        <UButton :to="healthUrl" label="Health" icon="i-tabler-activity" color="neutral" variant="outline" size="sm" />
     </div>
     <UCard class="mb-6">
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
