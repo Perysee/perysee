@@ -170,6 +170,8 @@
 .sh-tile:hover{box-shadow:var(--shadowUp)}
 .sh-lab{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--sh-muted)}
 .sh-lab em{margin-left:auto;font-style:normal;font-weight:400}
+.sh-lab .ask-tile{margin-left:auto}
+.sh-lab em~.ask-tile{margin-left:0}
 .sh-icon{flex:none;width:16px;height:16px}
 .sh-link::after{content:"";position:absolute;inset:0;z-index:1}
 .sh-sub{margin-top:6px;font-size:13px;color:var(--sh-muted)}

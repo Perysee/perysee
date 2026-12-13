@@ -1,4 +1,5 @@
 import { markRaw, shallowReactive } from "vue";
+import { askFrom, askState } from "./ask.mjs";
 
 const SCREEN_PREFIX = "module:";
 const MODULE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
@@ -62,6 +63,21 @@ export function createModuleHost({ document, globals, libraries = {} }) {
         settingsPages[moduleId] = markRaw(component);
     }
 
+    /**
+     * The module that answers the questions asked from a report (Core 0.21): handler(question, { site, card, from, to }).
+     * One module at a time.
+     */
+    function registerAsk(moduleId, handler) {
+        if (!MODULE_ID_PATTERN.test(moduleId)) {
+            throw new Error(`Invalid module id "${moduleId}": use lowercase letters, digits and dashes.`);
+        }
+        if (askState.module !== null && askState.module !== moduleId) {
+            throw new Error(`Module "${askState.module}" already answers the questions asked from reports.`);
+        }
+        askState.module = moduleId;
+        askState.handler = handler;
+    }
+
     function attach(url, tag) {
         if (!requests.has(url)) {
             const promise = new Promise((resolve, reject) => {
@@ -96,7 +112,7 @@ export function createModuleHost({ document, globals, libraries = {} }) {
         return files.filter((_, index) => results[index].status === "rejected").map(([url]) => url);
     }
 
-    globals.Perysee = { registerScreen, registerSlot, registerSettings, ...libraries };
+    globals.Perysee = { registerScreen, registerSlot, registerSettings, registerAsk, ask: askFrom, ...libraries };
 
     return { screens, slots, settingsPages, registerScreen, registerSlot, registerSettings, visibleSlot, load };
 }

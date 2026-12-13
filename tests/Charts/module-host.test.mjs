@@ -173,3 +173,18 @@ test("slots only show components of modules active in the current page", () => {
     assert.deepEqual(host.visibleSlot("site.overview.after", []), [c]);
     assert.deepEqual(host.visibleSlot("unknown.slot", ["annotations"]), []);
 });
+
+test("a module answers the questions asked from a report; the core asks it with the card and the period", async () => {
+    const { askState, askFrom } = await import("../../resources/js/ask.mjs");
+    const globals = {};
+    createModuleHost({ document: fakeDocument(), globals });
+    assert.equal(askFrom("Why?", { card: "sources" }), false, "nobody answers yet");
+
+    const asked = [];
+    globals.Perysee.registerAsk("assistant", (question, context) => asked.push([question, context]));
+    assert.equal(askState.module, "assistant");
+    assert.equal(globals.Perysee.ask("Why did Direct change?", { site: 1, card: "sources", from: "2026-11-01", to: "2026-11-30" }), true);
+    assert.deepEqual(asked, [["Why did Direct change?", { site: 1, card: "sources", from: "2026-11-01", to: "2026-11-30" }]]);
+    assert.throws(() => globals.Perysee.registerAsk("Bad id", () => {}), /module id/);
+    assert.throws(() => globals.Perysee.registerAsk("other", () => {}), /already answers/);
+});

@@ -4,7 +4,8 @@ import { Link } from "@inertiajs/vue3";
 import BentoChart from "./Home/BentoChart.vue";
 import SiteState from "./Home/SiteState.vue";
 import { figure, isWaiting, siteMetrics } from "../home/metrics.mjs";
-import { ageLabel, bars, changedSentence, rangeLabel, ringArc, sourceGroups, stepBars } from "../home/site-home.mjs";
+import { ageLabel, bars, changedSentence, questionPeriod, rangeLabel, ringArc, sourceGroups, stepBars } from "../home/site-home.mjs";
+import AskButton from "./AskButton.vue";
 import { bubbles, landDots } from "../home/world-dots.mjs";
 import { queryUrl } from "../interface-query.mjs";
 import { moduleChartMarkers } from "../continuity.mjs";
@@ -13,6 +14,15 @@ const metric = ref("pageviews");
 const metrics = computed(() => siteMetrics(props.report, props.comparison ?? null));
 const lead = computed(() => metrics.value.find((item) => item.key === metric.value));
 const names = { pageviews: "Pageviews", sessions: "Sessions", custom_events: "Events" };
+// The question each tile asks a module that answers them (the assistant), with the period on screen.
+const when = computed(() => questionPeriod(props.period, props.today));
+const questions = computed(() => ({
+    traffic: `How did my ${names[metric.value].toLowerCase()} change ${when.value}, and why?`,
+    countries: `Which countries do my visitors come from ${when.value}?`,
+    sources: `Which sources brought visitors ${when.value}, and which ones changed?`,
+    funnel: props.funnels?.first ? `How does my funnel "${props.funnels.first.name}" perform ${when.value}?` : "Which funnel should I build for this site?",
+    goal: props.goal ? `How is my goal "${props.goal.name}" converting ${when.value}?` : "Which goals should I measure on this site?",
+}));
 const waiting = computed(() => isWaiting(props.website));
 const site = computed(() => ({ ...props.website, tracking_url: props.siteLinks.tracking, verify_url: props.siteLinks.verify }));
 // A tile leads to its report for the same dates.
@@ -46,7 +56,8 @@ const eventLabel = (event) => event.label;
                 <div class="sh-hero-head">
                     <div>
                         <p class="sh-lab">
-                            <Link class="sh-link" :href="to(siteLinks.overview)">{{ names[metric] }} · {{ rangeLabel(period, today) }}</Link>
+                            <Link class="sh-link" :href="to(siteLinks.overview)">{{ names[metric] }} · {{ rangeLabel(period, today) }}</Link
+                            ><AskButton card="traffic" :question="questions.traffic" :site="website.id" :period="period" />
                         </p>
                         <p class="sh-big">{{ lead.value }}</p>
                         <p v-if="lead.variation?.percent" class="sh-vs" :title="lead.variation.note">
@@ -97,7 +108,8 @@ const eventLabel = (event) => event.label;
             <section class="sh-tile sh-map" style="--n: 2" aria-label="Countries">
                 <p class="sh-lab">
                     <UIcon name="i-tabler-world" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="to(siteLinks.countries)">Where they are</Link
-                    ><em>{{ countryCount }} {{ countryCount === 1 ? "country" : "countries" }}</em>
+                    ><em>{{ countryCount }} {{ countryCount === 1 ? "country" : "countries" }}</em
+                    ><AskButton card="countries" :question="questions.countries" :site="website.id" :period="period" />
                 </p>
                 <svg viewBox="0 0 1200 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of visitors">
                     <path :d="landDots" class="sh-land" />
@@ -114,7 +126,8 @@ const eventLabel = (event) => event.label;
             <section class="sh-tile sh-src" style="--n: 3" aria-label="Sources">
                 <p class="sh-lab">
                     <UIcon name="i-tabler-arrow-up-right" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="to(siteLinks.sources)">Sources</Link
-                    ><em>{{ figure(sourceTotal) }}</em>
+                    ><em>{{ figure(sourceTotal) }}</em
+                    ><AskButton card="sources" :question="questions.sources" :site="website.id" :period="period" />
                 </p>
                 <template v-if="groups.length">
                     <div class="sh-stack" aria-hidden="true"><i v-for="group in groups" :key="group.label" :class="`sh-tone-${group.tone}`" :style="{ flex: group.count }" /></div>
@@ -127,7 +140,8 @@ const eventLabel = (event) => event.label;
             <section class="sh-tile sh-fun" style="--n: 4" aria-label="Funnel">
                 <p class="sh-lab">
                     <UIcon name="i-tabler-filter" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="funnel ? to(funnel.url) : siteLinks.funnels">{{ funnel ? funnel.name : "Funnels" }}</Link
-                    ><em>funnel</em>
+                    ><em>funnel</em
+                    ><AskButton card="funnel" :question="questions.funnel" :site="website.id" :period="period" />
                 </p>
                 <template v-if="funnel && funnel.conversion_rate !== null">
                     <p class="sh-fbig">{{ funnel.conversion_rate }} %<small>converted</small></p>
@@ -153,7 +167,7 @@ const eventLabel = (event) => event.label;
                     <b>{{ goal && goal.rate !== null ? `${goal.rate}%` : "—" }}</b>
                 </div>
                 <div>
-                    <p class="sh-lab"><Link class="sh-link" :href="goal ? to(goal.url) : siteLinks.goals">Goal</Link></p>
+                    <p class="sh-lab"><Link class="sh-link" :href="goal ? to(goal.url) : siteLinks.goals">Goal</Link><AskButton card="goal" :question="questions.goal" :site="website.id" :period="period" /></p>
                     <template v-if="goal">
                         <h3>{{ goal.name }}</h3>
                         <p class="sh-sub">{{ goal.conversions === null ? `${figure(goal.hits)} hits` : `${figure(goal.conversions)} conversions` }}</p>

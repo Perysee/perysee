@@ -3,6 +3,11 @@
 namespace Tests\Feature;
 
 use App\Analytics\Aggregation\Aggregator;
+use App\Analytics\Reporting\JourneyReports;
+use App\Analytics\Reporting\PeriodResolver;
+use App\Funnels\ArchiveFunnel;
+use App\Funnels\CreateFunnel;
+use App\Funnels\FunnelDefinition;
 use App\Goals\CreateGoal;
 use App\Goals\GoalDefinition;
 use App\Installation\InstallationState;
@@ -164,5 +169,86 @@ class ModuleReportsAssistantTest extends TestCase
         $this->assertSame([], $this->reports()->searchPaths($this->site->id, 'pricing'));
         $this->assertSame([], $this->reports()->trackingSetup($this->site->id));
         $this->assertSame([], $this->reports()->eventProperty($this->site->id, 'purchase', 'product', $from, $to));
+    }
+
+    public function test_a_breakdown_reads_the_visits_of_one_source_or_page_only(): void
+    {
+        $reports = app(ModuleReports::class)->for('assistant');
+        [$from, $to] = [Carbon::parse('2026-11-01', 'Europe/Paris'), Carbon::parse('2026-11-08', 'Europe/Paris')];
+
+        $all = array_column($reports->breakdown($this->site->id, $from, $to, 'pages'), 'count', 'value');
+        $google = array_column($reports->filteredBreakdown($this->site->id, $from, $to, 'pages', ['source' => 'google']), 'count', 'value');
+
+        $this->assertCount(4, $all);
+        $this->assertSame(['/' => 7, '/blog/pricing-guide' => 7], $google);
+        $this->assertCount(1, $reports->filteredBreakdown($this->site->id, $from, $to, 'sources', ['path' => '/pricing']), 'one source left');
+        $this->assertSame('direct', $reports->filteredBreakdown($this->site->id, $from, $to, 'sources', ['path' => '/pricing'])[0]['value']);
+    }
+
+    public function test_a_breakdown_filter_names_a_known_dimension_with_few_values(): void
+    {
+        $reports = app(ModuleReports::class)->for('assistant');
+        [$from, $to] = [Carbon::parse('2026-11-01', 'Europe/Paris'), Carbon::parse('2026-11-08', 'Europe/Paris')];
+        foreach ([['ip' => '1.2.3.4'], ['source' => []], ['source' => ['a', 'b', 'c', 'd', 'e', 'f']], ['path' => str_repeat('a', 513)]] as $filter) {
+            try {
+                $reports->filteredBreakdown($this->site->id, $from, $to, 'pages', $filter);
+                $this->fail('Refused: '.json_encode($filter));
+            } catch (\InvalidArgumentException $refused) {
+                $this->assertNotSame('', $refused->getMessage());
+            }
+        }        $this->expectException(\InvalidArgumentException::class);
+        $reports->filteredBreakdown($this->site->id, $from, $to, 'entries', ['source' => 'google']);
+    }
+
+    public function test_the_funnels_of_a_site_and_the_last_report_calculated_for_a_period(): void
+    {
+        $reports = app(ModuleReports::class)->for('assistant');
+        $steps = [['type' => 'path', 'value' => '/'], ['type' => 'path', 'value' => '/pricing'], ['type' => 'event', 'value' => 'purchase']];
+        $shop = app(CreateFunnel::class)($this->site, FunnelDefinition::fromInput(['name' => 'Shop', 'steps' => $steps]));
+        $old = app(CreateFunnel::class)($this->site, FunnelDefinition::fromInput(['name' => 'Old', 'steps' => $steps]));
+        app(ArchiveFunnel::class)($this->site, $old);
+
+        $funnels = $reports->funnels($this->site->id);
+        $this->assertSame([['id' => $shop, 'name' => 'Shop', 'version' => 1, 'steps' => [
+            ['type' => 'path', 'value' => '/', 'match' => 'exact', 'label' => null], ['type' => 'path', 'value' => '/pricing', 'match' => 'exact', 'label' => null], ['type' => 'event', 'value' => 'purchase', 'match' => 'exact', 'label' => null],
+        ]]], $funnels);
+
+        [$from, $to] = [Carbon::parse('2026-11-01', 'Europe/Paris'), Carbon::parse('2026-11-08', 'Europe/Paris')];
+        $before = $reports->funnel($this->site->id, $shop, $from, $to);
+        $this->assertSame('not_calculated', $before['status']);
+        $this->assertSame("/sites/{$this->site->id}/funnels/{$shop}?from=2026-11-01&to=2026-11-07", $before['url']);
+        $this->assertArrayNotHasKey('result', $before);
+        $this->assertSame(0, DB::table('journey_reports')->count(), 'a read never asks for a calculation');
+
+        // The person opens the funnel in the interface: its report is calculated.
+        $period = app(PeriodResolver::class)->fromRange($this->site, '2026-11-01', '2026-11-07');
+        app(JourneyReports::class)->request($this->site, ['kind' => 'funnel', 'funnel_id' => $shop, 'version' => 1, 'steps' => json_decode(DB::table('funnel_versions')->where('funnel_id', $shop)->value('steps'), true), 'from' => $period['start']->toDateTimeString(), 'to' => $period['end']->toDateTimeString(), 'filters' => []]);
+        for ($i = 0; $i < 50 && app(JourneyReports::class)->tick(); $i++);
+
+        $after = $reports->funnel($this->site->id, $shop, $from, $to);
+        $this->assertSame('ready', $after['status']);
+        $this->assertSame(['Shop', 3], [$after['funnel']['name'], count($after['result']['steps'])]);
+        // Each session of the traffic reads one page: the seven home visits stop there.
+        $this->assertSame(['entries' => 7, 'conversions' => 0, 'conversion_rate' => 0, 'steps' => [
+            ['label' => '/', 'count' => 7, 'rate' => 100, 'abandoned' => 7], ['label' => '/pricing', 'count' => 0, 'rate' => 0, 'abandoned' => 0], ['label' => 'Event: purchase', 'count' => 0, 'rate' => null, 'abandoned' => 0],
+        ]], $after['result']);
+        $this->assertSame([], $reports->funnel($this->site->id, $old, $from, $to), 'an archived funnel is not read');
+        $this->assertSame([], app(ModuleReports::class)->for('unknown')->funnels($this->site->id));
+    }
+
+    public function test_the_visits_of_the_last_fifteen_minutes(): void
+    {
+        $this->travelTo('2026-11-10 12:00:00');
+        $rows = [];
+        foreach ([['a', '/', 1, null, 3], ['a', '/pricing', 1, null, 2], ['b', '/', 1, null, 1], ['b', '/pricing', 2, 'signup', 1], ['c', '/old', 1, null, 20]] as [$session, $path, $type, $name, $minutes]) {
+            $rows[] = $this->row(hash('sha256', $session), now('UTC')->subMinutes($minutes)->toDateTimeString(), $type, $path, 'google', $name);
+        }
+        DB::table('events')->insert($rows);
+        $this->travelTo('2026-11-10 12:00:00');
+
+        $live = app(ModuleReports::class)->for('assistant')->live($this->site->id);
+
+        $this->assertSame(['minutes' => 15, 'pageviews' => 3, 'custom_events' => 1, 'sessions' => 2, 'pages' => [['path' => '/', 'count' => 2], ['path' => '/pricing', 'count' => 1]], 'events' => [['name' => 'signup', 'count' => 1]]], $live);
+        $this->assertSame([], app(ModuleReports::class)->for('unknown')->live($this->site->id));
     }
 }
