@@ -1,4 +1,5 @@
 <script setup>
+import { confirmAction } from "../confirm.mjs";
 import { computed, ref, watch } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
 const props = defineProps(["mail", "recipient", "testResult"]);
@@ -82,8 +83,8 @@ function sendTest() {
         onFinish: () => form.transform((data) => data),
     });
 }
-function reset() {
-    if (confirm("Remove the mail settings saved here and use the environment configuration again?")) router.delete(url.value, { preserveScroll: true });
+async function reset() {
+    if (await confirmAction({ title: "Remove the mail settings saved here?", description: "The environment configuration is used again.", confirmLabel: "Remove", danger: true })) router.delete(url.value, { preserveScroll: true });
 }
 </script>
 <template>

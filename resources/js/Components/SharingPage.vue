@@ -1,4 +1,5 @@
 <script setup>
+import { confirmAction } from "../confirm.mjs";
 import { computed, nextTick, ref } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 const props = defineProps(["website", "siteLinks", "shareLinks", "sectionOptions", "created"]);
@@ -32,13 +33,13 @@ function savePassword(link) {
         },
     });
 }
-function removePassword(link) {
-    if (window.confirm("Remove the password? Anyone holding the link will be able to open it without one.")) {
+async function removePassword(link) {
+    if (await confirmAction({ title: "Remove the password?", description: "Anyone holding the link will be able to open it without one.", confirmLabel: "Remove", danger: true })) {
         router.put(link.update_url, { remove_password: true }, { preserveScroll: true });
     }
 }
-function revoke(link) {
-    if (window.confirm("Revoke this link? Anyone holding it loses access immediately.")) {
+async function revoke(link) {
+    if (await confirmAction({ title: "Revoke this link?", description: "Anyone holding it loses access immediately.", confirmLabel: "Revoke", danger: true })) {
         router.delete(link.revoke_url, { preserveScroll: true });
     }
 }

@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from "./EmptyState.vue";
 import { computed } from "vue";
 import { usePage } from "@inertiajs/vue3";
 
@@ -162,6 +163,10 @@ const processing = computed(() =>
                 { accessorKey: 'size', header: 'MiB · data and indexes' },
                 { accessorKey: 'rows', header: 'Rows (estimate)' },
             ]"
+    /></UCard>
+    <UCard v-else class="mb-6"
+        ><template #header><h2 class="text-sm font-medium">Largest tables</h2></template
+        ><EmptyState inset title="Table sizes are not available" description="This database does not report the size of its tables." icon="i-tabler-database"
     /></UCard>
     <UCard v-if="hostingRows.length" class="mb-6" :ui="{ body: 'p-0 sm:p-0' }">
         <template #header>

@@ -11,6 +11,7 @@ import ColorModeButton from "./ColorModeButton.vue";
 import ModuleSlot from "./ModuleSlot.vue";
 import SettingsLayout from "./SettingsLayout.vue";
 import CommandPalette from "./CommandPalette.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import NavFlag from "./NavFlag.vue";
 import SectionMenu from "./SectionMenu.vue";
 import { menuUi } from "../menu-ui.mjs";
@@ -357,6 +358,7 @@ onBeforeUnmount(() => {
     <UApp>
         <Head :title="title" />
         <a href="#main" class="skip-link">Skip to content</a>
+        <ConfirmDialog />
         <CommandPalette
             v-if="p.auth && p.screen !== 'install'"
             v-model:open="paletteOpen"

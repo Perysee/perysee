@@ -1,4 +1,5 @@
 <script setup>
+import { confirmAction } from "../confirm.mjs";
 import { computed } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
 const props = defineProps(["license"]);
@@ -28,8 +29,8 @@ const overLimit = computed(() => {
 });
 const activate = () => form.post(url.value, { preserveScroll: true, onSuccess: () => form.reset() });
 const refresh = () => router.post(page.props.links["settings.license.refresh"], {}, { preserveScroll: true });
-const deactivate = () => {
-    if (confirm("Deactivate the license of this instance? Paid modules stop until a license is activated again. No data is deleted.")) {
+const deactivate = async () => {
+    if (await confirmAction({ title: "Deactivate the license of this instance?", description: "Paid modules stop until a license is activated again. No data is deleted.", confirmLabel: "Deactivate", danger: true })) {
         router.delete(url.value, { preserveScroll: true });
     }
 };

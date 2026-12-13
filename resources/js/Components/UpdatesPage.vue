@@ -1,4 +1,5 @@
 <script setup>
+import { confirmAction } from "../confirm.mjs";
 import { computed } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
 
@@ -25,6 +26,10 @@ const dumpOptions = computed(() => [
         .filter((method) => method.available)
         .map((method) => ({ label: method.label, value: method.name })),
 ]);
+const cancelRequest = async () => {
+    if (await confirmAction({ title: "Cancel the update request?", description: "The update will not run at the next scheduler pass.", confirmLabel: "Cancel the request", danger: true }))
+        router.delete(page.props.links["health.updates.request"], { preserveScroll: true });
+};
 </script>
 <template>
     <div class="page-heading">
@@ -106,7 +111,7 @@ const dumpOptions = computed(() => [
                 label="Cancel the request"
                 color="neutral"
                 variant="outline"
-                @click="router.delete(page.props.links['health.updates.request'], { preserveScroll: true })"
+                @click="cancelRequest"
             />
         </div>
         <UForm
