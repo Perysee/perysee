@@ -102,4 +102,11 @@ test("a screen that cannot load shows an error with a reload button", async () =
     assert.match(html, /This page could not load/);
     assert.match(html, /Reload/);
     assert.match(html, /role="alert"/);
+    assert.doesNotMatch(html, /font-mono/, "no detail without an error");
+});
+
+test("the error of a screen that could not load is shown in small type, for the member to tell it", async () => {
+    const html = await render(PageLoadError, { error: new TypeError("Importing a module script failed.") });
+    assert.match(html, /TypeError: Importing a module script failed\./);
+    assert.match(html, /in its log/);
 });
