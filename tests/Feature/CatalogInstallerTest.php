@@ -132,6 +132,37 @@ class CatalogInstallerTest extends TestCase
         $this->assertSame(['tier' => 'official', 'version' => '1.0.0', 'sha256' => hash('sha256', $bytes)], array_intersect_key($source, array_flip(['tier', 'version', 'sha256'])));
     }
 
+    public function test_a_catalog_remembered_before_a_new_version_was_published_is_asked_again_before_installing(): void
+    {
+        // The instance remembers 1.1.0, then 1.2.0 is published: the download address names no version and serves 1.2.0.
+        $this->publish($this->archive(version: '1.1.0'), ['version' => '1.1.0']);
+        $newer = $this->archive(version: '1.2.0');
+        $entry = [
+            'slug' => 'example', 'name' => 'Example', 'description' => 'A module.', 'version' => '1.2.0', 'requiredPlan' => 'free',
+            'stability' => 'beta', 'tier' => 'official', 'api' => 1, 'core' => '0.1.0',
+            'downloadUrl' => 'https://github.com/Perysee/app/releases/download/v0.2.0/example.zip', 'sha256' => hash('sha256', $newer), 'keyId' => 'k1',
+        ];
+        $entry['signature'] = base64_encode(sodium_crypto_sign_detached(CatalogEntry::canonicalPayload($entry, 1), $this->secret));
+        Http::swap(new HttpFactory);
+        Http::fake([self::CATALOG => Http::response(['data' => [$entry]]), $entry['downloadUrl'] => Http::response($newer)]);
+
+        $manifest = $this->installer()->install('example');
+
+        $this->assertSame('1.2.0', $manifest->version);
+        $this->assertSame('1.2.0', $this->app->make(ModuleCatalog::class)->sources()['example']['version']);
+    }
+
+    public function test_an_unreachable_catalog_at_install_time_falls_back_on_the_remembered_entry(): void
+    {
+        $bytes = $this->archive();
+        $slug = $this->publish($bytes);
+        $url = "https://github.com/Perysee/app/releases/download/v0.2.0/{$slug}.zip";
+        Http::swap(new HttpFactory);
+        Http::fake([self::CATALOG => Http::failedConnection(), $url => Http::response($bytes)]);
+
+        $this->assertSame('1.0.0', $this->installer()->install($slug)->version);
+    }
+
     public function test_an_archive_that_does_not_match_the_signed_checksum_is_refused_and_nothing_is_written(): void
     {
         $slug = $this->publish($this->archive(), served: $this->archive(extra: ['src/Evil.php' => '<?php // swapped']));
@@ -154,6 +185,9 @@ class CatalogInstallerTest extends TestCase
         $stored = $this->app->make(ModuleCatalog::class)->stored();
         $stored['entries'][0]['sha256'] = str_repeat('0', 64);
         app(InstanceHealth::class)->put(ModuleCatalog::STATE, $stored);
+        // The catalog cannot be asked again, so the remembered (tampered) entry is the one used.
+        Http::swap(new HttpFactory);
+        Http::fake([self::CATALOG => Http::failedConnection(), 'https://github.com/*' => Http::response($bytes)]);
 
         try {
             $this->installer()->install($slug);

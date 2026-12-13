@@ -37,6 +37,9 @@ final class CatalogInstaller
 
     public function install(string $slug): Manifest
     {
+        // The catalog is asked again first: the download address names no version and serves the latest one, so an entry
+        // remembered before a release would not match the archive. Unreachable, refresh() keeps the remembered entries.
+        $this->catalog->refresh();
         $entry = $this->catalog->entry($slug) ?? throw new CatalogException("Module {$slug} is not in the catalog.");
         if (($reason = $this->refusal($entry)) !== null) {
             throw new CatalogException($reason);
