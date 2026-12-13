@@ -6,6 +6,7 @@ namespace App\Modules\Reports;
 
 use App\Analytics\Diagnostics\SiteActivity;
 use App\Analytics\Reporting\GoalReports;
+use App\Analytics\Reporting\JourneyReports;
 use App\Analytics\Reporting\PeriodResolver;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
@@ -52,6 +53,14 @@ final class ModuleReports
     /** Entries and exits count sessions, in sessions mode only. */
     public const BREAKDOWNS = ['pages' => 'path', 'entries' => 'entry_path', 'exits' => 'exit_path', 'sources' => 'source', 'countries' => 'country', 'devices' => 'device'];
 
+    /** Dimensions a breakdown may be filtered on, by their name in a filter; up to FILTER_VALUES values each. */
+    public const FILTERS = ['path', 'source', 'country', 'device', 'event'];
+
+    public const FILTER_VALUES = 5;
+
+    /** Minutes read by live(), as the Real-time page of the interface. */
+    public const LIVE_MINUTES = 15;
+
     private ?string $module = null;
 
     public function __construct(
@@ -59,6 +68,7 @@ final class ModuleReports
         private readonly ReportPresenter $presenter,
         private readonly GoalReports $goals,
         private readonly PeriodResolver $periods,
+        private readonly JourneyReports $journeys,
     ) {}
 
     /** The figures as the given module may read them: its own id, as in module.json. */
@@ -112,19 +122,109 @@ final class ModuleReports
 
     /**
      * The largest values of a breakdown over the period, largest first: {value, count}, and for sources the provider
-     * fields of the read API.
+     * fields of the read API. A filter keeps the visits matching it, as the filters of the interface do: for example
+     * the pages read by visitors from one source (['source' => 'google']). Values of a source are as a breakdown of
+     * sources gives them. A filtered breakdown reads the events kept in full, so it covers the raw retention only.
      *
-     * @param  'pages'|'sources'|'countries'|'devices'  $dimension
+     * @api The filter is available from the Perysee release named by {@see ModuleApi::FUNNELS_LIVE_SINCE}.
+     *
+     * @param  'pages'|'entries'|'exits'|'sources'|'countries'|'devices'  $dimension
+     * @param  array<string, string|list<string>>  $filter  dimensions of FILTERS, up to FILTER_VALUES values each
      * @return list<array<string, mixed>>
      *
-     * @throws InvalidArgumentException for a breakdown that is not in BREAKDOWNS.
+     * @throws InvalidArgumentException for a breakdown that is not in BREAKDOWNS, or a filter that is not allowed.
      */
-    public function breakdown(int $siteId, Carbon $from, Carbon $to, string $dimension, int $limit = 20): array
+    public function breakdown(int $siteId, Carbon $from, Carbon $to, string $dimension, int $limit = 20, array $filter = []): array
     {
         $type = self::BREAKDOWNS[$dimension] ?? throw new InvalidArgumentException('Unknown breakdown "'.$dimension.'": use one of '.implode(', ', array_keys(self::BREAKDOWNS)).'.');
         $limit = max(1, min($limit, self::MAX_ROWS));
+        $filters = $this->filters($filter);
+        if ($filters !== [] && in_array($dimension, ['entries', 'exits'], true)) {
+            throw new InvalidArgumentException('Entries and exits cannot be filtered: read the pages instead.');
+        }
 
-        return $this->read($siteId, $from, $to, fn (Website $site, array $period): array => array_slice($this->reports->dimensions($site, $period, $type), 0, $limit));
+        return $this->read($siteId, $from, $to, fn (Website $site, array $period): array => array_slice($this->reports->dimensions($site, ['filters' => $filters] + $period, $type), 0, $limit));
+    }
+
+    /**
+     * The active funnels of a site in their current version, by name.
+     *
+     * @api Part of module API 1, available from the Perysee release named by {@see ModuleApi::FUNNELS_LIVE_SINCE}.
+     *
+     * @return list<array{id: int, name: string, version: int, steps: list<array{type: string, value: string, match: string, label: string|null}>}>
+     */
+    public function funnels(int $siteId): array
+    {
+        $site = $this->sites([$siteId])->first();
+        if ($site === null) {
+            return [];
+        }
+        $funnels = DB::table('funnels')->where('website_id', $site->id)->whereNull('archived_at')->orderBy('name')->orderBy('id')->limit(self::ASSISTANT_ROWS)->get(['id', 'name', 'current_version']);
+        $versions = DB::table('funnel_versions')->whereIn('funnel_id', $funnels->pluck('id'))->get(['funnel_id', 'version', 'steps'])->keyBy(fn (object $row): string => $row->funnel_id.'|'.$row->version);
+
+        return $funnels->map(fn (object $funnel): array => ['id' => (int) $funnel->id, 'name' => (string) $funnel->name, 'version' => (int) $funnel->current_version,
+            'steps' => $this->funnelSteps($versions->get($funnel->id.'|'.$funnel->current_version)->steps ?? '[]')])->all();
+    }
+
+    /**
+     * The last report calculated for a funnel over the period, as the funnel page shows it: status "ready" with the
+     * result (entries, conversions, rate, and each step with its count, rate and abandons), or "not_calculated" with
+     * the address of the funnel page, which calculates it when a person opens it. A read never asks for a calculation:
+     * a funnel report scans the events of the period. [] for an unknown or archived funnel, or outside sessions mode.
+     *
+     * @api Part of module API 1, see {@see self::funnels()}.
+     *
+     * @return array<string, mixed>
+     */
+    public function funnel(int $siteId, int $funnelId, Carbon $from, Carbon $to): array
+    {
+        return $this->read($siteId, $from, $to, function (Website $site, array $period) use ($funnelId): array {
+            $funnel = DB::table('funnels')->where('website_id', $site->id)->where('id', $funnelId)->whereNull('archived_at')->first(['id', 'name', 'current_version']);
+            if ($funnel === null || $site->tracking_mode !== 'sessions') {
+                return [];
+            }
+            $steps = DB::table('funnel_versions')->where('funnel_id', $funnel->id)->where('version', $funnel->current_version)->value('steps');
+            $read = ['funnel' => ['id' => (int) $funnel->id, 'name' => (string) $funnel->name, 'version' => (int) $funnel->current_version, 'steps' => $this->funnelSteps((string) ($steps ?? '[]'))],
+                'period' => ['from' => $period['from'], 'to' => $period['to']],
+                'url' => Ui::relativize(route('sites.funnels.show', [$site, $funnel->id, 'from' => $period['from'], 'to' => $period['to']]))];
+            $report = $this->journeys->latestReady($site, (int) $funnel->id, (int) $funnel->current_version, $period);
+            if ($report === null) {
+                return ['status' => 'not_calculated'] + $read;
+            }
+            $result = json_decode((string) $report->result, true, flags: JSON_THROW_ON_ERROR);
+
+            return ['status' => 'ready'] + $read + [
+                'result' => [
+                    'entries' => $result['entries'], 'conversions' => $result['conversions'], 'conversion_rate' => $result['conversion_rate'],
+                    'steps' => array_map(fn (array $step): array => ['label' => $step['label'], 'count' => $step['count'], 'rate' => $step['rate'], 'abandoned' => $step['abandoned']], $result['steps']),
+                ],
+                'computed_at' => Carbon::parse($report->updated_at, 'UTC')->toIso8601String(),
+            ];
+        });
+    }
+
+    /**
+     * What arrived in the last LIVE_MINUTES minutes, as the Real-time page shows it: pageviews, custom events,
+     * sessions (null outside sessions mode), and the pages and events received most.
+     *
+     * @api Part of module API 1, see {@see self::funnels()}.
+     *
+     * @return array{minutes?: int, pageviews?: int, custom_events?: int, sessions?: int|null, pages?: list<array{path: string, count: int}>, events?: list<array{name: string, count: int}>}
+     */
+    public function live(int $siteId): array
+    {
+        $site = $this->sites([$siteId])->first();
+        if ($site === null) {
+            return [];
+        }
+        $recent = fn () => DB::table('events')->where('website_id', $site->id)->where('received_at', '>=', now('UTC')->subMinutes(self::LIVE_MINUTES));
+        $totals = $this->reports->receptionTotals($site);
+        $top = fn (int $type, string $column, string $as) => $recent()->where('event_type', $type)->whereNotNull($column)->selectRaw("$column AS value, COUNT(*) AS count")
+            ->groupBy($column)->orderByDesc('count')->orderBy($column)->limit(10)->get()->map(fn (object $row): array => [$as => (string) $row->value, 'count' => (int) $row->count])->all();
+
+        return ['minutes' => self::LIVE_MINUTES, 'pageviews' => $totals['pageviews'], 'custom_events' => $totals['custom_events'],
+            'sessions' => $site->tracking_mode === 'sessions' ? (int) $recent()->whereNotNull('session_key')->distinct()->count('session_key') : null,
+            'pages' => $top(1, 'path', 'path'), 'events' => $top(2, 'event_name', 'name')];
     }
 
     /**
@@ -355,6 +455,43 @@ final class ModuleReports
             'currency' => $site->currency, 'timezone' => $site->timezone, 'snippet' => Ui::snippet($site),
             'platform' => app(PlatformReport::class)->of($site),
         ];
+    }
+
+    /**
+     * A filter of a module in the form of the interface: known dimensions, a few short values, sorted.
+     *
+     * @param  array<string, string|list<string>>  $filter
+     * @return array<string, list<string>>
+     */
+    private function filters(array $filter): array
+    {
+        $filters = [];
+        foreach ($filter as $dimension => $values) {
+            if (! in_array($dimension, self::FILTERS, true)) {
+                throw new InvalidArgumentException('Unknown filter "'.$dimension.'": use one of '.implode(', ', self::FILTERS).'.');
+            }
+            $values = array_values(array_unique(array_map('strval', (array) $values)));
+            if ($values === [] || count($values) > self::FILTER_VALUES) {
+                throw new InvalidArgumentException('A filter takes 1 to '.self::FILTER_VALUES.' values.');
+            }
+            foreach ($values as $value) {
+                if ($value === '' || mb_strlen($value) > 512) {
+                    throw new InvalidArgumentException('A filter value has 1 to 512 characters.');
+                }
+            }
+            sort($values);
+            $filters[$dimension] = $values;
+        }
+        ksort($filters);
+
+        return $filters;
+    }
+
+    /** @return list<array{type: string, value: string, match: string, label: string|null}> */
+    private function funnelSteps(string $json): array
+    {
+        return array_map(fn (array $step): array => ['type' => (string) $step['type'], 'value' => (string) $step['value'], 'match' => (string) ($step['match'] ?? 'exact'), 'label' => $step['label'] ?? null],
+            json_decode($json, true, flags: JSON_THROW_ON_ERROR) ?: []);
     }
 
     /** The start of a period of at most RECENT_DAYS days ending at $to. */
