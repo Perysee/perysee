@@ -122,26 +122,52 @@ final class ModuleReports
 
     /**
      * The largest values of a breakdown over the period, largest first: {value, count}, and for sources the provider
-     * fields of the read API. A filter keeps the visits matching it, as the filters of the interface do: for example
-     * the pages read by visitors from one source (['source' => 'google']). Values of a source are as a breakdown of
-     * sources gives them. A filtered breakdown reads the events kept in full, so it covers the raw retention only.
-     *
-     * @api The filter is available from the Perysee release named by {@see ModuleApi::FUNNELS_LIVE_SINCE}.
+     * fields of the read API.
      *
      * @param  'pages'|'entries'|'exits'|'sources'|'countries'|'devices'  $dimension
-     * @param  array<string, string|list<string>>  $filter  dimensions of FILTERS, up to FILTER_VALUES values each
+     * @return list<array<string, mixed>>
+     *
+     * @throws InvalidArgumentException for a breakdown that is not in BREAKDOWNS.
+     */
+    public function breakdown(int $siteId, Carbon $from, Carbon $to, string $dimension, int $limit = 20): array
+    {
+        return $this->breakdownOf($siteId, $from, $to, $dimension, $limit, []);
+    }
+
+    /**
+     * A breakdown of the visits matching a filter, as the filters of the interface: for example the pages read by
+     * visitors from one source (['source' => 'google']). Values of a source are as a breakdown of sources gives them.
+     * It reads the events kept in full, so it covers the raw retention only. Entries and exits cannot be filtered.
+     *
+     * @api Part of module API 1, available from the Perysee release named by {@see ModuleApi::FUNNELS_LIVE_SINCE}.
+     *
+     * @param  'pages'|'sources'|'countries'|'devices'  $dimension
+     * @param  array<string, string|list<string>>  $filter  dimensions of FILTERS, 1 to FILTER_VALUES values each
      * @return list<array<string, mixed>>
      *
      * @throws InvalidArgumentException for a breakdown that is not in BREAKDOWNS, or a filter that is not allowed.
      */
-    public function breakdown(int $siteId, Carbon $from, Carbon $to, string $dimension, int $limit = 20, array $filter = []): array
+    public function filteredBreakdown(int $siteId, Carbon $from, Carbon $to, string $dimension, array $filter, int $limit = 20): array
+    {
+        $filters = $this->filters($filter);
+        if ($filters === []) {
+            throw new InvalidArgumentException('Give a filter, or read breakdown().');
+        }
+        if (in_array($dimension, ['entries', 'exits'], true)) {
+            throw new InvalidArgumentException('Entries and exits cannot be filtered: read the pages instead.');
+        }
+
+        return $this->breakdownOf($siteId, $from, $to, $dimension, $limit, $filters);
+    }
+
+    /**
+     * @param  array<string, list<string>>  $filters
+     * @return list<array<string, mixed>>
+     */
+    private function breakdownOf(int $siteId, Carbon $from, Carbon $to, string $dimension, int $limit, array $filters): array
     {
         $type = self::BREAKDOWNS[$dimension] ?? throw new InvalidArgumentException('Unknown breakdown "'.$dimension.'": use one of '.implode(', ', array_keys(self::BREAKDOWNS)).'.');
         $limit = max(1, min($limit, self::MAX_ROWS));
-        $filters = $this->filters($filter);
-        if ($filters !== [] && in_array($dimension, ['entries', 'exits'], true)) {
-            throw new InvalidArgumentException('Entries and exits cannot be filtered: read the pages instead.');
-        }
 
         return $this->read($siteId, $from, $to, fn (Website $site, array $period): array => array_slice($this->reports->dimensions($site, ['filters' => $filters] + $period, $type), 0, $limit));
     }

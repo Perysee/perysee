@@ -177,12 +177,12 @@ class ModuleReportsAssistantTest extends TestCase
         [$from, $to] = [Carbon::parse('2026-11-01', 'Europe/Paris'), Carbon::parse('2026-11-08', 'Europe/Paris')];
 
         $all = array_column($reports->breakdown($this->site->id, $from, $to, 'pages'), 'count', 'value');
-        $google = array_column($reports->breakdown($this->site->id, $from, $to, 'pages', 20, ['source' => 'google']), 'count', 'value');
+        $google = array_column($reports->filteredBreakdown($this->site->id, $from, $to, 'pages', ['source' => 'google']), 'count', 'value');
 
         $this->assertCount(4, $all);
         $this->assertSame(['/' => 7, '/blog/pricing-guide' => 7], $google);
-        $this->assertCount(1, $reports->breakdown($this->site->id, $from, $to, 'sources', 20, ['path' => '/pricing']), 'one source left');
-        $this->assertSame('direct', $reports->breakdown($this->site->id, $from, $to, 'sources', 20, ['path' => '/pricing'])[0]['value']);
+        $this->assertCount(1, $reports->filteredBreakdown($this->site->id, $from, $to, 'sources', ['path' => '/pricing']), 'one source left');
+        $this->assertSame('direct', $reports->filteredBreakdown($this->site->id, $from, $to, 'sources', ['path' => '/pricing'])[0]['value']);
     }
 
     public function test_a_breakdown_filter_names_a_known_dimension_with_few_values(): void
@@ -191,13 +191,13 @@ class ModuleReportsAssistantTest extends TestCase
         [$from, $to] = [Carbon::parse('2026-11-01', 'Europe/Paris'), Carbon::parse('2026-11-08', 'Europe/Paris')];
         foreach ([['ip' => '1.2.3.4'], ['source' => []], ['source' => ['a', 'b', 'c', 'd', 'e', 'f']], ['path' => str_repeat('a', 513)]] as $filter) {
             try {
-                $reports->breakdown($this->site->id, $from, $to, 'pages', 20, $filter);
+                $reports->filteredBreakdown($this->site->id, $from, $to, 'pages', $filter);
                 $this->fail('Refused: '.json_encode($filter));
             } catch (\InvalidArgumentException $refused) {
                 $this->assertNotSame('', $refused->getMessage());
             }
         }        $this->expectException(\InvalidArgumentException::class);
-        $reports->breakdown($this->site->id, $from, $to, 'entries', 20, ['source' => 'google']);
+        $reports->filteredBreakdown($this->site->id, $from, $to, 'entries', ['source' => 'google']);
     }
 
     public function test_the_funnels_of_a_site_and_the_last_report_calculated_for_a_period(): void
