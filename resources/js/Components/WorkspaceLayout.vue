@@ -77,8 +77,8 @@ const siteFlags = {
 const hasSite = computed(
     () => p.value.website?.id && p.value.screen !== "sites.index",
 );
-const moduleItems = (zone) =>
-    (p.value.modules?.navigation?.[zone] ?? []).map((item) => ({
+const moduleItems = (zone, place = null) =>
+    (p.value.modules?.navigation?.[zone] ?? []).filter((item) => place === null || (item.place ?? "modules") === place).map((item) => ({
         label: item.label,
         icon: item.icon,
         to: item.url,
@@ -91,8 +91,10 @@ const siteModules = computed(() => [
         to: item.url,
         active: p.value.currentUrl === item.url,
     })),
-    ...moduleItems("site"),
+    ...moduleItems("site", "modules"),
 ]);
+// Module reports sit beside Live; module pages that manage the site join the Manage menu.
+const siteReports = computed(() => (hasSite.value ? moduleItems("site", "reports") : []));
 // The period and filters chosen on a report follow the person to the next one.
 const sectionParams = computed(() => {
     const values = { ...reportFilters(page.url) };
@@ -139,7 +141,7 @@ const manage = computed(() =>
               canShare: p.value.canShare,
               canManageApiTokens: p.value.canManageApiTokens,
               canUpdate: p.value.canUpdate,
-          })
+          }).concat(moduleItems("site", "manage"))
         : [],
 );
 // Every setting lives in one area, opened from the avatar menu; its side menu also holds the admin pages of modules.
@@ -168,6 +170,7 @@ const workspaceLinks = computed(() => [
 const siteEntries = computed(() => [
     ...menus.value.flatMap((menu) => menu.items),
     ...(live.value ? [live.value] : []),
+    ...siteReports.value,
     ...(siteHome.value ? [siteHome.value] : []),
     ...manage.value,
 ]);
@@ -451,6 +454,15 @@ onBeforeUnmount(() => {
                             ><span>{{ live.label }}</span
                             ><i class="live-dot" aria-hidden="true"
                         /></Link>
+                        <Link
+                            v-for="item in siteReports"
+                            :key="item.to"
+                            :href="item.to"
+                            class="section-link"
+                            :class="{ 'is-active': item.active }"
+                            :aria-current="item.active ? 'page' : undefined"
+                            ><span>{{ item.label }}</span></Link
+                        >
                         <span class="topbar-spacer" />
                         <SectionMenu v-if="siteModules.length" label="Modules" :items="siteModules" align="end" />
                         <SectionMenu v-if="manage.length" label="Manage" :items="manage" :active="manage.some((item) => item.active)" align="end" />

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Analytics\Tracking\UpdateTrackingOptions;
 use App\Funnels\ArchiveFunnel;
 use App\Funnels\CreateFunnel;
 use App\Funnels\FunnelArchived;
@@ -27,6 +28,8 @@ use App\Modules\Reports\ModuleReports;
 use App\Modules\Reports\PrintDocument;
 use App\Modules\Reports\ReportSection;
 use App\Modules\Reports\ReportSources;
+use App\Support\Integration\PlatformReport;
+use App\Support\Outbound\LocalNetwork;
 use App\Support\Outbound\OutboundFailed;
 use App\Support\Outbound\OutboundHttp;
 use App\Support\Outbound\OutboundUrl;
@@ -126,7 +129,7 @@ class ModuleApiSurfaceTest extends TestCase
             'protected loadModuleRoutes(string $file): void',
             'protected loadPublicRoutes(string $file): void',
             'protected loadApiRoutes(string $file): void',
-            'protected addNavigation(string $zone, string $label, string $icon, string $route): void',
+            'protected addNavigation(string $zone, string $label, string $icon, string $route, string $place = \'modules\'): void',
             'protected schedule(Closure $callback): void',
             'protected shareData(Closure $resolver): void',
             'protected brand(Closure $resolver): void',
@@ -248,10 +251,10 @@ class ModuleApiSurfaceTest extends TestCase
             'register(string $module, string $key, App\\Modules\\Contracts\\ReportSource|string $source): void',
             'collect(int $siteId, Illuminate\\Support\\Carbon $from, Illuminate\\Support\\Carbon $to): array',
         ],
-        \App\Support\Outbound\LocalNetwork::class => [
+        LocalNetwork::class => [
             'static allowed(): bool',
         ],
-        \App\Support\Integration\PlatformReport::class => [
+        PlatformReport::class => [
             'const PLATFORMS',
             'const FLAGS',
             'record(App\\Models\\Website $site, string $platform, string $version, array $flags = array (
@@ -259,7 +262,7 @@ class ModuleApiSurfaceTest extends TestCase
             'of(App\\Models\\Website $site): ?array',
             'forget(App\\Models\\Website $site): void',
         ],
-        \App\Analytics\Tracking\UpdateTrackingOptions::class => [
+        UpdateTrackingOptions::class => [
             'const OPTIONS',
             '__invoke(App\\Models\\Website $site, array $options, ?int $actorId = NULL): array',
         ],

@@ -19,6 +19,9 @@ final class ModuleExtensions
 {
     public const ZONES = ['workspace', 'admin', 'site'];
 
+    /** Where a site entry shows: beside the report menus, in Manage, or in the Modules menu. */
+    public const PLACES = ['modules', 'reports', 'manage'];
+
     public const DEFAULT_BRANDING = ['name' => 'Perysee', 'logo' => null, 'accent' => null, 'logo_dark' => null, 'favicon' => null];
 
     public function __construct(private ModuleScope $scope) {}
@@ -43,12 +46,14 @@ final class ModuleExtensions
 
     public const MAX_MARKERS = 100;
 
-    public function addNavigation(string $module, string $zone, string $label, string $icon, string $route): void
+    public function addNavigation(string $module, string $zone, string $label, string $icon, string $route, string $place = 'modules'): void
     {
         if (! in_array($zone, self::ZONES, true)) {
             throw new InvalidArgumentException("Unknown navigation zone \"{$zone}\". Use one of: ".implode(', ', self::ZONES).'.');
         }
-        $this->navigation[$zone][] = ['module' => $module, 'label' => $label, 'icon' => $icon, 'route' => $route];
+        // An unknown place is not an error: a newer module keeps working, its entry listed under Modules.
+        $place = in_array($place, self::PLACES, true) ? $place : 'modules';
+        $this->navigation[$zone][] = ['module' => $module, 'label' => $label, 'icon' => $icon, 'route' => $route, 'place' => $place];
     }
 
     /**
@@ -192,6 +197,7 @@ final class ModuleExtensions
                 'module' => $item['module'],
                 'label' => $item['label'],
                 'icon' => $item['icon'],
+                'place' => $item['place'],
                 'url' => $zone === 'site' ? route($item['route'], $site) : route($item['route']),
             ], $items));
         }
