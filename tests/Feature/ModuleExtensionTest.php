@@ -126,6 +126,21 @@ class ModuleExtensionTest extends TestCase
             ->where('modules.navigation.admin', []));
     }
 
+    public function test_a_site_entry_says_where_it_belongs_and_an_unknown_place_falls_back_to_the_modules_menu(): void
+    {
+        $this->install('ext-place', 'ExtPlace', <<<'BOOT'
+        $this->loadModuleRoutes(__DIR__.'/../routes.php');
+                $this->addNavigation('workspace', 'Plain', 'i-tabler-x', 'ext-place.index');
+                $this->addNavigation('workspace', 'Report', 'i-tabler-x', 'ext-place.index', 'reports');
+                $this->addNavigation('workspace', 'Manage', 'i-tabler-x', 'ext-place.index', 'manage');
+                $this->addNavigation('workspace', 'Odd', 'i-tabler-x', 'ext-place.index', 'footer');
+        BOOT);
+        $this->enable('ext-place');
+
+        $this->actingAs($this->admin())->get('/sites')->assertInertia(fn (Assert $page) => $page
+            ->where('modules.navigation.workspace', fn ($items) => collect($items)->pluck('place', 'label')->all() === ['Plain' => 'modules', 'Report' => 'reports', 'Manage' => 'manage', 'Odd' => 'modules']));
+    }
+
     public function test_an_unknown_navigation_zone_is_refused(): void
     {
         $this->install('ext-zone', 'ExtZone', "\$this->addNavigation('footer', 'x', 'i-tabler-x', 'ext-zone.index');");
@@ -269,7 +284,7 @@ class ModuleExtensionTest extends TestCase
         app(ModuleScope::class)->limitTo('ext-sitenav', [$inside->id]);
 
         $this->actingAs($user)->get('/sites/'.$inside->id)->assertInertia(fn (Assert $page) => $page
-            ->where('modules.navigation.site', [['module' => 'ext-sitenav', 'label' => 'Notes', 'icon' => 'i-tabler-note', 'url' => '/modules/ext-sitenav/sites/'.$inside->id]]));
+            ->where('modules.navigation.site', [['module' => 'ext-sitenav', 'label' => 'Notes', 'icon' => 'i-tabler-note', 'place' => 'modules', 'url' => '/modules/ext-sitenav/sites/'.$inside->id]]));
         $this->get('/sites/'.$outside->id)->assertInertia(fn (Assert $page) => $page->where('modules.navigation.site', []));
         $this->get('/sites')->assertInertia(fn (Assert $page) => $page->where('modules.navigation.site', []));
     }

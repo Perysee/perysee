@@ -130,6 +130,27 @@ test("inside a site the second row has the report menus, Live and the manage men
     assert.ok(row.indexOf(">Home<") < row.indexOf(">Traffic<"), "and it comes before the report menus");
 });
 
+test("a module report sits beside Live and a module that manages the site sits in Manage; the rest stay under Modules", async () => {
+    const props = inSite();
+    props.modules = {
+        ...props.modules,
+        navigation: {
+            ...props.modules.navigation,
+            site: [
+                { label: "Sales", icon: "i-tabler-shopping-cart", url: "/m/sales", place: "reports" },
+                { label: "Alerts", icon: "i-tabler-bell", url: "/m/alerts", place: "manage" },
+                { label: "Notes", icon: "i-tabler-note", url: "/m/notes" },
+            ],
+        },
+    };
+    const row = (await render(props)).split("perysee-sections")[1];
+
+    assert.match(row, /<a[^>]*href="\/m\/sales"[^>]*>(?:(?!<\/a>).)*Sales/s, "the report is a link of the row");
+    assert.ok(row.indexOf(">Live<") < row.indexOf("/m/sales"), "after Live");
+    assert.doesNotMatch(row, /href="\/m\/alerts"/, "a manage entry is inside the Manage menu, not in the row");
+    assert.match(row, />Modules</, "an entry without a place keeps the Modules menu");
+});
+
 test("the command palette has a single entry point, the search button of the bar", async () => {
     const html = await render(signedIn());
 

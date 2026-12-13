@@ -110,10 +110,12 @@ abstract class ModuleProvider extends ServiceProvider
 
     /**
      * Adds an entry to an existing navigation zone: "workspace", "admin" or "site". $route is the full route name; a "site" route receives the current site as its parameter.
+     * $place says where a site entry shows: "reports" beside the report menus, "manage" in the Manage menu, "modules" (the default) in the Modules menu.
+     * A Core older than 0.20 ignores it and lists the entry under Modules.
      */
-    protected function addNavigation(string $zone, string $label, string $icon, string $route): void
+    protected function addNavigation(string $zone, string $label, string $icon, string $route, string $place = 'modules'): void
     {
-        $this->app->make(ModuleExtensions::class)->addNavigation($this->module->manifest->id, $zone, $label, $icon, $route);
+        $this->app->make(ModuleExtensions::class)->addNavigation($this->module->manifest->id, $zone, $label, $icon, $route, $place);
     }
 
     /**
