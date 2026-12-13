@@ -71,6 +71,13 @@ export function rangeLabel(period, today) {
     return `${short.format(day(period.from))} – ${short.format(day(period.to))}`;
 }
 
+// The period in a question asked from a tile: "today", "in the last 30 days", or "from Nov 1 to Nov 5".
+export function questionPeriod(period, today) {
+    const label = rangeLabel(period, today);
+    if (label === "today") return label;
+    return period.to === today ? `in the ${label}` : `from ${label.replace(" – ", " to ")}`;
+}
+
 // The bars of the funnel tile: the first step is the full height, the others follow it, none thinner than a stub.
 export function stepBars(steps, full) {
     const first = steps[0]?.count ?? 0;

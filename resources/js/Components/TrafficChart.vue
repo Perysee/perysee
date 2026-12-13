@@ -69,17 +69,23 @@ const options = () => {
         reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
     };
 };
+// A chart that cannot draw says so in its card; it never takes the page down with it.
 async function draw() {
     if (!chart || props.map) return;
-    const { lineOption } = await import("../chart-options.mjs");
-    if (alive)
-        chart.setOption(lineOption(props.series, props.metric, {
-                ...options(),
-                comparison: props.comparison,
-                markers: props.compact ? [] : props.markers,
-            }), {
-            notMerge: true,
-        });
+    try {
+        const { lineOption } = await import("../chart-options.mjs");
+        if (alive)
+            chart.setOption(lineOption(props.series, props.metric, {
+                    ...options(),
+                    comparison: props.comparison,
+                    markers: props.compact ? [] : props.markers,
+                }), {
+                notMerge: true,
+            });
+    } catch (error) {
+        console.error(error);
+        failed.value = true;
+    }
 }
 onMounted(async () => {
     try {

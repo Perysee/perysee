@@ -95,6 +95,8 @@ class AppServiceProvider extends ServiceProvider
             // The live test of the first-site guide asks every 5 seconds: room for two open tabs.
             'onboarding-status' => 24,
             'account-security' => 10,
+            // A screen that could not load, sent to the log: enough for a bad minute, never a flood.
+            'client-errors' => 10,
         ];
         foreach ($limits as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request): Limit => Limit::perMinute($perMinute)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip())));

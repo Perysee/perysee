@@ -18,6 +18,7 @@ use App\Modules\ModuleScope;
 use App\Support\Ui;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -176,6 +177,11 @@ class ModuleController extends Controller
         $registry = app(ModuleRegistry::class);
         $licensing = app(Licensing::class);
         $state = $catalog->enabled() ? $catalog->stored() : ['checked_at' => null, 'error' => null];
+        // The schedule checks once a day; the page asks again when the answer is over an hour old, so a version published
+        // since then shows. A failed attempt is dated too, so an unreachable catalog is not asked on every visit.
+        if ($catalog->enabled() && ($state['checked_at'] === null || Carbon::parse($state['checked_at'])->lt(now()->subHour()))) {
+            $state = $catalog->refresh();
+        }
         $entries = [];
         foreach ($catalog->enabled() ? $catalog->entries() : [] as $entry) {
             $installed = $registry->all()[$entry->slug] ?? null;

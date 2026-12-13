@@ -88,4 +88,10 @@ final class ModuleApi
      *  - the slot `app.topbar.actions` and the chat components of Nuxt UI in the browser.
      */
     public const ASSISTANT_API_SINCE = '0.17.0';
+
+    /**
+     * The first Perysee release with, in the read facade (ModuleReports): the funnels of a site and the last report
+     * calculated for one, what arrived in the last minutes, and the filter of a breakdown.
+     */
+    public const FUNNELS_LIVE_SINCE = '0.21.0';
 }
