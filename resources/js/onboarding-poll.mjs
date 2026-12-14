@@ -1,3 +1,14 @@
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 // The live test of the first-site guide: asks the instance every 5 seconds whether the first event arrived, for 2
 // minutes of visible time at most. A hidden tab pauses the wait (no request, the 2 minutes stop running) and a
 // visible one resumes it at once. The timer, the visibility and the request are given, so that the tests drive them.

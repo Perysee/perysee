@@ -1,3 +1,14 @@
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 // Polls the status of a funnel or journey calculation. The page already holds a fresh status, so the first request
 // waits; the delay then grows (5, 10, 20, 30 s), nothing is asked while the tab is hidden, and ten errors in a row
 // stop the polling. Returns a function that stops it.
