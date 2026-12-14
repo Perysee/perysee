@@ -119,7 +119,8 @@
 .st-addbtn:hover{background:var(--brand-action-hover)}
 .st-plus{width:16px;height:16px}
 .st-page .pd-alert{margin-bottom:12px}
-.st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:236px;gap:12px}
+/* At least 236 px, taller when the state of a site wraps on a narrow card: a fixed height cut its link off. */
+.st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(236px,auto);gap:12px}
 .st-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:20px 22px;overflow:hidden;background:var(--panel);box-shadow:var(--shadow);transition:box-shadow .2s}
 .st-card:hover{box-shadow:var(--shadowUp)}
 .st-top{display:flex;align-items:center;gap:12px}
