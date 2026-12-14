@@ -1,3 +1,14 @@
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 export function sankeyOption(report, theme = {}) {
     const colors = {step:theme.primary || '#0066CC',abandoned:theme.muted || '#646466',exit:theme.muted || '#646466',pending:theme.warning || '#D19524',other:theme.muted || '#646466',limit:theme.muted || '#646466'};
     const labels = new Map(report.nodes.map(node=>[node.name,node.label]));

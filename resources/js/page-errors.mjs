@@ -1,3 +1,14 @@
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 // A screen that cannot load must never leave the workspace blank.
 //
 // Each screen is a separate file, fetched when it is first opened. After an update the old files are gone, so a tab

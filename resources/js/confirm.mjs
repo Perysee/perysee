@@ -1,3 +1,14 @@
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 // One confirmation for the whole interface: a modal with the question, what it changes and a clearly named action.
 // Pages and modules call confirmAction() and await the answer; until the dialog of the layout is mounted (a page
 // rendered on the server, a test), the browser's own confirm answers instead.

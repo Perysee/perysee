@@ -1,3 +1,14 @@
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 // Nuxt UI components that modules can use. Nuxt UI imports components at compile time, so they are not
 // registered globally: a module's compiled script could not find them with resolveComponent("UCard").
 // The application registers this list once, and the module guide tells authors to stay within it.
