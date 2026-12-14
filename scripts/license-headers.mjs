@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 // The licence header LICENSING.md announces on every source file of the core.
 // `node scripts/license-headers.mjs` lists the files without it; `--write` adds it.
 import { execFileSync } from 'node:child_process';
@@ -29,7 +40,8 @@ export function sourceFiles() {
 }
 
 export function hasHeader(content) {
-    return content.split('\n', 20).some((line) => line.includes(SPDX));
+    // A line of the comment itself, not a mention of the identifier in code.
+    return content.split('\n', 20).some((line) => line.trim().replace(/^\*\s*/, '') === SPDX);
 }
 
 function block(file) {
