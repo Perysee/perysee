@@ -2,6 +2,8 @@
 
 **See what matters.** Statistiques web auto-hébergées : PHP 8.3+ / Laravel 13 / Vue 3, MariaDB 10.11, 11.4 ou 11.8.
 
+Site : [perysee.com](https://perysee.com). Documentation : [docs.perysee.com](https://docs.perysee.com).
+
 Ce dossier est la racine du dépôt public [Perysee/perysee](https://github.com/Perysee/perysee). La landing et la documentation du produit sont dans `../perysee-web/`.
 
 ## Installation
@@ -121,7 +123,7 @@ L'instance ne contacte l'extérieur que pour ces trois usages, chacun désactiva
 
 ## Documentation
 
-Les guides sont dans `perysee-web/apps/docs/` (`npm run dev:docs` depuis `perysee-web/`, [localhost:3001](http://localhost:3001)) : [installation](http://localhost:3001/getting-started/shared-hosting), [Lueur et consentement](http://localhost:3001/tracking/installation), [confidentialité](http://localhost:3001/tracking/privacy).
+La documentation est sur [docs.perysee.com](https://docs.perysee.com) : [installation sur un hébergement mutualisé](https://docs.perysee.com/getting-started/shared-hosting), [Lueur et consentement](https://docs.perysee.com/tracking/installation), [confidentialité](https://docs.perysee.com/tracking/privacy). Ses sources sont dans `perysee-web/apps/docs/` (`npm run dev:docs` depuis `perysee-web/`).
 
 ## Licence
 
