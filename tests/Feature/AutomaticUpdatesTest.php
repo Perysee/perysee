@@ -30,6 +30,8 @@ class AutomaticUpdatesTest extends TestCase
         config(['perysee.version' => '0.21.0', 'app.schedule_timezone' => 'UTC', 'perysee.module_catalog.enabled' => false]);
         // In the default window (03:00 to 05:00).
         Carbon::setTestNow(Carbon::parse('2026-12-14 03:10:00', 'UTC'));
+        // The pass refreshes a stale release feed: never from the real GitHub, whose latest release changes.
+        Http::preventStrayRequests();
     }
 
     protected function tearDown(): void
@@ -190,6 +192,8 @@ class AutomaticUpdatesTest extends TestCase
     public function test_the_outcome_of_a_recent_update_is_told_once_and_an_old_one_never(): void
     {
         $this->mailConfigured();
+        // No newer release: only the outcome is told.
+        Http::fake(['api.github.com/*' => Http::response($this->release('v0.21.0'))]);
         User::factory()->create(['is_admin' => true, 'email' => 'admin@example.com']);
         app(UpdateStatus::class)->put('needs_attention', ['finished_at' => now('UTC')->subHours(2)->toIso8601String(), 'message' => 'Migrations ran before the failure.']);
 
