@@ -31,6 +31,7 @@ use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\MailSettingsController;
 use App\Http\Controllers\ModuleAssetController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\PixelController;
 use App\Http\Controllers\ShareLinkController;
 use App\Http\Controllers\SiteFaviconController;
 use App\Http\Controllers\SiteHomeController;
@@ -67,7 +68,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
     Route::middleware(['auth', RequireTwoFactor::class])->group(function (): void {
         Route::post('/client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:client-errors')->name('client-errors');
         Route::get('/dashboard', [WorkspaceController::class, 'dashboard'])->name('dashboard');
-        Route::get('/pixels', [WorkspaceController::class, 'pixels'])->name('pixels');
+        Route::get('/pixels', [PixelController::class, 'workspace'])->name('pixels');
         Route::get('/modules/{module}/assets/{file}', ModuleAssetController::class)->where('file', '[A-Za-z0-9_.-]+')->name('modules.assets');
         Route::get('/health', [InstanceHealthController::class, 'show'])->name('health');
         Route::get('/health/audit', [ConfigurationAuditController::class, 'show'])->name('health.audit');
@@ -132,6 +133,10 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::post('/sites/{website}/sharing', [ShareLinkController::class, 'store'])->name('sites.sharing.store');
         Route::put('/sites/{website}/sharing/{link}', [ShareLinkController::class, 'update'])->name('sites.sharing.update');
         Route::delete('/sites/{website}/sharing/{link}', [ShareLinkController::class, 'destroy'])->name('sites.sharing.destroy');
+        // Tracking pixels (COL-13): read by those who see the setup, created and revoked by those who manage measurement.
+        Route::get('/sites/{website}/pixels', [PixelController::class, 'index'])->name('sites.pixels');
+        Route::post('/sites/{website}/pixels', [PixelController::class, 'store'])->name('sites.pixels.store');
+        Route::delete('/sites/{website}/pixels/{pixel}', [PixelController::class, 'revoke'])->whereNumber('pixel')->name('sites.pixels.revoke');
         // read-api: management of the tokens of the read API (owners only)
         Route::get('/sites/{website}/api-tokens', [ApiTokenController::class, 'index'])->name('sites.api-tokens');
         Route::post('/sites/{website}/api-tokens', [ApiTokenController::class, 'store'])->name('sites.api-tokens.store');
@@ -149,7 +154,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::post('/sites/{website}/invitations', [SiteInvitationController::class, 'store'])->name('sites.invitations.store');
         Route::post('/sites/{website}/invitations/{invitation}/resend', [SiteInvitationController::class, 'resend'])->whereNumber('invitation')->name('sites.invitations.resend');
         Route::delete('/sites/{website}/invitations/{invitation}', [SiteInvitationController::class, 'revoke'])->whereNumber('invitation')->name('sites.invitations.revoke');
-        Route::get('/sites/{website}/{section}', [WorkspaceController::class, 'sitePage'])->whereIn('section', ['countries', 'pages', 'events', 'sessions', 'realtime', 'sources', 'campaigns', 'devices', 'pixels'])->name('sites.section');
+        Route::get('/sites/{website}/{section}', [WorkspaceController::class, 'sitePage'])->whereIn('section', ['countries', 'pages', 'events', 'sessions', 'realtime', 'sources', 'campaigns', 'devices'])->name('sites.section');
         Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
         Route::get('/account/password', [AuthController::class, 'editPassword'])->name('password.edit');
         Route::put('/account/password', [AuthController::class, 'updatePassword'])->name('password.update');

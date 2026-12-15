@@ -20,6 +20,7 @@ use App\Analytics\Audit\ConfigurationAudit;
 use App\Analytics\Audit\Finding;
 use App\Analytics\InstanceHealth;
 use App\Installation\InstallationState;
+use App\Models\Pixel;
 use App\Models\User;
 use App\Models\Website;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,7 +101,27 @@ class ConfigurationAuditTest extends TestCase
         $ids = array_map(fn (Check $check): string => $check->id(), (new ConfigurationAudit)->checks(AuditProfile::generic()));
 
         $this->assertSame($ids, array_values(array_unique($ids)));
-        $this->assertSame(['retention.raw', 'retention.stats', 'measurement.mode_consent', 'measurement.cookie', 'measurement.address', 'sites.allowed_domains', 'sites.auto_tracking', 'instance.https', 'instance.scheduler', 'instance.backup', 'instance.version', 'instance.storage', 'access.two_factor', 'access.administrators', 'history.continuity'], $ids);
+        $this->assertSame(['retention.raw', 'retention.stats', 'measurement.mode_consent', 'measurement.cookie', 'measurement.address', 'sites.allowed_domains', 'sites.auto_tracking', 'sites.pixel_consent', 'instance.https', 'instance.scheduler', 'instance.backup', 'instance.version', 'instance.storage', 'access.two_factor', 'access.administrators', 'history.continuity'], $ids);
+    }
+
+    public function test_e_mail_pixels_are_a_point_of_attention_for_the_cnil_profile_only(): void
+    {
+        $site = Website::factory()->create(['consent_required' => false]);
+        $make = fn (string $purpose, array $extra = []) => Pixel::create($extra + ['website_id' => $site->id, 'token' => Pixel::newToken(), 'name' => $purpose, 'purpose' => $purpose, 'records' => 'event', 'event_name' => 'load']);
+        $make('page');
+        $make('email', ['revoked_at' => now()]);
+        $this->assertSame([Finding::OK, 'no active e-mail pixel'], [$this->findings(AuditProfile::cnil())['sites.pixel_consent']->status, $this->findings(AuditProfile::cnil())['sites.pixel_consent']->value]);
+
+        $make('email');
+        $make('email');
+        $cnil = $this->findings(AuditProfile::cnil())['sites.pixel_consent'];
+        $this->assertSame([Finding::ATTENTION, '2 active e-mail pixels', '/pixels'], [$cnil->status, $cnil->value, $cnil->settingUrl]);
+        $this->assertStringContainsString('consent of each recipient', $cnil->explanation);
+        $this->assertSame(Finding::OK, $this->findings()['sites.pixel_consent']->status);
+
+        // A site that requires consent records no pixel load: its e-mail pixels raise nothing.
+        $site->update(['consent_required' => true]);
+        $this->assertSame(Finding::OK, $this->findings(AuditProfile::cnil())['sites.pixel_consent']->status);
     }
 
     public function test_a_check_that_throws_becomes_an_unavailable_finding_and_the_others_still_run(): void
@@ -221,8 +242,8 @@ class ConfigurationAuditTest extends TestCase
         $this->assertSame(1, $count('from "continuity_log"'), 'One read of the log.');
         $this->assertSame(1, $count('"user_two_factor"'), 'One read for all the administrators.');
         $this->assertSame(1, $count('"websites" where "is_demo"'), 'One read for all the sites, whatever their number.');
-        // Thirteen for the audit and the shell, one for the consolidation date of the top bar.
-        $this->assertLessThanOrEqual(14, count($statements), implode("\n", $statements));
+        // Fourteen for the audit and the shell (one counts the e-mail pixels), one for the consolidation date of the top bar.
+        $this->assertLessThanOrEqual(15, count($statements), implode("\n", $statements));
     }
 
     public function test_the_page_never_calls_out_of_the_server(): void
@@ -244,7 +265,7 @@ class ConfigurationAuditTest extends TestCase
             ->has('profiles', 2)
             ->where('profiles.0.active', true)
             ->has('categories', 6)
-            ->has('findings', 15)
+            ->has('findings', 16)
             ->has('findings.0', fn (Assert $finding) => $finding->hasAll(['id', 'category', 'title', 'status', 'value', 'threshold', 'explanation', 'slug', 'setting_url']))
             ->where('counts.ok', fn ($ok) => is_int($ok))
             ->where('healthUrl', '/health')

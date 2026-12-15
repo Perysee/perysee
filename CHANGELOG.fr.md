@@ -4,7 +4,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
-> Les rapports deviennent des fichiers PDF, à la marque de chaque client.
+> Les rapports deviennent des fichiers PDF à la marque de chaque client, et des pixels de suivi mesurent là où aucun script ne tourne.
 
 ### Ajouts
 
@@ -12,6 +12,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 - Les e-mails de rapport des modules peuvent joindre leur PDF ; s’il ne peut pas être produit, l’e-mail part avec son seul lien.
 - Depuis l’accueil ou les réglages, la palette de commandes (Ctrl+K) trouve les rapports de chaque site, y compris ceux des modules, dès que l’on tape.
 - Les modules peuvent donner des mots-clés à leurs entrées de menu : la palette les trouve aussi sous d’autres mots (par exemple « ventes » pour Ventes).
+- Pixels de suivi, gratuits pour tous les sites : une image à placer dans un e-mail, dans une page pour les visiteurs sans JavaScript ou sur une autre plateforme, qui enregistre un événement ou une page vue à chaque chargement. Chaque pixel montre ses chargements par jour, la part venue d’un proxy d’images de messagerie et ses campagnes (`?c=`).
+- L’audit de configuration compte les pixels placés dans des e-mails, un point d’attention avec le profil CNIL : mesurer l’ouverture d’un e-mail demande le consentement de son destinataire.
 
 ## [0.22.2] - 2026-12-15
 

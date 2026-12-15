@@ -63,6 +63,8 @@ const title = computed(
             "sites.verify": "Installation check",
             "sites.sharing": "Sharing",
             "sites.api-tokens": "API access",
+            "sites.pixels": "Pixels",
+            pixels: "Pixels",
             "sites.team": "Team",
             invitation: "Invitation",
             funnels: "Funnels",
@@ -277,6 +279,9 @@ const paletteGroups = computed(() => {
                     ? [{ label: "Sites", icon: "i-tabler-home", keywords: ["home", "dashboard", "accueil", "overview"], to: p.value.links.dashboard, kbds: ["g", "h"], ...(p.value.screen === "dashboard" ? { active: true, suffix: "Current" } : {}) }]
                     : []),
                 { label: "All sites", icon: "i-tabler-world", keywords: ["sites", "list"], to: p.value.links["sites.index"], kbds: ["g", "s"], ...(p.value.screen === "sites.index" ? { active: true, suffix: "Current" } : {}) },
+                ...(p.value.links.pixels
+                    ? [{ label: "Pixels", icon: "i-tabler-square-dot", keywords: ["pixel", "tracking pixel", "e-mail", "email", "newsletter", "noscript", "ouverture"], to: p.value.links.pixels, ...(p.value.screen === "pixels" ? { active: true, suffix: "Current" } : {}) }]
+                    : []),
                 ...(p.value.links["sites.create"]
                     ? [{ label: "Add site", icon: "i-tabler-plus", keywords: ["new", "create", "ajouter", "nouveau"], to: p.value.links["sites.create"] }]
                     : []),
