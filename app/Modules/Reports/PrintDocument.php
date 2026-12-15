@@ -120,7 +120,8 @@ final class PrintDocument
             $change = $metric['change'] ?? null;
             $changeHtml = $change === null ? '' : '<span class="change '.($change < 0 ? 'down' : ($change > 0 ? 'up' : '')).'">'.self::e(($change < 0 ? '−' : ($change > 0 ? '+' : '')).rtrim(rtrim(number_format(abs($change), 1, '.', ''), '0'), '.').' %').'</span>';
             $note = isset($metric['note']) && $metric['note'] !== '' ? '<span class="note">'.self::e($metric['note']).'</span>' : '';
-            $cells .= '<div class="metric"><span class="label">'.self::e($metric['label']).'</span><span class="value">'.self::e($metric['value']).'</span>'.$changeHtml.$note.'</div>';
+            $trend = $changeHtml.$note !== '' ? '<span class="trend">'.$changeHtml.$note.'</span>' : '';
+            $cells .= '<div class="metric"><span class="label">'.self::e($metric['label']).'</span><span class="value">'.self::e($metric['value']).'</span>'.$trend.'</div>';
         }
 
         return '<div class="metrics">'.$cells.'</div>';
@@ -155,9 +156,16 @@ final class PrintDocument
             return '<p class="muted">'.self::e($empty).'</p>';
         }
         $head = implode('', array_map(fn (string $column, int $i): string => '<th'.($i > 0 ? ' class="num"' : '').'>'.self::e($column).'</th>', $columns, array_keys($columns)));
+        // A count per row: its share shows as a soft bar behind the label, like the breakdowns of the interface.
+        $values = count($columns) === 2 ? array_map(fn (array $row): ?float => self::count($row[1] ?? null), $rows) : [];
+        $max = $values !== [] && ! in_array(null, $values, true) ? max($values) : 0.0;
         $body = '';
-        foreach ($rows as $row) {
-            $body .= '<tr class="row">'.implode('', array_map(fn (mixed $cell, int $i): string => '<td'.($i > 0 ? ' class="num"' : '').'>'.self::e($cell ?? '—').'</td>', $row, array_keys($row))).'</tr>';
+        foreach ($rows as $r => $row) {
+            $body .= '<tr class="row">'.implode('', array_map(function (mixed $cell, int $i) use ($values, $max, $r): string {
+                $bar = $i === 0 && $max > 0 ? '<span class="share" style="width:'.round(max(1.0, $values[$r] / $max * 100), 1).'%"></span>' : '';
+
+                return '<td'.($i > 0 ? ' class="num"' : '').'>'.$bar.'<span class="cell">'.self::e($cell ?? '—').'</span></td>';
+            }, $row, array_keys($row))).'</tr>';
         }
 
         return '<table><thead><tr>'.$head.'</tr></thead><tbody>'.$body.'</tbody></table>';
@@ -177,13 +185,24 @@ final class PrintDocument
     }
 
     /** @param  list<array<string, mixed>>  $items */
+    /** A count written for people ("1 200", "87") as a number; null for anything else. */
+    private static function count(mixed $value): ?float
+    {
+        if (is_int($value) || is_float($value)) {
+            return (float) $value;
+        }
+        $digits = is_string($value) ? preg_replace('/[\s\x{00A0}\x{202F},]/u', '', $value) : null;
+
+        return is_string($digits) && preg_match('/^\d+(\.\d+)?$/D', $digits) ? (float) $digits : null;
+    }
+
     private static function itemsHtml(array $items): string
     {
         $html = '';
         foreach ($items as $item) {
             $tone = $item['tone'];
             $detail = isset($item['detail']) && $item['detail'] !== '' ? '<p class="detail">'.self::e($item['detail']).'</p>' : '';
-            $html .= '<li class="item tone-'.$tone.'"><p class="item-title"><span class="dot"></span>'.self::e($item['title']).'</p><p>'.nl2br(self::e($item['text']), false).'</p>'.$detail.'</li>';
+            $html .= '<li class="item tone-'.$tone.'"><span class="dot"></span><div><p class="item-title">'.self::e($item['title']).'</p><p>'.nl2br(self::e($item['text']), false).'</p>'.$detail.'</div></li>';
         }
 
         return '<ul class="items">'.$html.'</ul>';
@@ -200,7 +219,9 @@ final class PrintDocument
     {
         $brand = app(ModuleExtensions::class)->branding($this->site);
         $accent = $brand['accent'] ?? '#0066CC';
-        $logo = $brand['logo'] ? '<img class="logo" src="'.self::e($brand['logo']).'" alt="'.self::e($brand['name']).'">' : '<p class="brand">'.self::e($brand['name']).'</p>';
+        $logo = $brand['logo']
+            ? '<img class="logo" src="'.self::e($brand['logo']).'" alt="'.self::e($brand['name']).'">'
+            : '<p class="brand"><span class="mark">'.self::e(mb_strtoupper(mb_substr($brand['name'], 0, 1))).'</span>'.self::e($brand['name']).'</p>';
         $site = $this->site ? '<p class="site">'.self::e($this->site->name).' · '.self::e($this->site->domain).'</p>' : '';
         $subtitle = $this->subtitle !== null ? '<p class="subtitle">'.self::e($this->subtitle).'</p>' : '';
         $footer = self::e($this->footer ?? $brand['name']);
@@ -209,7 +230,7 @@ final class PrintDocument
             .'<meta name="robots" content="noindex, nofollow"><title>'.self::e($this->title.($this->subtitle ? ' — '.$this->subtitle : '')).'</title>'
             .'<style>'.self::css($accent).'</style></head><body><main>'
             .($this->download !== null ? '<p class="download"><a href="'.self::e($this->download['url']).'">'.self::e($this->download['label']).'</a></p>' : '')
-            .'<header class="cover">'.$logo.'<h1>'.self::e($this->title).'</h1>'.$subtitle.$site.'</header>'
+            .'<header class="cover"><div class="bar">'.$logo.$site.'</div><h1>'.self::e($this->title).'</h1>'.$subtitle.'</header>'
             .implode('', array_map(self::blockHtml(...), $this->blocks))
             .'<footer>'.$footer.'</footer></main></body></html>';
     }
@@ -297,7 +318,7 @@ final class PrintDocument
             'chart' => self::svg($block['points']),
             'table' => self::tableHtml($block['columns'], $block['rows'], $block['empty']),
             'items' => self::itemsHtml($block['items']),
-            'notice' => '<p class="notice tone-'.$block['tone'].'">'.nl2br(self::e($block['text']), false).'</p>',
+            'notice' => '<p class="notice tone-'.$block['tone'].'"><span class="dot"></span><span>'.nl2br(self::e($block['text']), false).'</span></p>',
         };
         $heading = $block['heading'];
 
@@ -329,29 +350,39 @@ final class PrintDocument
         return '<svg class="chart" viewBox="0 0 '.$width.' '.$height.'" role="img" aria-label="'.self::e(__('Line chart')).'" xmlns="http://www.w3.org/2000/svg">'
             .'<line x1="'.$pad.'" y1="'.($height - $pad).'" x2="'.($width - $pad).'" y2="'.($height - $pad).'" class="axis"/>'
             .'<line x1="'.$pad.'" y1="'.$pad.'" x2="'.($width - $pad).'" y2="'.$pad.'" class="grid"/>'
+            .($count > 1 ? '<polygon points="'.$pad.','.($height - $pad).' '.implode(' ', $coordinates).' '.($width - $pad).','.($height - $pad).'" class="area"/>' : '')
             .'<polyline points="'.implode(' ', $coordinates).'" class="line"/>'
             .'<text x="'.$pad.'" y="'.($height - 6).'" class="tick">'.$first.'</text>'
             .'<text x="'.($width - $pad).'" y="'.($height - 6).'" class="tick end">'.$last.'</text>'
             .'<text x="'.$pad.'" y="'.($pad - 8).'" class="tick">'.$top.'</text></svg>';
     }
 
+    /** The look of the interface: neutral ink, soft panels, the accent for the chart, the shares and the brand. */
     private static function css(string $accent): string
     {
-        return '@page{size:A4;margin:16mm 14mm}*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2128;background:#f4f5f7}'
-            .'main{max-width:210mm;margin:0 auto;background:#fff;padding:18mm 16mm}h1{font-size:28px;margin:12px 0 4px}h2{font-size:16px;margin:0 0 10px;color:'.$accent.'}'
-            .'.cover{border-bottom:3px solid '.$accent.';padding-bottom:16px;margin-bottom:20px}.logo{max-height:48px;max-width:220px}.brand{font-weight:700;font-size:18px;color:'.$accent.';margin:0}'
-            .'.subtitle{font-size:16px;margin:0}.site,.muted,.note,.detail,footer{color:#646b75}.site{margin:4px 0 0}'
-            .'.block{margin:0 0 22px;break-inside:avoid;page-break-inside:avoid}.text{white-space:normal;margin:0}'
-            .'.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.metric{border:1px solid #e3e5e8;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column}'
-            .'.metric .label{font-size:12px;color:#646b75}.metric .value{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.change{font-size:12px;font-weight:600}.change.up{color:#1f7a3a}.change.down{color:#b42318}.note{font-size:11px}'
-            .'.chart{width:100%;height:auto}.chart .line{fill:none;stroke:'.$accent.';stroke-width:2.5;stroke-linejoin:round}.chart .axis{stroke:#c9cdd3}.chart .grid{stroke:#eceef1;stroke-dasharray:4 4}.chart .tick{font-size:11px;fill:#646b75}.chart .end{text-anchor:end}'
-            .'table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #eceef1;word-break:break-word}th{font-size:12px;color:#646b75;font-weight:600}.num{text-align:right;font-variant-numeric:tabular-nums}'
-            .'.items{list-style:none;margin:0;padding:0}.item{border-left:4px solid #c9cdd3;padding:6px 10px;margin:0 0 8px;break-inside:avoid}.item p{margin:0}.item-title{font-weight:600}.detail{font-size:12px}'
-            .'.tone-ok{border-color:#1f7a3a}.tone-attention,.tone-warning{border-color:#b7791f}.tone-problem{border-color:#b42318}.tone-info{border-color:'.$accent.'}'
-            .'.notice{border:1px solid #e3e5e8;border-left-width:4px;border-radius:6px;padding:10px 12px;margin:0;font-size:13px}'
-            .'footer{border-top:1px solid #e3e5e8;padding-top:10px;margin-top:24px;font-size:12px}'
-            .'.download{margin:0 0 12px;text-align:right;font-size:13px}.download a{display:inline-block;padding:6px 12px;border-radius:6px;background:'.$accent.';color:#fff;text-decoration:none;font-weight:600}'
-            .'@media print{body{background:#fff}main{max-width:none;margin:0;padding:0}a{color:inherit;text-decoration:none}.download{display:none}}';
+        return '@page{size:A4;margin:16mm 16mm}*{box-sizing:border-box}'
+            .'body{margin:0;font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#1d1d1f;background:#f2f2f4;-webkit-font-smoothing:antialiased}'
+            .'main{max-width:210mm;margin:24px auto;background:#fff;padding:16mm;border-radius:10px}p{margin:0}'
+            .'.cover{border-bottom:1px solid #e5e5e7;padding-bottom:20px;margin-bottom:28px}.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:36px}'
+            .'.logo{max-height:36px;max-width:200px;display:block}.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}'
+            .'.mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:'.$accent.';color:#fff;font-size:14px;font-weight:700}'
+            .'.site{color:#646466;font-size:12px;text-align:right}h1{font-size:34px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}.subtitle{font-size:16px;color:#646466}'
+            .'h2{font-size:15px;font-weight:600;margin:0 0 12px}.block{margin:0 0 30px;break-inside:avoid;page-break-inside:avoid}.text{white-space:normal}'
+            .'.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.metric{background:#f5f5f7;border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}'
+            .'.metric .label{font-size:12px;color:#646466}.metric .value{font-size:26px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}'
+            .'.trend{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:11px}.change{font-weight:600;color:#646466}.change.up{color:#1a6e44}.change.down{color:#b42318}.note{color:#818183}'
+            .'.chart{width:100%;height:auto;border:1px solid #e5e5e7;border-radius:6px}.chart .line{fill:none;stroke:'.$accent.';stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.chart .area{fill:'.$accent.';fill-opacity:.12;stroke:none}'
+            .'.chart .axis{stroke:#e5e5e7}.chart .grid{stroke:#efeff1;stroke-dasharray:4 4}.chart .tick{font-size:10px;fill:#646466}.chart .end{text-anchor:end}'
+            .'table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #efeff1;word-break:break-word;position:relative}'
+            .'th{font-size:11px;color:#646466;font-weight:500;border-bottom-color:#e5e5e7}tbody tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}'
+            .'.share{position:absolute;left:0;top:3px;bottom:3px;border-radius:3px;background:'.$accent.';opacity:.1}.cell{position:relative}'
+            .'.items{list-style:none;margin:0;padding:0}.item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #efeff1;break-inside:avoid}.item:last-child{border-bottom:0}.item-title{font-weight:600}.detail{font-size:12px;color:#646466}'
+            .'.dot{flex:none;width:7px;height:7px;border-radius:50%;margin-top:7px;background:#818183}'
+            .'.tone-ok .dot{background:#1a6e44}.tone-attention .dot,.tone-warning .dot{background:#8a5a00}.tone-problem .dot{background:#b42318}'
+            .'.notice{display:flex;gap:10px;background:#f5f5f7;border-radius:6px;padding:12px 16px;font-size:13px}'
+            .'footer{border-top:1px solid #e5e5e7;padding-top:10px;margin-top:28px;font-size:11px;color:#646466}.muted{color:#646466}'
+            .'.download{margin:0 0 16px;text-align:right;font-size:13px}.download a{display:inline-block;padding:7px 14px;border-radius:6px;background:'.$accent.';color:#fff;text-decoration:none;font-weight:600}'
+            .'@media print{body{background:#fff}main{max-width:none;margin:0;padding:0;border-radius:0}a{color:inherit;text-decoration:none}.download{display:none}}';
     }
 
     private static function e(mixed $value): string

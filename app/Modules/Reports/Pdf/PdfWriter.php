@@ -86,6 +86,55 @@ final class PdfWriter
     }
 
     /**
+     * A rectangle with rounded corners, like the panels of the interface.
+     *
+     * @param  array{0: float, 1: float, 2: float}|null  $fill
+     * @param  array{0: float, 1: float, 2: float}|null  $stroke
+     */
+    public function roundRect(float $x, float $y, float $width, float $height, float $radius, ?array $fill, ?array $stroke = null, float $lineWidth = 0.75): void
+    {
+        if ($fill === null && $stroke === null) {
+            return;
+        }
+        $r = max(0.0, min($radius, $width / 2, $height / 2));
+        $k = 0.5523 * $r;
+        $top = self::PAGE_HEIGHT - $y;
+        $bottom = $top - $height;
+        $right = $x + $width;
+        $path = sprintf(
+            '%1$s %2$s m %3$s %2$s l %4$s %2$s %5$s %6$s %5$s %7$s c %5$s %8$s l %5$s %9$s %4$s %10$s %3$s %10$s c %1$s %10$s l %11$s %10$s %12$s %9$s %12$s %8$s c %12$s %7$s l %12$s %6$s %11$s %2$s %1$s %2$s c h',
+            self::n($x + $r), self::n($top), self::n($right - $r), self::n($right - $r + $k), self::n($right), self::n($top - $r + $k), self::n($top - $r),
+            self::n($bottom + $r), self::n($bottom + $r - $k), self::n($bottom), self::n($x + $r - $k), self::n($x),
+        );
+        $operator = $fill !== null && $stroke !== null ? 'B' : ($fill !== null ? 'f' : 'S');
+        $this->write(sprintf('q %s%s%s w %s %s Q', $fill !== null ? self::rgb($fill).' rg ' : '', $stroke !== null ? self::rgb($stroke).' RG ' : '', self::n($lineWidth), $path, $operator));
+    }
+
+    /** @param  array{0: float, 1: float, 2: float}  $fill */
+    public function circle(float $cx, float $cy, float $radius, array $fill): void
+    {
+        $this->roundRect($cx - $radius, $cy - $radius, 2 * $radius, 2 * $radius, $radius, $fill);
+    }
+
+    /**
+     * A filled shape, such as the area under a line.
+     *
+     * @param  list<array{0: float, 1: float}>  $points
+     * @param  array{0: float, 1: float, 2: float}  $fill
+     */
+    public function polygon(array $points, array $fill): void
+    {
+        if (count($points) < 3) {
+            return;
+        }
+        $path = '';
+        foreach ($points as $i => [$x, $y]) {
+            $path .= self::n($x).' '.self::n(self::PAGE_HEIGHT - $y).($i === 0 ? ' m ' : ' l ');
+        }
+        $this->write(sprintf('q %s rg %sh f Q', self::rgb($fill), $path));
+    }
+
+    /**
      * @param  list<array{0: float, 1: float}>  $points
      * @param  array{0: float, 1: float, 2: float}  $color
      */

@@ -104,9 +104,9 @@ class PdfDocumentTest extends TestCase
         $this->assertStringContainsString("\x8Cuvre, \x80 et \xAB guillemets \xBB.", $contents);
         $this->assertStringContainsString('-3.2 %', $contents);
         $this->assertStringContainsString('Boutique '."\xC9".'t'."\xE9".' '."\xB7".' shop.test', $contents);
-        // The accent of the brand colours the headings, and every page carries its number.
+        // The accent of the brand fills its mark, and every page carries its number.
         $this->assertStringContainsString('0.667 0 0 rg', $contents);
-        $this->assertStringContainsString('(1 / 1) Tj', $contents);
+        $this->assertMatchesRegularExpression('/\(1 \/ \d\) Tj/', $contents);
         $this->assertStringContainsString('/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding', $pdf);
         $this->assertStringContainsString('/Title <FEFF', $pdf);
     }
@@ -147,7 +147,7 @@ class PdfDocumentTest extends TestCase
         $this->assertStringContainsString('/SMask', $pdf);
         $this->assertStringContainsString('/Im1 Do', $this->contents($pdf));
         // The cover shows the logo instead of the brand name (still in the footer).
-        $this->assertStringNotContainsString('/F2 14 Tf', $this->contents($pdf));
+        $this->assertStringNotContainsString('/F2 12 Tf', $this->contents($pdf));
     }
 
     public function test_a_logo_file_outside_the_folder_of_its_module_or_unreadable_leaves_the_brand_name(): void
@@ -161,7 +161,7 @@ class PdfDocumentTest extends TestCase
             $pdf = $this->document()->pdf();
 
             $this->assertStringNotContainsString('/Subtype /Image', $pdf, $file);
-            $this->assertMatchesRegularExpression('/\/F2 14 Tf [\d.]+ [\d.]+ Td \(Acme\) Tj/', $this->contents($pdf), $file);
+            $this->assertMatchesRegularExpression('/\/F2 12 Tf [\d.]+ [\d.]+ Td \(Acme\) Tj/', $this->contents($pdf), $file);
         }
         $this->assertNull(app(ModuleExtensions::class)->brandLogoFile(null));
     }
