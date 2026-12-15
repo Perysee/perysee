@@ -127,6 +127,24 @@ class PdfDocumentTest extends TestCase
         $this->assertStringContainsString("({$pages} / {$pages}) Tj", $this->contents($pdf));
     }
 
+    public function test_words_in_a_table_and_a_long_footer_wrap_instead_of_being_cut(): void
+    {
+        $this->brand(['name' => 'Agency']);
+        $pdf = PrintDocument::make('Settings', null)
+            ->table('How the site is measured', ['Setting', 'Value'], [['Cookie', 'Yes, specific to the site, kept 30 min at most, renewed at each page view and never past the session lifetime']])
+            ->footer(str_repeat('A footer that says a lot about the document. ', 3).'Last words.')
+            ->pdf();
+        $contents = $this->contents($pdf);
+
+        $this->assertValidStructure($pdf);
+        // Every word of the value is there, over several lines: none is replaced by an ellipsis.
+        $this->assertStringContainsString('session lifetime) Tj', $contents);
+        $this->assertStringContainsString('(Yes, specific to the site', $contents);
+        $this->assertStringNotContainsString("\x85) Tj", $contents);
+        // The footer takes a second line before anything is shortened.
+        $this->assertStringContainsString('Last words.) Tj', $contents);
+    }
+
     public function test_the_logo_file_of_the_brand_is_drawn_with_its_transparency(): void
     {
         $image = imagecreatetruecolor(800, 200);

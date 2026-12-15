@@ -138,7 +138,12 @@ final class PdfFonts
     /** One line, shortened with an ellipsis when it is wider than $width. */
     public static function truncate(string $text, string $font, float $size, float $width): string
     {
-        $bytes = self::encode(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        return self::clip(self::encode(preg_replace('/\s+/u', ' ', $text) ?? $text), $font, $size, $width);
+    }
+
+    /** WinAnsi bytes on one line, shortened with an ellipsis when they are wider than $width. */
+    public static function clip(string $bytes, string $font, float $size, float $width): string
+    {
         if (self::width($bytes, $font, $size) <= $width) {
             return $bytes;
         }

@@ -32,6 +32,8 @@ final class PdfLayout
     /** Lowest point of the content; the footer sits below. */
     private const BOTTOM = 784.0;
 
+    private const CELL_LINES = 3;
+
     private const WIDTH = PdfWriter::PAGE_WIDTH - 2 * self::LEFT;
 
     private const RADIUS = 4.0;
@@ -274,19 +276,17 @@ final class PdfLayout
             return;
         }
         $count = max(1, count($columns));
-        $valueWidth = $count === 1 ? 0.0 : min(90.0, self::WIDTH * 0.45 / ($count - 1));
-        $widths = [self::WIDTH - ($count - 1) * $valueWidth, ...array_fill(0, $count - 1, $valueWidth)];
+        $rows = array_map(fn (array $row): array => array_map(fn (mixed $cell): string => $cell === null ? '—' : (string) $cell, array_values($row)), $rows);
+        $widths = self::widths($columns, $rows);
         $values = $count === 2 ? array_map(fn (array $row): ?float => self::number($row[1] ?? null), $rows) : [];
         $shares = $values !== [] && ! in_array(null, $values, true) && max($values) > 0 ? $values : [];
-        $rowHeight = 20.0;
-        $this->room($this->headingHeight($heading) + $rowHeight * (count($rows) + 1));
+        $this->room($this->headingHeight($heading) + 20.0 * (min(count($rows), 3) + 1));
         $this->heading($heading);
-        $this->row($columns, $widths, PdfFonts::REGULAR, 8, self::DIM, null, 18);
+        $this->row($columns, $widths, PdfFonts::REGULAR, 8, self::DIM, null);
         $this->pdf->line(self::LEFT, $this->y, self::LEFT + self::WIDTH, $this->y, self::BORDER, 0.75);
         foreach ($rows as $i => $row) {
-            $this->room($rowHeight);
             $share = $shares !== [] ? $shares[$i] / max($shares) : null;
-            $this->row(array_map(fn (mixed $cell): string => $cell === null ? '—' : (string) $cell, array_values($row)), $widths, PdfFonts::REGULAR, 9, self::INK, $share, $rowHeight);
+            $this->row($row, $widths, PdfFonts::REGULAR, 9, self::INK, $share);
             if ($i < count($rows) - 1) {
                 $this->pdf->line(self::LEFT, $this->y, self::LEFT + self::WIDTH, $this->y, self::HAIRLINE, 0.6);
             }
@@ -299,19 +299,58 @@ final class PdfLayout
      * @param  list<float>  $widths
      * @param  array{0: float, 1: float, 2: float}  $color
      */
-    private function row(array $cells, array $widths, string $font, float $size, array $color, ?float $share, float $height): void
+    private function row(array $cells, array $widths, string $font, float $size, array $color, ?float $share): void
     {
+        // A long value wraps over at most three lines, the last one shortened: nothing runs into the next column.
+        $lines = [];
+        foreach ($widths as $i => $width) {
+            $wrapped = PdfFonts::wrap($cells[$i] ?? '', $font, $size, $width - 12);
+            if (count($wrapped) > self::CELL_LINES) {
+                $wrapped = [...array_slice($wrapped, 0, self::CELL_LINES - 1), PdfFonts::clip(implode(' ', array_slice($wrapped, self::CELL_LINES - 1)), $font, $size, $width - 12)];
+            }
+            $lines[$i] = $wrapped;
+        }
+        $leading = $size + 2.5;
+        $height = max($share === null && $font === PdfFonts::REGULAR && $size < 9 ? 18.0 : 20.0, max(array_map('count', $lines)) * $leading + 8);
+        $this->room($height);
         if ($share !== null) {
             $this->pdf->roundRect(self::LEFT, $this->y + 3, max(2.0, ($widths[0] - 8) * $share), $height - 6, 2, self::tint($this->accent, 0.1));
         }
         $x = self::LEFT;
         foreach ($widths as $i => $width) {
-            $text = PdfFonts::truncate($cells[$i] ?? '', $font, $size, $width - 12);
-            $at = $i === 0 ? $x + 6 : $x + $width - 6 - PdfFonts::width($text, $font, $size);
-            $this->pdf->text($at, $this->y + $height / 2 + $size * 0.35, $text, $font, $size, $color);
+            $top = $this->y + ($height - count($lines[$i]) * $leading) / 2 + $size * 0.85;
+            foreach ($lines[$i] as $n => $text) {
+                $at = $i === 0 ? $x + 6 : $x + $width - 6 - PdfFonts::width($text, $font, $size);
+                $this->pdf->text($at, $top + $n * $leading, $text, $font, $size, $color);
+            }
             $x += $width;
         }
         $this->y += $height;
+    }
+
+    /**
+     * The width of each column: counts keep a narrow column on the right, words get the room they need, up to a
+     * share of the page, and the first column takes the rest.
+     *
+     * @param  list<string>  $columns
+     * @param  list<list<string>>  $rows
+     * @return list<float>
+     */
+    private static function widths(array $columns, array $rows): array
+    {
+        $count = max(1, count($columns));
+        if ($count === 1) {
+            return [self::WIDTH];
+        }
+        $widths = [0.0];
+        for ($i = 1; $i < $count; $i++) {
+            $cells = [(string) ($columns[$i] ?? ''), ...array_map(fn (array $row): string => $row[$i] ?? '', $rows)];
+            $natural = max(array_map(fn (string $cell): float => PdfFonts::width(PdfFonts::encode($cell), PdfFonts::REGULAR, 9), $cells)) + 14;
+            $widths[] = min(max($natural, 60.0), self::WIDTH * 0.55 / ($count - 1));
+        }
+        $widths[0] = self::WIDTH - array_sum($widths);
+
+        return $widths;
     }
 
     /** Findings with a dot of their tone, like the status dots of the interface. */
@@ -374,11 +413,16 @@ final class PdfLayout
     private function footers(): void
     {
         $total = $this->pdf->pageCount();
-        $footer = PdfFonts::truncate($this->footer, PdfFonts::REGULAR, 7.5, self::WIDTH - 70);
+        $footer = PdfFonts::wrap($this->footer, PdfFonts::REGULAR, 7.5, self::WIDTH - 70);
+        if (count($footer) > 2) {
+            $footer = [$footer[0], PdfFonts::clip(implode(' ', array_slice($footer, 1)), PdfFonts::REGULAR, 7.5, self::WIDTH - 70)];
+        }
         for ($page = 0; $page < $total; $page++) {
             $this->pdf->usePage($page);
             $this->pdf->line(self::LEFT, self::BOTTOM + 16, self::LEFT + self::WIDTH, self::BOTTOM + 16, self::BORDER, 0.6);
-            $this->pdf->text(self::LEFT, self::BOTTOM + 30, $footer, PdfFonts::REGULAR, 7.5, self::DIM);
+            foreach ($footer as $n => $line) {
+                $this->pdf->text(self::LEFT, self::BOTTOM + 30 + $n * 9.5, $line, PdfFonts::REGULAR, 7.5, self::DIM);
+            }
             $number = PdfFonts::encode(($page + 1).' / '.$total);
             $this->pdf->text(self::LEFT + self::WIDTH - PdfFonts::width($number, PdfFonts::REGULAR, 7.5), self::BOTTOM + 30, $number, PdfFonts::REGULAR, 7.5, self::DIM);
         }
