@@ -26,7 +26,7 @@ final class CpanelProvisioner
 {
     private const MINIMUM_PHP = 83;
 
-    public function __construct(private readonly UapiClient $uapi) {}
+    public function __construct(private readonly UapiClient $uapi, private readonly Crontab $crontab = new Crontab) {}
 
     public function provision(string $domain, string $target): Provisioned
     {
@@ -83,11 +83,11 @@ final class CpanelProvisioner
      */
     public function schedule(Provisioned $resources, string $target): array
     {
-        $command = 'cd '.escapeshellarg(rtrim($target, '/')).' && '.escapeshellarg($resources->phpCli).' artisan schedule:run >> storage/logs/cron.log 2>&1';
+        $line = '* * * * * cd '.escapeshellarg(rtrim($target, '/')).' && '.escapeshellarg($resources->phpCli).' artisan schedule:run >> storage/logs/cron.log 2>&1';
         try {
-            $this->uapi->call('Cron', 'add_line', ['command' => $command, 'minute' => '*', 'hour' => '*', 'day' => '*', 'month' => '*', 'weekday' => '*']);
+            $this->crontab->add($line);
         } catch (ProvisioningException $exception) {
-            return ["The cron job could not be added ({$exception->getMessage()}). Add this line in cPanel > Cron Jobs yourself: * * * * * {$command}"];
+            return ["The cron job could not be added ({$exception->getMessage()}). Add this line in cPanel > Cron Jobs yourself: {$line}"];
         }
 
         return [];
@@ -178,6 +178,10 @@ final class CpanelProvisioner
         try {
             $versions = (array) $this->uapi->call('LangPHP', 'php_get_installed_versions');
         } catch (ProvisioningException $exception) {
+            if (str_contains(strtolower($exception->getMessage()), 'multiphp')) {
+                return [null, 'This account has no MultiPHP Manager: its PHP is chosen in cPanel > Select PHP Version (CloudLinux), for every site of the account. Check that it is 8.3 or later.'];
+            }
+
             return [null, "The installed PHP versions could not be read ({$exception->getMessage()}). Select PHP 8.3 or later for the domain in cPanel."];
         }
         $best = null;

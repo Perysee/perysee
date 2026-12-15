@@ -29,6 +29,14 @@ class CpanelProvisionerTest extends TestCase
     /** @var list<array{call: string, args: array<string, string>, stdin: bool}> */
     private array $calls = [];
 
+    /** The account's crontab, as `crontab -l` prints it; null means "no crontab for cpuser". */
+    private ?string $crontab = null;
+
+    /** Set to make `crontab -l` fail for another reason than an empty crontab, or `crontab -` refuse to write. */
+    private ?string $crontabFailure = null;
+
+    private bool $crontabRefusesWrites = false;
+
     private function ok(mixed $data = null): array
     {
         return ['result' => ['status' => 1, 'data' => $data, 'errors' => null]];
@@ -56,6 +64,9 @@ class CpanelProvisionerTest extends TestCase
         $answers = array_merge($defaults, $overrides);
         Process::fake(function (PendingProcess $process) use ($answers, $stdinSupported) {
             $command = array_values((array) $process->command);
+            if ($command[0] === 'crontab') {
+                return $this->crontabAnswer($command[1], (string) $process->input);
+            }
             $viaStdin = in_array('--input=json', $command, true);
             $words = array_values(array_filter(array_slice($command, 1), fn (string $word) => ! str_starts_with($word, '--')));
             $key = $words[0].' '.$words[1];
@@ -75,6 +86,27 @@ class CpanelProvisionerTest extends TestCase
 
             return Process::result(output: json_encode(is_callable($answer) ? $answer($args) : $answer));
         });
+    }
+
+    /** Answers `crontab -l` and `crontab -` the way the crontab command of an account does. */
+    private function crontabAnswer(string $option, string $input): mixed
+    {
+        $this->calls[] = ['call' => 'crontab '.$option, 'args' => [], 'stdin' => $option === '-', 'command' => 'crontab '.$option];
+        if ($option === '-l') {
+            if ($this->crontabFailure !== null) {
+                return Process::result(errorOutput: $this->crontabFailure, exitCode: 1);
+            }
+
+            return $this->crontab === null
+                ? Process::result(errorOutput: 'no crontab for cpuser', exitCode: 1)
+                : Process::result(output: $this->crontab);
+        }
+        if ($this->crontabRefusesWrites) {
+            return Process::result(errorOutput: 'crontab: installing new crontab failed', exitCode: 1);
+        }
+        $this->crontab = $input;
+
+        return Process::result();
     }
 
     private function provisioner(): CpanelProvisioner
@@ -250,20 +282,78 @@ class CpanelProvisionerTest extends TestCase
 
         $warnings = $this->provisioner()->schedule($resources, self::TARGET);
 
-        $cron = collect($this->calls)->firstWhere('call', 'Cron add_line');
-        $this->assertSame('* * * * *', $cron['args']['minute'].' '.$cron['args']['hour'].' '.$cron['args']['day'].' '.$cron['args']['month'].' '.$cron['args']['weekday']);
-        $this->assertSame("cd '/home/cpuser/perysee' && '/opt/cpanel/ea-php84/root/usr/bin/php' artisan schedule:run >> storage/logs/cron.log 2>&1", $cron['args']['command']);
+        $this->assertSame("* * * * * cd '/home/cpuser/perysee' && '/opt/cpanel/ea-php84/root/usr/bin/php' artisan schedule:run >> storage/logs/cron.log 2>&1\n", $this->crontab);
         $this->assertSame([], $warnings);
     }
 
-    public function test_a_cron_failure_is_reported_with_the_line_to_add_by_hand(): void
+    /** cPanel has no Cron module in UAPI (only in API 2, which a user shell may not reach): the crontab is written directly. */
+    public function test_the_cron_never_goes_through_uapi(): void
     {
-        $this->cpanel(['Cron add_line' => $this->failure('Cron is disabled')]);
+        $this->cpanel();
+        $resources = $this->provisioner()->provision('stats.example.com', self::TARGET);
+
+        $this->provisioner()->schedule($resources, self::TARGET);
+
+        $this->assertEmpty(array_filter($this->names(), fn (string $call): bool => str_starts_with($call, 'Cron ')));
+    }
+
+    public function test_the_existing_jobs_of_the_account_are_kept(): void
+    {
+        $this->cpanel();
+        $this->crontab = "MAILTO=\"\"\n*/5 * * * * /home/cpuser/other/purge.sh\n";
+        $resources = $this->provisioner()->provision('stats.example.com', self::TARGET);
+
+        $this->provisioner()->schedule($resources, self::TARGET);
+
+        $this->assertStringStartsWith("MAILTO=\"\"\n*/5 * * * * /home/cpuser/other/purge.sh\n* * * * * cd '/home/cpuser/perysee'", $this->crontab);
+    }
+
+    public function test_running_the_installer_again_does_not_add_the_job_twice(): void
+    {
+        $this->cpanel();
+        $resources = $this->provisioner()->provision('stats.example.com', self::TARGET);
+
+        $this->provisioner()->schedule($resources, self::TARGET);
+        $this->provisioner()->schedule($resources, self::TARGET);
+
+        $this->assertSame(1, substr_count((string) $this->crontab, 'schedule:run'));
+    }
+
+    public function test_an_unreadable_crontab_is_never_overwritten(): void
+    {
+        $this->cpanel();
+        $this->crontab = "*/5 * * * * /home/cpuser/other/purge.sh\n";
+        $this->crontabFailure = 'crontab: permission denied';
         $resources = $this->provisioner()->provision('stats.example.com', self::TARGET);
 
         $warnings = $this->provisioner()->schedule($resources, self::TARGET);
 
-        $this->assertStringContainsString('Cron is disabled', $warnings[0]);
-        $this->assertStringContainsString('schedule:run', $warnings[0]);
+        $this->assertNotContains('crontab -', $this->names());
+        $this->assertSame("*/5 * * * * /home/cpuser/other/purge.sh\n", $this->crontab);
+        $this->assertStringContainsString('permission denied', $warnings[0]);
+    }
+
+    public function test_a_cron_failure_is_reported_with_the_line_to_add_by_hand(): void
+    {
+        $this->cpanel();
+        $this->crontabRefusesWrites = true;
+        $resources = $this->provisioner()->provision('stats.example.com', self::TARGET);
+
+        $warnings = $this->provisioner()->schedule($resources, self::TARGET);
+
+        $this->assertStringContainsString('installing new crontab failed', $warnings[0]);
+        $this->assertStringContainsString("* * * * * cd '/home/cpuser/perysee' && '/opt/cpanel/ea-php84/root/usr/bin/php' artisan schedule:run", $warnings[0]);
+    }
+
+    /** CloudLinux accounts without the MultiPHP feature choose their PHP in Select PHP Version, for the whole account. */
+    public function test_an_account_without_multiphp_is_told_where_its_php_is_chosen(): void
+    {
+        $this->cpanel(['LangPHP php_get_installed_versions' => $this->failure('Vous ne disposez pas de la fonctionnalité « multiphp ».')]);
+
+        $resources = $this->provisioner()->provision('stats.example.com', self::TARGET);
+
+        $this->assertNotContains('LangPHP php_set_vhost_versions', $this->names());
+        $this->assertSame(PHP_BINARY, $resources->phpCli);
+        $this->assertStringContainsString('Select PHP Version', $resources->warnings[0]);
     }
 }
