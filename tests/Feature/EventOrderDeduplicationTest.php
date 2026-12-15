@@ -52,11 +52,12 @@ class EventOrderDeduplicationTest extends TestCase
     {
         $site = Website::factory()->create();
 
-        $this->event($site, ['id' => 'order-1001'])->assertNoContent();
+        // Letters outside hexadecimal: a hash, an id or a timestamp can never contain them by chance.
+        $this->event($site, ['id' => 'order-zqxw'])->assertNoContent();
 
         $row = DB::table('event_order_ids')->first();
         $this->assertSame(32, strlen($row->order_hash));
-        $this->assertStringNotContainsString('1001', json_encode([$row, DB::table('events')->first()]));
+        $this->assertStringNotContainsString('zqxw', json_encode([$row, DB::table('events')->first()]));
     }
 
     public function test_orders_are_unique_per_site_and_per_event_name(): void
