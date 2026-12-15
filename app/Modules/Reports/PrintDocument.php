@@ -54,6 +54,9 @@ final class PrintDocument
 
     private ?string $footer = null;
 
+    /** @var array{url: string, label: string}|null */
+    private ?array $download = null;
+
     /** Largest PDF attached to an e-mail, in bytes; a larger one is left out and the e-mail keeps its link. */
     public const MAX_ATTACHMENT_BYTES = 2_097_152;
 
@@ -77,6 +80,18 @@ final class PrintDocument
     public function footer(string $footer): self
     {
         $this->footer = $footer;
+
+        return $this;
+    }
+
+    /**
+     * A link to the PDF of the document at the top of the web page, hidden when the page is printed and absent from
+     * the PDF itself. Only an https address or a path of the instance is kept.
+     */
+    public function downloadLink(string $url, ?string $label = null): self
+    {
+        $this->download = (str_starts_with($url, 'https://') || (str_starts_with($url, '/') && ! str_starts_with($url, '//')))
+            && ! preg_match('/[\s"<>\\\\]/', $url) ? ['url' => $url, 'label' => $label ?? __('Download the PDF')] : null;
 
         return $this;
     }
@@ -193,6 +208,7 @@ final class PrintDocument
         return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
             .'<meta name="robots" content="noindex, nofollow"><title>'.self::e($this->title.($this->subtitle ? ' — '.$this->subtitle : '')).'</title>'
             .'<style>'.self::css($accent).'</style></head><body><main>'
+            .($this->download !== null ? '<p class="download"><a href="'.self::e($this->download['url']).'">'.self::e($this->download['label']).'</a></p>' : '')
             .'<header class="cover">'.$logo.'<h1>'.self::e($this->title).'</h1>'.$subtitle.$site.'</header>'
             .implode('', array_map(self::blockHtml(...), $this->blocks))
             .'<footer>'.$footer.'</footer></main></body></html>';
@@ -334,7 +350,8 @@ final class PrintDocument
             .'.tone-ok{border-color:#1f7a3a}.tone-attention,.tone-warning{border-color:#b7791f}.tone-problem{border-color:#b42318}.tone-info{border-color:'.$accent.'}'
             .'.notice{border:1px solid #e3e5e8;border-left-width:4px;border-radius:6px;padding:10px 12px;margin:0;font-size:13px}'
             .'footer{border-top:1px solid #e3e5e8;padding-top:10px;margin-top:24px;font-size:12px}'
-            .'@media print{body{background:#fff}main{max-width:none;margin:0;padding:0}a{color:inherit;text-decoration:none}}';
+            .'.download{margin:0 0 12px;text-align:right;font-size:13px}.download a{display:inline-block;padding:6px 12px;border-radius:6px;background:'.$accent.';color:#fff;text-decoration:none;font-weight:600}'
+            .'@media print{body{background:#fff}main{max-width:none;margin:0;padding:0}a{color:inherit;text-decoration:none}.download{display:none}}';
     }
 
     private static function e(mixed $value): string

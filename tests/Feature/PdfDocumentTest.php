@@ -201,6 +201,19 @@ class PdfDocumentTest extends TestCase
         Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'could not be drawn'));
     }
 
+    public function test_the_web_page_links_to_its_pdf_only_with_a_safe_address_and_the_pdf_does_not(): void
+    {
+        $this->brand(['name' => 'Acme']);
+
+        $html = $this->document()->downloadLink('/r/abc.pdf')->render();
+        $this->assertStringContainsString('<p class="download"><a href="/r/abc.pdf">Download the PDF</a></p>', $html);
+        $this->assertStringContainsString('.download{display:none}', $html);
+        $this->assertStringNotContainsString('Download the PDF', $this->contents($this->document()->downloadLink('/r/abc.pdf')->pdf()));
+        foreach (['javascript:alert(1)', '//evil.test/x.pdf', 'http://plain.test/x.pdf', '/x" onclick="y'] as $unsafe) {
+            $this->assertStringNotContainsString('class="download"', $this->document()->downloadLink($unsafe)->render(), $unsafe);
+        }
+    }
+
     public function test_fonts_wrap_cut_and_shorten_lines_by_their_real_width(): void
     {
         $this->assertSame(0.0, PdfFonts::width('', PdfFonts::REGULAR, 10));
