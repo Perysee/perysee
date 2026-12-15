@@ -101,7 +101,7 @@ select_mode() {
     local suggestion choice
     suggestion="$(detect_mode)"
     echo 'How do you want to install Perysee?'
-    echo '  1) cPanel  - creates the subdomain, database, PHP version and cron through UAPI (needs SSH on the account)'
+    echo '  1) cPanel  - creates the subdomain, database, PHP version check and cron (needs SSH on the account)'
     echo '  2) Docker  - builds and runs Perysee, its scheduler and MariaDB with Docker Compose'
     echo '  3) Manual  - extracts the files; you prepare the web server and the database yourself'
     prompt "Choice [$suggestion]: " choice
