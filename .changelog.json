@@ -1,0 +1,6 @@
+{
+  "mode": "unreleased",
+  "files": ["CHANGELOG.md", "CHANGELOG.fr.md"],
+  "base": "origin/develop",
+  "exempt": ["tests/**", ".github/**", "docs/**", "*.md", "**/*.md", "scripts/benchmarks/**", ".changelog.json"]
+}

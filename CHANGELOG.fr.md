@@ -1,0 +1,168 @@
+# Journal des modifications
+
+Les changements notables de Perysee Core, écrits pour celles et ceux qui l’utilisent. Chaque version dit ce qui change pour une instance ; la plus récente vient en premier.
+
+## [Unreleased]
+
+## [0.22.2] - 2026-12-15
+
+> L’installateur cPanel programme lui-même sa tâche cron, et se présente.
+
+### Changements
+
+- L’installateur s’ouvre sur le logo de Perysee et les adresses de la documentation, du support et du code source.
+
+### Corrections
+
+- Sur les hébergements cPanel sans module Cron (CloudLinux, comme o2switch), l’installateur ajoute la tâche cron du planificateur par crontab, puis vérifie qu’elle est en place.
+- Quand l’hébergeur choisit lui-même la version de PHP (sélecteur PHP de CloudLinux), l’installateur la lit et indique quelle version choisir si elle est antérieure à 8.3.
+
+## [0.22.1] - 2026-12-14
+
+> Les cartes des sites gardent leur état lisible.
+
+### Corrections
+
+- Une carte de site s’agrandit quand son état passe sur deux lignes, au lieu de le couper.
+
+## [0.22.0] - 2026-12-13
+
+> Des mises à jour qui s’installent la nuit, et qui vous le disent.
+
+- Settings › Updates peut installer seul les nouvelles versions, dans une fenêtre de deux heures la nuit : les correctifs seuls par défaut, ou les correctifs et les nouvelles fonctionnalités. Jamais une nouvelle version majeure.
+- Les modules installés depuis le catalogue suivent le même réglage : chacun est désactivé, mis à jour puis réactivé, et reste désactivé si la nouvelle version ne peut pas démarrer.
+- Les administrateurs sont prévenus par e-mail, et sur les canaux qu’ils choisissent, quand une nouvelle version sort et quand une mise à jour s’est terminée, avec son résultat.
+- Un badge « Update available » apparaît dans la barre, et le bouton Update de la page Modules ne demande plus de désactiver le module au préalable.
+
+## [0.21.0] - 2026-12-13
+
+> Interrogez l’assistant depuis les rapports.
+
+- Les tuiles de l’accueil d’un site portent un bouton Ask qui ouvre l’assistant sur la question de la tuile et la période affichée.
+- Les modules peuvent lire les tunnels, les visites des dernières minutes et des répartitions filtrées sur une source, une page, un pays ou un appareil.
+- Un écran qui ne se charge pas est réessayé avant qu’une erreur s’affiche, et la raison est inscrite dans le journal de l’instance.
+- La page Modules et l’installeur interrogent de nouveau le catalogue : une version publiée entre-temps s’affiche et s’installe.
+
+### Modules
+
+- Assistant 1.5
+- Annotations 1.5
+
+## [0.20.0] - 2026-12-13
+
+> Un seul nom par écran, et une seule façon de confirmer.
+
+- Chaque écran garde un seul nom dans le menu, dans son titre et dans la palette de commandes : Sites, Installation check, Health, General.
+- Les rapports d’objectifs et de tunnels ramènent à leur liste, et le guide de configuration propose une seule façon de passer une étape.
+- Supprimer, révoquer ou se déconnecter passe par une seule boîte de dialogue qui nomme l’action et ce qu’elle change, y compris dans les modules.
+- Les modules placent leurs pages là où elles ont leur place : Sales avec les rapports, les alertes et les rapports sous Manage.
+
+### Modules
+
+- Alertes 1.2
+- Rapports programmés 1.2
+- Rapports clients 1.1
+- Rapport de conformité 1.1
+- Vue agence 1.1
+- E-commerce 1.1
+- Annotations 1.4
+
+## [0.19.0] - 2026-12-12
+
+> Un premier site en trois étapes, et plus léger sur mutualisé.
+
+- Ajouter un site ouvre un guide : l’extrait de code ou les réglages de l’extension pour HTML, WordPress, WooCommerce et PrestaShop, puis une vérification en direct qui attend la première visite.
+- Health gagne une carte « Your hosting » : PHP, mémoire, intervalle du planificateur, disque et file d’e-mails, chacun avec ce qu’il faut changer dans cPanel.
+- Les rapports coûteux sont gardés quelques minutes et renouvelés à chaque agrégation du site : les pages s’ouvrent plus vite sur un hébergement mutualisé.
+- Avec APCu partagé par PHP, collecter un événement n’écrit plus sur le disque.
+
+### Modules
+
+- Assistant 1.1
+
+## [0.18.0] - 2026-12-11
+
+> Un seul endroit pour les réglages, et une palette de commandes plus calme.
+
+- Les réglages s’ouvrent depuis le menu de l’avatar, avec un menu latéral pour votre compte, l’instance et sa surveillance.
+- Rétention, quota de stockage, budget de stockage et base de données des pays passent dans Data & storage ; les mises à jour du logiciel ont leur propre page.
+- Health ne fait plus que surveiller : chaque avertissement mène à la page qui le corrige.
+- La palette de commandes (Ctrl+K) reste en place pendant la saisie et décrit chaque réglage qu’elle trouve.
+
+## [0.17.0] - 2026-12-11
+
+> L’assistant, les ventes, et une marque qui tient en mode sombre.
+
+- Une marque blanche garde sa couleur en mode sombre, dès le premier affichage, avec son logo sombre.
+- Les modules peuvent lire les ventes et les statistiques par le Core, et joindre un modèle sur le réseau local d’un VPS.
+- Un point d’accès d’intégration transmet les réglages du site à l’extension WordPress et au module PrestaShop.
+
+### Modules
+
+- Assistant 1.0 (bêta)
+- E-commerce 1.0 (bêta)
+
+## [0.16.0] - 2026-12-11
+
+> Des rôles pour les agences, et un portail pour leurs clients.
+
+- Deux nouveaux rôles par site : analyste, qui gère la mesure sans pouvoir casser le site, et client, qui lit seulement.
+- Les clients ont une interface allégée, le portail, décidée de nouveau à chaque page d’après leurs rôles.
+- Les modules peuvent auditer un site et produire des documents imprimables.
+
+### Modules
+
+- Vue agence
+- Rapports clients
+- Rapport de conformité
+
+## [0.15.0] - 2026-12-10
+
+> Des e-mails qui respectent les limites de votre hébergeur.
+
+- Les e-mails sortants passent par une file avec un plafond horaire : un hébergement mutualisé ne bloque jamais le compte.
+- Les modules envoient leurs requêtes sortantes par un seul client vérifié, qui refuse les adresses privées.
+- Les changements d’équipe vérifient de nouveau les droits de la personne, sous verrou.
+
+### Modules
+
+- Alertes
+- Rapports programmés
+- Canaux de notification
+
+## [0.14.0] - 2026-12-10
+
+> Des étapes de tunnel par motif, et une API pour les modules.
+
+- Une étape de tunnel peut correspondre à une page par préfixe ou par motif, pas seulement par chemin exact.
+- Les modules peuvent publier des routes d’API en lecture seule, protégées par un jeton de site.
+
+## [0.13.0] - 2026-12-10
+
+> Suivi automatique et objectifs par motif.
+
+- Par site, désactivé par défaut : les liens sortants, les téléchargements de fichiers et les pages 404 sont comptés comme événements.
+- Un objectif peut correspondre à des pages par préfixe ou avec un joker, avec un aperçu des pages qu’il compterait.
+- Les modules peuvent créer des objectifs et des tunnels, et lire des statistiques consolidées.
+
+## [0.12.0] - 2026-12-10
+
+> Plus léger sur hébergement mutualisé.
+
+- Un fichier de traceur statique, des événements envoyés par lots et toutes les tâches planifiées dans un seul processus.
+- Les caches du framework construits à l’installation et à la mise à jour.
+
+## [0.11.0] - 2026-12-09
+
+> Des notes sur les courbes et une marque par site.
+
+- Les modules peuvent tracer des notes sur les courbes et donner à un site sa propre marque.
+- Des angles arrondis dans toute l’interface, un seul état vide et un seul rythme d’espacement.
+- Une tuile de conversion lisible sur les tunnels.
+
+## [0.10.0] - 2026-12-08
+
+> Licences et modules payants.
+
+- Une instance peut être liée à une licence Pro ou Agence, qui installe ses modules.
+- La page de licence affiche l’offre, les modules qu’elle comprend et le nombre de sites.
