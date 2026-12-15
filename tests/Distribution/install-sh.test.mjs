@@ -110,3 +110,37 @@ test('no usable php explains what is needed and fails', (t) => {
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /PHP CLI 8\.3 or later/);
 });
+
+function banner(env, { terminal }) {
+    // `script` gives the banner a terminal on its standard output; without it, the output is a pipe.
+    const command = terminal ? ['script', ['-qec', `bash -c 'source "${script}"; banner'`, '/dev/null']] : ['/bin/bash', ['-c', `source "$1"; banner`, 'bash', script]];
+    return spawnSync(command[0], command[1], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH, PERYSEE_INSTALL_SOURCED: '1', ...env } });
+}
+
+test('the banner shows the logo and where to get help on a terminal', (t) => {
+    if (spawnSync('script', ['-V']).status !== 0) {
+        t.skip('the script command (util-linux) is not available');
+        return;
+    }
+    const result = banner({ TERM: 'xterm-256color' }, { terminal: true });
+
+    assert.match(result.stdout, /support@perysee\.com/);
+    assert.match(result.stdout, /https:\/\/docs\.perysee\.com/);
+    assert.match(result.stdout, /████/);
+    assert.match(result.stdout, /\x1b\[38;5;26m/);
+});
+
+test('the banner keeps its drawing but no colours with NO_COLOR', (t) => {
+    if (spawnSync('script', ['-V']).status !== 0) {
+        t.skip('the script command (util-linux) is not available');
+        return;
+    }
+    const result = banner({ TERM: 'xterm-256color', NO_COLOR: '1' }, { terminal: true });
+
+    assert.match(result.stdout, /support@perysee\.com/);
+    assert.doesNotMatch(result.stdout, /\x1b\[/);
+});
+
+test('the banner stays out of logs and pipes', () => {
+    assert.equal(banner({}, { terminal: false }).stdout, '');
+});
