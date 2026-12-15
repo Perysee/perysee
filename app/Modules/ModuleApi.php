@@ -105,4 +105,11 @@ final class ModuleApi
      * calculated for one, what arrived in the last minutes, and the filter of a breakdown.
      */
     public const FUNNELS_LIVE_SINCE = '0.21.0';
+
+    /**
+     * The first Perysee release where a printable document is also a PDF (PrintDocument::pdf, ::pdfResponse and
+     * ::pdfAttachment, drawn when a queued e-mail leaves), where a brand may give its logo as a file for it
+     * ("logo_file"), and where a menu entry of a module takes keywords for the command palette.
+     */
+    public const PDF_SINCE = '0.23.0';
 }

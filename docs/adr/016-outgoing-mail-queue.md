@@ -23,4 +23,4 @@ The idle pass of the scheduler has no query to spare (`IdleSchedulerCostTest`: 3
 - A notification by e-mail leaves within a minute instead of at once, and a burst is spread over the hours that follow instead of being refused.
 - The idle tick costs a cache read more and no query; with a database cache store, one query.
 - The home page reads the suspension flag with the heartbeat, in the same query.
-- Attachments are out of scope: a report links to a short-lived download instead.
+- Attachments are out of scope: a report links to a short-lived download instead. Amended by ADR 019 (0.23.0): a Mailable may attach a PDF drawn when the e-mail leaves, from a reference in its payload, never stored in the queue.

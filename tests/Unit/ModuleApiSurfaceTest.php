@@ -243,6 +243,11 @@ class ModuleApiSurfaceTest extends TestCase
         PrintDocument::class => [
             'const MAX_ROWS',
             'const MAX_POINTS',
+            'const MAX_ATTACHMENT_BYTES',
+            'pdf(): string',
+            'downloadLink(string $url, ?string $label = NULL): self',
+            'pdfAttachment(string $filename): ?Illuminate\\Mail\\Mailables\\Attachment',
+            'pdfResponse(string $filename, bool $download = false, int $status = 200): Illuminate\\Http\\Response',
             'static make(string $title, ?App\\Models\\Website $site = NULL): self',
             'subtitle(string $subtitle): self',
             'footer(string $footer): self',
