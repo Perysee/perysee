@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 
 /**
- * Prepares a cPanel account for Perysee through UAPI: a hostname whose document root is the application's public/
+ * Prepares a cPanel account for Perysee through UAPI, and its crontab: a hostname whose document root is the application's public/
  * directory, a dedicated database and user, a recent web PHP, and the scheduler cron. It creates, never overwrites:
  * a hostname that already exists elsewhere is refused, and a failed run removes only what it created itself.
  */

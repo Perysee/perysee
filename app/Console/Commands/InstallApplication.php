@@ -41,7 +41,7 @@ final class InstallApplication extends Command
         {--db-user= : Database user}
         {--admin-name= : Administrator name}
         {--admin-email= : Administrator email}
-        {--cpanel : Prepare a cPanel account through UAPI (hostname, database, user, PHP, cron) instead of using an existing database}
+        {--cpanel : Prepare a cPanel account (hostname, database, user, PHP, cron) instead of using an existing database}
         {--domain= : With --cpanel, the hostname to create, a one-level subdomain of a domain of the account}
         {--browser : Only prepare the installation and print the link that opens the browser installer already unlocked}';
 

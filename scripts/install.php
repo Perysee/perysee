@@ -248,7 +248,7 @@ function installationExtract(string $archive, string $directory): void
 function installPerysee(array $options): void
 {
     if (isset($options['help'])) {
-        echo "Perysee installer (PHP 8.3+, curl and zip).\nphp install.php [--mode manual] [--target /path/perysee --url https://stats.example.com --yes]\nphp install.php --mode cpanel [--target ~/perysee --domain stats.example.com --yes]  (creates the subdomain, database, user, PHP version and cron through UAPI)\nFinish: --finish browser (default; prints a private link that unlocks the browser installer), terminal (runs php artisan perysee:install) or none.\nOffline: add --archive /path/perysee.zip --checksums /path/SHA256SUMS\nPrivate GitHub: set GH_TOKEN in the environment; never pass it as an argument.\nAnother version: use its own address, https://get.perysee.com/releases/vX.Y.Z/install.sh\n";
+        echo "Perysee installer (PHP 8.3+, curl and zip).\nphp install.php [--mode manual] [--target /path/perysee --url https://stats.example.com --yes]\nphp install.php --mode cpanel [--target ~/perysee --domain stats.example.com --yes]  (creates the subdomain, database, user, PHP version and cron through cPanel)\nFinish: --finish browser (default; prints a private link that unlocks the browser installer), terminal (runs php artisan perysee:install) or none.\nOffline: add --archive /path/perysee.zip --checksums /path/SHA256SUMS\nPrivate GitHub: set GH_TOKEN in the environment; never pass it as an argument.\nAnother version: use its own address, https://get.perysee.com/releases/vX.Y.Z/install.sh\n";
 
         return;
     }
