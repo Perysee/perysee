@@ -230,9 +230,9 @@ docker_install() {
 # piped output stay plain. NO_COLOR or a dumb terminal keep the drawing without colours.
 banner() {
     [[ -t 1 ]] || return 0
-    local bold='' dim='' blue='' blue_bg='' reset=''
+    local bold='' dim='' blue='' reset=''
     if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-dumb}" != 'dumb' ]]; then
-        bold=$'\e[1m' dim=$'\e[2m' blue=$'\e[38;5;26m' blue_bg=$'\e[48;5;26m' reset=$'\e[0m'
+        bold=$'\e[1m' dim=$'\e[2m' blue=$'\e[38;5;26m' reset=$'\e[0m'
     fi
     echo
     printf '%s\n' "  ████████████"
