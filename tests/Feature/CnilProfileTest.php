@@ -137,7 +137,7 @@ class CnilProfileTest extends TestCase
             ->where('profiles.1.active', false)
             ->where('profiles.1.url', '/health/audit?profile=cnil_exemption')
             ->where('profiles.0.url', '/health/audit')
-            ->has('findings', 15));
+            ->has('findings', 16));
         $this->actingAs($admin)->get('/health/audit?profile=cnil')->assertInertia(fn (Assert $page) => $page->where('profile.id', 'generic'));
     }
 
@@ -150,7 +150,7 @@ class CnilProfileTest extends TestCase
             ->where('profile.id', 'cnil_exemption')
             ->where('profile.label', 'CNIL exemption')
             ->where('profiles.1.active', true)
-            ->has('findings', 16)
+            ->has('findings', 17)
             ->where('findings.1.id', 'retention.stats')
             ->where('findings.1.status', 'ok')
             ->where('findings.1.threshold', fn ($threshold) => str_contains($threshold, '1217 days')));

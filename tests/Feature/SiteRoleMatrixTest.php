@@ -69,6 +69,9 @@ class SiteRoleMatrixTest extends TestCase
         'sites.api-tokens.destroy' => 'manageApiTokens',
         'sites.tracking' => 'seeSetup',
         'sites.verify' => 'seeSetup',
+        'sites.pixels' => 'seeSetup',
+        'sites.pixels.store' => 'manageMeasurement',
+        'sites.pixels.revoke' => 'manageMeasurement',
         'sites.verify.probe' => 'update',
         'sites.onboarding' => 'update',
         'sites.onboarding.status' => 'update',
@@ -95,7 +98,7 @@ class SiteRoleMatrixTest extends TestCase
     private const PORTAL_REFUSED = ['sites.goals.preview', 'demo.show'];
 
     /** Values for the other parameters of a route; a missing record answers 404, which is not a 403. */
-    private const PARAMETERS = ['funnel' => 999, 'goal' => 999, 'report' => 999, 'link' => 'missing', 'token' => 999, 'member' => 999, 'invitation' => 999, 'section' => 'pages'];
+    private const PARAMETERS = ['funnel' => 999, 'goal' => 999, 'report' => 999, 'link' => 'missing', 'token' => 999, 'member' => 999, 'invitation' => 999, 'pixel' => 999, 'section' => 'pages'];
 
     protected function setUp(): void
     {

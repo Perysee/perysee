@@ -4,7 +4,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
-> Reports become PDF files, in the brand of each client.
+> Reports become PDF files in the brand of each client, and tracking pixels measure where no script runs.
 
 ### Added
 
@@ -12,6 +12,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 - Report e-mails of modules can carry their PDF as an attachment; when it cannot be drawn, the e-mail leaves with its link only.
 - From the home page or the settings, the command palette (Ctrl+K) finds the reports of every site, those of modules included, once you type.
 - Modules can give their menu entries keywords, so the command palette also finds them in other words (for example "ventes" for Sales).
+- Tracking pixels, free for every site: an image to put in an e-mail, in a page for visitors without JavaScript or on another platform, that records an event or a page view at each load. Each pixel shows its loads per day, the part that came through a mail image proxy and its campaigns (`?c=`).
+- The configuration audit counts the pixels placed in e-mails, a point of attention with the CNIL profile, since measuring the opening of an e-mail needs the consent of its recipient.
 
 ## [0.22.2] - 2026-12-15
 

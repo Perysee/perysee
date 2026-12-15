@@ -38,7 +38,7 @@ final class RetentionPurge
     /** The tables of each target, in the order they are emptied. */
     public const TARGETS = [
         'events' => ['events', 'goal_sessions'],
-        'stats' => ['stats_daily', 'stats_hourly', 'stats_dimension_daily', 'stats_goal_daily'],
+        'stats' => ['stats_daily', 'stats_hourly', 'stats_dimension_daily', 'stats_goal_daily', 'pixel_daily'],
         'segments' => ['stats_segment_daily', 'stats_segment_hourly'],
         'sessions' => ['measured_sessions', 'segment_sessions'],
         'share-links' => ['share_links'],

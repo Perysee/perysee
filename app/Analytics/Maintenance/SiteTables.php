@@ -48,6 +48,7 @@ final class SiteTables
         'event_order_ids' => ['order_hash'],
         'collection_diagnostics' => ['bucket_start', 'cause'],
         'continuity_log' => ['id'],
+        'pixel_daily' => ['pixel_id', 'stat_date', 'campaign'],
     ];
 
     /**

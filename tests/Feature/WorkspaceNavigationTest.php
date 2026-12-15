@@ -36,11 +36,11 @@ class WorkspaceNavigationTest extends TestCase
         $this->get('/sites')->assertOk()->assertInertia(fn (Assert $page) => $page->where('docsUrl', rtrim(config('perysee.docs_url'), '/'))->where('repositoryUrl', 'https://github.com/Perysee/perysee'));
     }
 
-    public function test_global_pages_have_workspace_navigation_and_pixels_placeholder(): void
+    public function test_global_pages_have_workspace_navigation_and_the_pixels_of_the_workspace(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
         $this->actingAs($admin)->get('/sites')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.index')->where('auth.is_admin', true)->where('links.settings', '/settings')->where('links', fn ($links) => $links['password.edit'] === '/account/password'));
-        $this->get('/pixels')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'placeholder')->where('title', 'Pixels'));
+        $this->get('/pixels')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'pixels')->where('pixels', []));
         $this->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'dashboard'));
         $this->get('/settings')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'settings')->has('settings'));
     }
@@ -59,7 +59,7 @@ class WorkspaceNavigationTest extends TestCase
         $this->actingAs($user)->get('/sites/'.$site->id)->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.home')->where('website.id', $site->id)->missing('snippet'));
         $this->get('/sites/'.$site->id.'/tracking')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.tracking')->where('snippet', fn (string $snippet) => str_contains($snippet, 'data-site="'.$site->public_id.'"')));
         foreach (['events', 'sessions', 'realtime', 'pixels'] as $section) {
-            $this->get('/sites/'.$site->id.'/'.$section)->assertOk()->assertInertia(fn (Assert $page) => $page->where('website.id', $site->id)->where('screen', $section === 'pixels' ? 'placeholder' : 'sites.show'));
+            $this->get('/sites/'.$site->id.'/'.$section)->assertOk()->assertInertia(fn (Assert $page) => $page->where('website.id', $site->id)->where('screen', $section === 'pixels' ? 'sites.pixels' : 'sites.show'));
         }
     }
 
