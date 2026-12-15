@@ -11,7 +11,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkChanges, findSection, isExempt, parseSections, release } from '../../scripts/changelog.mjs'
+import { checkChanges, findSection, isExempt, parseSections, release, withoutSilentCommits } from '../../scripts/changelog.mjs'
 
 const core = { mode: 'unreleased', files: ['CHANGELOG.md', 'CHANGELOG.fr.md'], exempt: ['tests/**', '.github/**', 'docs/**', '*.md'] }
 
@@ -67,7 +67,7 @@ test('tests, CI and docs alone need no line', () => {
   assert.deepEqual(checkChanges({ config: core, changed, read: files(snapshot, snapshot) }), [])
 })
 
-test('the "Changelog: none" escape lifts the check', () => {
+test('the no-changelog label (CHANGELOG_SKIP) lifts the check', () => {
   const snapshot = { 'CHANGELOG.md': before, 'CHANGELOG.fr.md': before }
   assert.deepEqual(checkChanges({ config: core, changed: ['app/Foo.php'], read: files(snapshot, snapshot), skip: true }), [])
 })
@@ -124,4 +124,13 @@ test('extracting a version gives its title and lines, ready for the release note
   const section = findSection(before, '0.22.2')
   assert.equal(section.date, '2026-12-14')
   assert.equal(section.body, '> The cPanel installer adds the cron itself.\n\n### Fixed\n- The cron is added through crontab.')
+})
+
+test('"Changelog: none" only silences the files of the commits that carry it', () => {
+  const log = [
+    '\x1erefactor: move a helper\n\nChangelog: none\n\x1f\napp/Helper.php\nscripts/tool.mjs\n',
+    '\x1efeat: faster reports\n\x1f\napp/Reports.php\napp/Helper.php\n',
+  ].join('')
+  const changed = ['app/Helper.php', 'scripts/tool.mjs', 'app/Reports.php', 'app/NotCommitted.php']
+  assert.deepEqual(withoutSilentCommits(changed, log), ['app/Helper.php', 'app/Reports.php', 'app/NotCommitted.php'])
 })

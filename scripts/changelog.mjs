@@ -18,8 +18,9 @@
 //   mode "modules"     every change to modules/<id>/ raises the version in its module.json and adds the
 //                      "## [X.Y.Z] - YYYY-MM-DD" section of that version to modules/<id>/CHANGELOG.md.
 //
-// Changes that only touch the paths of `exempt` (tests, CI, internal docs) need no line, and a commit whose message
-// carries the trailer "Changelog: none" (a refactor nobody can see) lifts the check for the whole range.
+// Changes that only touch the paths of `exempt` (tests, CI, internal docs) need no line, nor do the files that only
+// commits with the trailer "Changelog: none" touched (a refactor nobody can see). CHANGELOG_SKIP=1 lifts the check
+// (the PR label no-changelog in CI).
 //
 //   node scripts/changelog.mjs check [--base <ref>]          exit 1 with what to write when a line is missing
 //   node scripts/changelog.mjs extract <version> [--file F]  print the section of a version (release notes)
@@ -140,6 +141,22 @@ function checkModules({ counted, read }) {
   return problems
 }
 
+/**
+ * Drops the files that only commits with the trailer "Changelog: none" touched. `log` is the output of
+ * `git log --format=%x1e%B%x1f --name-only`: per commit, a record separator, the message, a unit separator, the files.
+ * Files not committed yet always count.
+ */
+export function withoutSilentCommits(changed, log) {
+  const silent = new Set()
+  const spoken = new Set()
+  for (const record of log.split('\x1e').filter((part) => part.includes('\x1f'))) {
+    const [message, names] = record.split('\x1f')
+    const target = /^Changelog: none\s*$/im.test(message) ? silent : spoken
+    for (const name of names.split('\n').map((line) => line.trim()).filter(Boolean)) target.add(name)
+  }
+  return changed.filter((path) => spoken.has(path) || !silent.has(path))
+}
+
 /** Turns "## [Unreleased]" into "## [version] - date" and opens an empty one above it. */
 export function release(text, version, date) {
   if (!VERSION.test(version)) throw new Error(`${version} is not a version such as 1.2.3.`)
@@ -186,9 +203,9 @@ function main(argv) {
       .split('\n')
       .concat(git(['ls-files', '--others', '--exclude-standard'], root).split('\n'))
       .filter(Boolean)
-    const messages = git(['log', '--format=%B', `${mergeBase}..HEAD`], root)
-    const skip = process.env.CHANGELOG_SKIP === '1' || /^Changelog: none\s*$/im.test(messages)
-    const problems = checkChanges({ config, changed, read: readAt(root, mergeBase), skip })
+    const log = git(['log', '--format=%x1e%B%x1f', '--name-only', `${mergeBase}..HEAD`], root)
+    const skip = process.env.CHANGELOG_SKIP === '1'
+    const problems = checkChanges({ config, changed: withoutSilentCommits(changed, log), read: readAt(root, mergeBase), skip })
     if (problems.length) {
       console.error('The changelog does not describe this change yet:')
       for (const problem of problems) console.error(`  - ${problem}`)
