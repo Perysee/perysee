@@ -18,17 +18,27 @@ namespace App\Modules\Reports;
 use App\Models\Website;
 use App\Modules\ModuleApi;
 use App\Modules\ModuleExtensions;
+use App\Modules\Reports\Pdf\PdfImage;
+use App\Modules\Reports\Pdf\PdfLayout;
 use Illuminate\Http\Response;
+use Illuminate\Mail\Mailables\Attachment;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * A printable A4 document built from plain data: a cover in the brand of the site, then blocks (text, key figures,
  * a line chart, tables, findings, notices). Modules never write markup: the Core escapes every value, so a comment
- * typed by an agency or a page path read from the statistics cannot inject anything. "Save as PDF" in the browser
- * turns it into a PDF (no PDF library in the Core, ADR 017).
+ * typed by an agency or a page path read from the statistics cannot inject anything.
+ *
+ * The same document is also a PDF file ({@see pdf()}, {@see pdfResponse()}, {@see pdfAttachment()}), written by the
+ * Core without any library or font file (ADR 019): the brand logo when its module gives a raster file, the accent,
+ * the blocks in the same order, and the page numbers.
  *
  * Usage: `PrintDocument::make('Monthly report', $site)->subtitle('November 2026')->metrics([...])->response()`.
  *
- * @api Part of module API 1, available from the Perysee release named by {@see ModuleApi::PRINT_DOCUMENT_SINCE}.
+ * @api Part of module API 1, available from the Perysee release named by {@see ModuleApi::PRINT_DOCUMENT_SINCE};
+ *      the PDF from {@see ModuleApi::PDF_SINCE}.
  */
 final class PrintDocument
 {
@@ -44,7 +54,10 @@ final class PrintDocument
 
     private ?string $footer = null;
 
-    /** @var list<string> rendered and escaped blocks */
+    /** Largest PDF attached to an e-mail, in bytes; a larger one is left out and the e-mail keeps its link. */
+    public const MAX_ATTACHMENT_BYTES = 2_097_152;
+
+    /** @var list<array<string, mixed>> the blocks, as data: the HTML page and the PDF are drawn from them */
     private array $blocks = [];
 
     private function __construct(private readonly string $title, private readonly ?Website $site) {}
@@ -71,11 +84,21 @@ final class PrintDocument
     /** A paragraph; line breaks are kept. */
     public function text(?string $heading, string $text): self
     {
-        return $this->block($heading, '<p class="text">'.nl2br(self::e($text), false).'</p>');
+        $this->blocks[] = ['type' => 'text', 'heading' => $heading, 'text' => $text];
+
+        return $this;
     }
 
     /** @param list<array{label: string, value: string|int|float, change?: float|null, note?: string|null}> $metrics */
     public function metrics(array $metrics, ?string $heading = null): self
+    {
+        $this->blocks[] = ['type' => 'metrics', 'heading' => $heading, 'metrics' => array_values($metrics)];
+
+        return $this;
+    }
+
+    /** @param  list<array<string, mixed>>  $metrics */
+    private static function metricsHtml(array $metrics): string
     {
         $cells = '';
         foreach ($metrics as $metric) {
@@ -85,13 +108,15 @@ final class PrintDocument
             $cells .= '<div class="metric"><span class="label">'.self::e($metric['label']).'</span><span class="value">'.self::e($metric['value']).'</span>'.$changeHtml.$note.'</div>';
         }
 
-        return $this->block($heading, '<div class="metrics">'.$cells.'</div>');
+        return '<div class="metrics">'.$cells.'</div>';
     }
 
     /** @param list<array{label: string, value: int|float}> $points */
     public function chart(string $heading, array $points): self
     {
-        return $this->block($heading, self::svg(array_slice($points, 0, self::MAX_POINTS)));
+        $this->blocks[] = ['type' => 'chart', 'heading' => $heading, 'points' => array_values(array_slice($points, 0, self::MAX_POINTS)), 'empty' => __('Nothing in this period.')];
+
+        return $this;
     }
 
     /**
@@ -100,16 +125,27 @@ final class PrintDocument
      */
     public function table(string $heading, array $columns, array $rows, ?string $empty = null): self
     {
+        $this->blocks[] = ['type' => 'table', 'heading' => $heading, 'columns' => array_values($columns), 'rows' => array_values(array_map('array_values', array_slice($rows, 0, self::MAX_ROWS))), 'empty' => $empty ?? __('Nothing in this period.')];
+
+        return $this;
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @param  list<list<string|int|float|null>>  $rows
+     */
+    private static function tableHtml(array $columns, array $rows, string $empty): string
+    {
         if ($rows === []) {
-            return $this->block($heading, '<p class="muted">'.self::e($empty ?? __('Nothing in this period.')).'</p>');
+            return '<p class="muted">'.self::e($empty).'</p>';
         }
         $head = implode('', array_map(fn (string $column, int $i): string => '<th'.($i > 0 ? ' class="num"' : '').'>'.self::e($column).'</th>', $columns, array_keys($columns)));
         $body = '';
-        foreach (array_slice($rows, 0, self::MAX_ROWS) as $row) {
+        foreach ($rows as $row) {
             $body .= '<tr class="row">'.implode('', array_map(fn (mixed $cell, int $i): string => '<td'.($i > 0 ? ' class="num"' : '').'>'.self::e($cell ?? '—').'</td>', $row, array_keys($row))).'</tr>';
         }
 
-        return $this->block($heading, '<table><thead><tr>'.$head.'</tr></thead><tbody>'.$body.'</tbody></table>');
+        return '<table><thead><tr>'.$head.'</tr></thead><tbody>'.$body.'</tbody></table>';
     }
 
     /**
@@ -119,21 +155,30 @@ final class PrintDocument
      */
     public function items(?string $heading, array $items): self
     {
+        $items = array_map(fn (array $item): array => [...$item, 'tone' => in_array($item['tone'] ?? 'info', self::TONES, true) ? ($item['tone'] ?? 'info') : 'info'], array_values($items));
+        $this->blocks[] = ['type' => 'items', 'heading' => $heading, 'items' => $items];
+
+        return $this;
+    }
+
+    /** @param  list<array<string, mixed>>  $items */
+    private static function itemsHtml(array $items): string
+    {
         $html = '';
         foreach ($items as $item) {
-            $tone = in_array($item['tone'] ?? 'info', self::TONES, true) ? ($item['tone'] ?? 'info') : 'info';
+            $tone = $item['tone'];
             $detail = isset($item['detail']) && $item['detail'] !== '' ? '<p class="detail">'.self::e($item['detail']).'</p>' : '';
             $html .= '<li class="item tone-'.$tone.'"><p class="item-title"><span class="dot"></span>'.self::e($item['title']).'</p><p>'.nl2br(self::e($item['text']), false).'</p>'.$detail.'</li>';
         }
 
-        return $this->block($heading, '<ul class="items">'.$html.'</ul>');
+        return '<ul class="items">'.$html.'</ul>';
     }
 
     public function notice(string $text, string $tone = 'info'): self
     {
-        $tone = in_array($tone, self::TONES, true) ? $tone : 'info';
+        $this->blocks[] = ['type' => 'notice', 'heading' => null, 'text' => $text, 'tone' => in_array($tone, self::TONES, true) ? $tone : 'info'];
 
-        return $this->block(null, '<p class="notice tone-'.$tone.'">'.nl2br(self::e($text), false).'</p>');
+        return $this;
     }
 
     public function render(): string
@@ -149,7 +194,7 @@ final class PrintDocument
             .'<meta name="robots" content="noindex, nofollow"><title>'.self::e($this->title.($this->subtitle ? ' — '.$this->subtitle : '')).'</title>'
             .'<style>'.self::css($accent).'</style></head><body><main>'
             .'<header class="cover">'.$logo.'<h1>'.self::e($this->title).'</h1>'.$subtitle.$site.'</header>'
-            .implode('', $this->blocks)
+            .implode('', array_map(self::blockHtml(...), $this->blocks))
             .'<footer>'.$footer.'</footer></main></body></html>';
     }
 
@@ -164,11 +209,83 @@ final class PrintDocument
             ->header('Cache-Control', 'private, no-store');
     }
 
-    private function block(?string $heading, string $html): self
+    /** The document as a PDF file. */
+    public function pdf(): string
     {
-        $this->blocks[] = '<section class="block">'.($heading !== null && $heading !== '' ? '<h2>'.self::e($heading).'</h2>' : '').$html.'</section>';
+        $brand = app(ModuleExtensions::class)->branding($this->site);
+        $logo = app(ModuleExtensions::class)->brandLogoFile($this->site);
 
-        return $this;
+        return (new PdfLayout(
+            title: $this->title,
+            subtitle: $this->subtitle,
+            siteLine: $this->site ? $this->site->name.' · '.$this->site->domain : null,
+            brand: ['name' => $brand['name'], 'accent' => $brand['accent'], 'logo' => $logo !== null ? PdfImage::fromBytes($logo) : null],
+            footer: $this->footer ?? $brand['name'],
+            blocks: $this->blocks,
+        ))->render();
+    }
+
+    /**
+     * The PDF, shown by the browser, or downloaded when $download is true. $filename is reduced to letters, digits,
+     * dots, dashes and underscores, and ends in .pdf.
+     */
+    public function pdfResponse(string $filename, bool $download = false, int $status = 200): Response
+    {
+        return response($this->pdf(), $status)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', ($download ? 'attachment' : 'inline').'; filename="'.self::filename($filename).'"')
+            ->header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+            ->header('X-Content-Type-Options', 'nosniff')
+            ->header('X-Robots-Tag', 'noindex, nofollow')
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * The PDF as an attachment of a queued e-mail, for the attachments() method of its Mailable: it is drawn when the
+     * e-mail leaves, never stored in the queue (ADR 016, as amended). Null when the drawing fails or the file is
+     * larger than {@see MAX_ATTACHMENT_BYTES}: the e-mail then leaves without it, and the failure is logged.
+     */
+    public function pdfAttachment(string $filename): ?Attachment
+    {
+        try {
+            $pdf = $this->pdf();
+        } catch (Throwable $exception) {
+            Log::warning('A PDF attachment could not be drawn; the e-mail leaves without it.', ['exception' => $exception]);
+
+            return null;
+        }
+        if (strlen($pdf) > self::MAX_ATTACHMENT_BYTES) {
+            Log::warning('A PDF attachment is too large; the e-mail leaves without it.', ['bytes' => strlen($pdf)]);
+
+            return null;
+        }
+
+        return Attachment::fromData(fn (): string => $pdf, self::filename($filename))->withMime('application/pdf');
+    }
+
+    private static function filename(string $filename): string
+    {
+        $name = preg_replace('/\.pdf$/i', '', $filename) ?? '';
+        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', Str::ascii($name)), '-.');
+
+        return mb_substr($name !== '' ? $name : 'document', 0, 100).'.pdf';
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private static function blockHtml(array $block): string
+    {
+        $html = match ($block['type']) {
+            'text' => '<p class="text">'.nl2br(self::e($block['text']), false).'</p>',
+            'metrics' => self::metricsHtml($block['metrics']),
+            'chart' => self::svg($block['points']),
+            'table' => self::tableHtml($block['columns'], $block['rows'], $block['empty']),
+            'items' => self::itemsHtml($block['items']),
+            'notice' => '<p class="notice tone-'.$block['tone'].'">'.nl2br(self::e($block['text']), false).'</p>',
+        };
+        $heading = $block['heading'];
+
+        return '<section class="block">'.($heading !== null && $heading !== '' ? '<h2>'.self::e($heading).'</h2>' : '').$html.'</section>';
     }
 
     /** @param list<array{label: string, value: int|float}> $points */

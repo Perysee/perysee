@@ -4,10 +4,12 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
-> The command palette reaches every report from anywhere.
+> Reports become PDF files, in the brand of each client.
 
 ### Added
 
+- Printable reports of modules (client reports, compliance attestations, scheduled reports) can be downloaded as a PDF file, drawn by Perysee itself on any host, with the logo, colour and name of the brand.
+- Report e-mails of modules can carry their PDF as an attachment; when it cannot be drawn, the e-mail leaves with its link only.
 - From the home page or the settings, the command palette (Ctrl+K) finds the reports of every site, those of modules included, once you type.
 - Modules can give their menu entries keywords, so the command palette also finds them in other words (for example "ventes" for Sales).
 

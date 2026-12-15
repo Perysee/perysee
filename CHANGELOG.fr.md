@@ -4,10 +4,12 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
-> La palette de commandes atteint chaque rapport, où que l’on soit.
+> Les rapports deviennent des fichiers PDF, à la marque de chaque client.
 
 ### Ajouts
 
+- Les rapports imprimables des modules (rapports client, attestations de conformité, rapports programmés) se téléchargent en PDF, produit par Perysee lui-même sur tout hébergement, avec le logo, la couleur et le nom de la marque.
+- Les e-mails de rapport des modules peuvent joindre leur PDF ; s’il ne peut pas être produit, l’e-mail part avec son seul lien.
 - Depuis l’accueil ou les réglages, la palette de commandes (Ctrl+K) trouve les rapports de chaque site, y compris ceux des modules, dès que l’on tape.
 - Les modules peuvent donner des mots-clés à leurs entrées de menu : la palette les trouve aussi sous d’autres mots (par exemple « ventes » pour Ventes).
 
