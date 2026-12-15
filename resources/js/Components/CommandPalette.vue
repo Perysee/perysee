@@ -53,10 +53,11 @@ watch([searchTerm, open], async () => {
             : "No results.";
     }, 120);
 });
+// A group marked searchOnly (a long list, such as the reports of every site) shows once the person types.
 const prepared = computed(() =>
     props.groups
-        .filter((group) => group.items.length)
-        .map((group) => ({ ...group, items: group.items.map(go) })),
+        .filter((group) => group.items.length && !(group.searchOnly && !searchTerm.value.trim()))
+        .map(({ searchOnly, ...group }) => ({ ...group, items: group.items.map(go) })),
 );
 </script>
 <template>

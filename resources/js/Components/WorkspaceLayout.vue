@@ -25,7 +25,7 @@ import ConfirmDialog from "./ConfirmDialog.vue";
 import NavFlag from "./NavFlag.vue";
 import SectionMenu from "./SectionMenu.vue";
 import { menuUi } from "../menu-ui.mjs";
-import { reportItems } from "../palette.mjs";
+import { reportItems, siteReportItems } from "../palette.mjs";
 import { applyColorMode } from "../color-mode.mjs";
 import { initials, siteAvatar } from "../site-avatar.mjs";
 const page = usePage(),
@@ -102,6 +102,7 @@ const moduleItems = (zone, place = null) =>
     (p.value.modules?.navigation?.[zone] ?? []).filter((item) => place === null || (item.place ?? "modules") === place).map((item) => ({
         label: item.label,
         icon: item.icon,
+        keywords: item.keywords ?? [],
         to: item.url,
         active: p.value.currentUrl === item.url,
     }));
@@ -250,6 +251,7 @@ const paletteGroups = computed(() => {
         { id: "sections", label: "This site", items: siteEntries.value.map((item) => (item.active ? { ...item, suffix: "Current" } : item)) },
         { id: "period", label: "Period", items: report.period },
         { id: "filters", label: "AI sources and browsers", items: report.filters },
+        ...(hasSite.value ? [] : [{ id: "reports", label: "Reports", searchOnly: true, items: siteReportItems(p.value.navigation) }]),
         {
             id: "sites",
             label: "Sites",

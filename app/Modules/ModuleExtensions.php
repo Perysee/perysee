@@ -37,7 +37,7 @@ final class ModuleExtensions
 
     public function __construct(private ModuleScope $scope) {}
 
-    /** @var array<string, list<array{module: string, label: string, icon: string, route: string}>> */
+    /** @var array<string, list<array{module: string, label: string, icon: string, route: string, place: string, keywords: list<string>}>> */
     private array $navigation = ['workspace' => [], 'admin' => [], 'site' => []];
 
     /** @var array<string, Closure(Request): array<string, mixed>> */
@@ -57,14 +57,48 @@ final class ModuleExtensions
 
     public const MAX_MARKERS = 100;
 
-    public function addNavigation(string $module, string $zone, string $label, string $icon, string $route, string $place = 'modules'): void
+    /** Words a module may add so the command palette finds its entry: at most 8, each up to 40 characters. */
+    public const MAX_KEYWORDS = 8;
+
+    public const MAX_KEYWORD_LENGTH = 40;
+
+    /**
+     * @param  array<int, mixed>  $keywords
+     */
+    public function addNavigation(string $module, string $zone, string $label, string $icon, string $route, string $place = 'modules', array $keywords = []): void
     {
         if (! in_array($zone, self::ZONES, true)) {
             throw new InvalidArgumentException("Unknown navigation zone \"{$zone}\". Use one of: ".implode(', ', self::ZONES).'.');
         }
         // An unknown place is not an error: a newer module keeps working, its entry listed under Modules.
         $place = in_array($place, self::PLACES, true) ? $place : 'modules';
-        $this->navigation[$zone][] = ['module' => $module, 'label' => $label, 'icon' => $icon, 'route' => $route, 'place' => $place];
+        $this->navigation[$zone][] = ['module' => $module, 'label' => $label, 'icon' => $icon, 'route' => $route, 'place' => $place, 'keywords' => self::keywords($keywords)];
+    }
+
+    /**
+     * Keywords are search aids, never an error: what is not a short string is dropped.
+     *
+     * @param  array<int, mixed>  $keywords
+     * @return list<string>
+     */
+    private static function keywords(array $keywords): array
+    {
+        $kept = [];
+        foreach ($keywords as $keyword) {
+            if (! is_string($keyword)) {
+                continue;
+            }
+            $keyword = trim($keyword);
+            if ($keyword === '' || mb_strlen($keyword) > self::MAX_KEYWORD_LENGTH || in_array($keyword, $kept, true)) {
+                continue;
+            }
+            $kept[] = $keyword;
+            if (count($kept) === self::MAX_KEYWORDS) {
+                break;
+            }
+        }
+
+        return $kept;
     }
 
     /**
@@ -209,11 +243,29 @@ final class ModuleExtensions
                 'label' => $item['label'],
                 'icon' => $item['icon'],
                 'place' => $item['place'],
+                'keywords' => $item['keywords'],
                 'url' => $zone === 'site' ? route($item['route'], $site) : route($item['route']),
             ], $items));
         }
 
         return $zones;
+    }
+
+    /**
+     * The reports modules add to a site (place "reports"), for the command palette outside that site.
+     *
+     * @return list<array{label: string, icon: string, keywords: list<string>, url: string}>
+     */
+    public function siteReports(Website $site): array
+    {
+        $reports = array_filter($this->navigation['site'], fn (array $item): bool => $item['place'] === 'reports' && $this->scope->isActiveFor($item['module'], $site));
+
+        return array_values(array_map(fn (array $item): array => [
+            'label' => $item['label'],
+            'icon' => $item['icon'],
+            'keywords' => $item['keywords'],
+            'url' => route($item['route'], $site, false),
+        ], $reports));
     }
 
     /**

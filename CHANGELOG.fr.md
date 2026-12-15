@@ -4,6 +4,13 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> La palette de commandes atteint chaque rapport, où que l’on soit.
+
+### Ajouts
+
+- Depuis l’accueil ou les réglages, la palette de commandes (Ctrl+K) trouve les rapports de chaque site, y compris ceux des modules, dès que l’on tape.
+- Les modules peuvent donner des mots-clés à leurs entrées de menu : la palette les trouve aussi sous d’autres mots (par exemple « ventes » pour Ventes).
+
 ## [0.22.2] - 2026-12-15
 
 > L’installateur cPanel programme lui-même sa tâche cron, et se présente.
