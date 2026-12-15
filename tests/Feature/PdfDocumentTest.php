@@ -145,6 +145,16 @@ class PdfDocumentTest extends TestCase
         $this->assertStringContainsString('Last words.) Tj', $contents);
     }
 
+    public function test_a_table_without_column_names_has_no_header_row(): void
+    {
+        $this->brand(['name' => 'Agency']);
+        $document = PrintDocument::make('Sections', null)->table('Example tips', ['', ''], [['Period', '2026-11-01 to 2026-11-30']]);
+
+        $this->assertStringNotContainsString('<thead>', $document->render());
+        $this->assertStringNotContainsString('/F1 8 Tf', $this->contents($document->pdf()));
+        $this->assertStringContainsString('<thead>', PrintDocument::make('Pages', null)->table('Top pages', ['Page', 'Views'], [['/', 1]])->render());
+    }
+
     public function test_the_logo_file_of_the_brand_is_drawn_with_its_transparency(): void
     {
         $image = imagecreatetruecolor(800, 200);

@@ -136,6 +136,8 @@ final class PrintDocument
     }
 
     /**
+     * A table; columns all named '' make a plain list of labels and values, without a header row.
+     *
      * @param  list<string>  $columns
      * @param  list<list<string|int|float|null>>  $rows
      */
@@ -168,7 +170,10 @@ final class PrintDocument
             }, $row, array_keys($row))).'</tr>';
         }
 
-        return '<table><thead><tr>'.$head.'</tr></thead><tbody>'.$body.'</tbody></table>';
+        // Columns with no name at all: a plain list of label and value, without a header row.
+        $thead = implode('', $columns) === '' ? '' : '<thead><tr>'.$head.'</tr></thead>';
+
+        return '<table>'.$thead.'<tbody>'.$body.'</tbody></table>';
     }
 
     /**

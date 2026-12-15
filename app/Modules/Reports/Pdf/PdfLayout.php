@@ -282,8 +282,10 @@ final class PdfLayout
         $shares = $values !== [] && ! in_array(null, $values, true) && max($values) > 0 ? $values : [];
         $this->room($this->headingHeight($heading) + 20.0 * (min(count($rows), 3) + 1));
         $this->heading($heading);
-        $this->row($columns, $widths, PdfFonts::REGULAR, 8, self::DIM, null);
-        $this->pdf->line(self::LEFT, $this->y, self::LEFT + self::WIDTH, $this->y, self::BORDER, 0.75);
+        if (implode('', $columns) !== '') {
+            $this->row($columns, $widths, PdfFonts::REGULAR, 8, self::DIM, null);
+            $this->pdf->line(self::LEFT, $this->y, self::LEFT + self::WIDTH, $this->y, self::BORDER, 0.75);
+        }
         foreach ($rows as $i => $row) {
             $share = $shares !== [] ? $shares[$i] / max($shares) : null;
             $this->row($row, $widths, PdfFonts::REGULAR, 9, self::INK, $share);
