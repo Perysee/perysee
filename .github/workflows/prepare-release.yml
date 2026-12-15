@@ -60,6 +60,8 @@ jobs:
           branch="release/v$VERSION"
           sed -i "s/'version' => '[^']*'/'version' => '$VERSION'/" config/perysee.php
           git diff --quiet && { echo "::error::config/perysee.php was not changed."; exit 1; }
+          # [Unreleased] becomes the dated section of this version; an empty one stops the release.
+          node scripts/changelog.mjs release "$VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
@@ -71,7 +73,14 @@ jobs:
             echo
             echo "Before merging: the checks are green, the maintainers' feature register is up to date, and any migration is additive (instances cannot roll the database back)."
             echo
-            echo "### Changes since ${last:-the beginning}"
+            echo "### Release notes (from CHANGELOG.md)"
+            echo
+            node scripts/changelog.mjs extract "$VERSION"
+            echo
+            echo "<details><summary>Commits since ${last:-the beginning}</summary>"
+            echo
             git log --no-merges --pretty='- %s' ${last:+"$last"..HEAD~1} | head -n 100
+            echo
+            echo "</details>"
           } > "$RUNNER_TEMP/body.md"
           gh pr create --base main --head "$branch" --title "chore(release): v$VERSION" --body-file "$RUNNER_TEMP/body.md"
