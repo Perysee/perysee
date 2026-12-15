@@ -37,6 +37,9 @@ class CpanelProvisionerTest extends TestCase
 
     private bool $crontabRefusesWrites = false;
 
+    /** What `selectorctl --user-current` prints on a CloudLinux account; null when the command does not exist. */
+    private ?string $selector = null;
+
     private function ok(mixed $data = null): array
     {
         return ['result' => ['status' => 1, 'data' => $data, 'errors' => null]];
@@ -64,6 +67,11 @@ class CpanelProvisionerTest extends TestCase
         $answers = array_merge($defaults, $overrides);
         Process::fake(function (PendingProcess $process) use ($answers, $stdinSupported) {
             $command = array_values((array) $process->command);
+            if ($command[0] === 'selectorctl') {
+                $this->calls[] = ['call' => 'selectorctl', 'args' => [], 'stdin' => false, 'command' => implode(' ', $command)];
+
+                return $this->selector === null ? Process::result(errorOutput: 'selectorctl: command not found', exitCode: 127) : Process::result(output: $this->selector);
+            }
             if ($command[0] === 'crontab') {
                 return $this->crontabAnswer($command[1], (string) $process->input);
             }
@@ -354,6 +362,27 @@ class CpanelProvisionerTest extends TestCase
 
         $this->assertNotContains('LangPHP php_set_vhost_versions', $this->names());
         $this->assertSame(PHP_BINARY, $resources->phpCli);
+        $this->assertStringContainsString('Select PHP Version', $resources->warnings[0]);
+    }
+
+    public function test_a_cloudlinux_php_that_qualifies_needs_no_warning(): void
+    {
+        $this->cpanel(['LangPHP php_get_installed_versions' => $this->failure('Vous ne disposez pas de la fonctionnalité « multiphp ».')]);
+        $this->selector = "8.4\t8.4.28\t/opt/alt/php84/usr/bin/php-cgi\n";
+
+        $resources = $this->provisioner()->provision('stats.example.com', self::TARGET);
+
+        $this->assertSame([], $resources->warnings);
+    }
+
+    public function test_a_cloudlinux_php_that_is_too_old_is_named_in_the_warning(): void
+    {
+        $this->cpanel(['LangPHP php_get_installed_versions' => $this->failure('Vous ne disposez pas de la fonctionnalité « multiphp ».')]);
+        $this->selector = "8.1\t8.1.34\t/opt/alt/php81/usr/bin/php-cgi\n";
+
+        $resources = $this->provisioner()->provision('stats.example.com', self::TARGET);
+
+        $this->assertStringContainsString('PHP 8.1', $resources->warnings[0]);
         $this->assertStringContainsString('Select PHP Version', $resources->warnings[0]);
     }
 }

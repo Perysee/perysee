@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Installation\Cpanel;
 
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 
 /**
@@ -179,7 +180,7 @@ final class CpanelProvisioner
             $versions = (array) $this->uapi->call('LangPHP', 'php_get_installed_versions');
         } catch (ProvisioningException $exception) {
             if (str_contains(strtolower($exception->getMessage()), 'multiphp')) {
-                return [null, 'This account has no MultiPHP Manager: its PHP is chosen in cPanel > Select PHP Version (CloudLinux), for every site of the account. Check that it is 8.3 or later.'];
+                return [null, $this->cloudLinuxPhpWarning()];
             }
 
             return [null, "The installed PHP versions could not be read ({$exception->getMessage()}). Select PHP 8.3 or later for the domain in cPanel."];
@@ -197,6 +198,25 @@ final class CpanelProvisioner
         }
 
         return [$best, null];
+    }
+
+    /**
+     * Without MultiPHP, CloudLinux sets one PHP for every site of the account. Its version is read, never changed:
+     * changing it would also change the other sites.
+     */
+    private function cloudLinuxPhpWarning(): ?string
+    {
+        $where = 'cPanel > Select PHP Version (CloudLinux), which applies to every site of the account';
+        $result = Process::timeout(30)->run(['selectorctl', '--user-current']);
+        if ($result->successful() && preg_match('/^(\d+)\.(\d+)\s/', trim($result->output()).' ', $match) === 1) {
+            if ((int) ($match[1].$match[2]) >= self::MINIMUM_PHP) {
+                return null;
+            }
+
+            return "The web PHP of this account is PHP {$match[1]}.{$match[2]}; Perysee needs 8.3 or later. Choose it in {$where}.";
+        }
+
+        return "This account has no MultiPHP Manager: its PHP is chosen in {$where}. Check that it is 8.3 or later.";
     }
 
     private function selectWebPhp(Provisioned $resources, string $version): void
