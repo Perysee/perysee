@@ -26,7 +26,7 @@
 //   node scripts/changelog.mjs extract <version> [--file F]  print the section of a version (release notes)
 //   node scripts/changelog.mjs release <version> [--date D]  turn [Unreleased] into the dated version section
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -144,7 +144,6 @@ function checkModules({ counted, read }) {
 /**
  * Drops the files that only commits with the trailer "Changelog: none" touched. `log` is the output of
  * `git log --format=%x1e%B%x1f --name-only`: per commit, a record separator, the message, a unit separator, the files.
- * Files not committed yet always count.
  */
 export function withoutSilentCommits(changed, log) {
   const silent = new Set()
@@ -177,9 +176,8 @@ function git(args, cwd) {
 
 function readAt(root, ref) {
   return (path, side) => {
-    if (side === 'head') return existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : null
     try {
-      return git(['show', `${ref}:${path}`], root)
+      return git(['show', `${side === 'head' ? 'HEAD' : ref}:${path}`], root)
     } catch {
       return null
     }
@@ -199,10 +197,8 @@ function main(argv) {
   if (command === 'check') {
     const base = option(args, '--base') ?? config.base ?? 'origin/main'
     const mergeBase = git(['merge-base', base, 'HEAD'], root).trim()
-    const changed = git(['diff', '--name-only', mergeBase], root)
-      .split('\n')
-      .concat(git(['ls-files', '--others', '--exclude-standard'], root).split('\n'))
-      .filter(Boolean)
+    // What a push sends: the commits, never the files left uncommitted.
+    const changed = git(['diff', '--name-only', mergeBase, 'HEAD'], root).split('\n').filter(Boolean)
     const log = git(['log', '--format=%x1e%B%x1f', '--name-only', `${mergeBase}..HEAD`], root)
     const skip = process.env.CHANGELOG_SKIP === '1'
     const problems = checkChanges({ config, changed: withoutSilentCommits(changed, log), read: readAt(root, mergeBase), skip })
