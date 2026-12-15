@@ -1,13 +1,25 @@
 <?php
 
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 declare(strict_types=1);
 
 namespace App\Installation\Cpanel;
 
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 
 /**
- * Prepares a cPanel account for Perysee through UAPI: a hostname whose document root is the application's public/
+ * Prepares a cPanel account for Perysee through UAPI, and its crontab: a hostname whose document root is the application's public/
  * directory, a dedicated database and user, a recent web PHP, and the scheduler cron. It creates, never overwrites:
  * a hostname that already exists elsewhere is refused, and a failed run removes only what it created itself.
  */
@@ -15,7 +27,7 @@ final class CpanelProvisioner
 {
     private const MINIMUM_PHP = 83;
 
-    public function __construct(private readonly UapiClient $uapi) {}
+    public function __construct(private readonly UapiClient $uapi, private readonly Crontab $crontab = new Crontab) {}
 
     public function provision(string $domain, string $target): Provisioned
     {
@@ -72,11 +84,11 @@ final class CpanelProvisioner
      */
     public function schedule(Provisioned $resources, string $target): array
     {
-        $command = 'cd '.escapeshellarg(rtrim($target, '/')).' && '.escapeshellarg($resources->phpCli).' artisan schedule:run >> storage/logs/cron.log 2>&1';
+        $line = '* * * * * cd '.escapeshellarg(rtrim($target, '/')).' && '.escapeshellarg($resources->phpCli).' artisan schedule:run >> storage/logs/cron.log 2>&1';
         try {
-            $this->uapi->call('Cron', 'add_line', ['command' => $command, 'minute' => '*', 'hour' => '*', 'day' => '*', 'month' => '*', 'weekday' => '*']);
+            $this->crontab->add($line);
         } catch (ProvisioningException $exception) {
-            return ["The cron job could not be added ({$exception->getMessage()}). Add this line in cPanel > Cron Jobs yourself: * * * * * {$command}"];
+            return ["The cron job could not be added ({$exception->getMessage()}). Add this line in cPanel > Cron Jobs yourself: {$line}"];
         }
 
         return [];
@@ -167,6 +179,10 @@ final class CpanelProvisioner
         try {
             $versions = (array) $this->uapi->call('LangPHP', 'php_get_installed_versions');
         } catch (ProvisioningException $exception) {
+            if (str_contains(strtolower($exception->getMessage()), 'multiphp')) {
+                return [null, $this->cloudLinuxPhpWarning()];
+            }
+
             return [null, "The installed PHP versions could not be read ({$exception->getMessage()}). Select PHP 8.3 or later for the domain in cPanel."];
         }
         $best = null;
@@ -182,6 +198,25 @@ final class CpanelProvisioner
         }
 
         return [$best, null];
+    }
+
+    /**
+     * Without MultiPHP, CloudLinux sets one PHP for every site of the account. Its version is read, never changed:
+     * changing it would also change the other sites.
+     */
+    private function cloudLinuxPhpWarning(): ?string
+    {
+        $where = 'cPanel > Select PHP Version (CloudLinux), which applies to every site of the account';
+        $result = Process::timeout(30)->run(['selectorctl', '--user-current']);
+        if ($result->successful() && preg_match('/^(\d+)\.(\d+)\s/', trim($result->output()).' ', $match) === 1) {
+            if ((int) ($match[1].$match[2]) >= self::MINIMUM_PHP) {
+                return null;
+            }
+
+            return "The web PHP of this account is PHP {$match[1]}.{$match[2]}; Perysee needs 8.3 or later. Choose it in {$where}.";
+        }
+
+        return "This account has no MultiPHP Manager: its PHP is chosen in {$where}. Check that it is 8.3 or later.";
     }
 
     private function selectWebPhp(Provisioned $resources, string $version): void

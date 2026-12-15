@@ -1,3 +1,14 @@
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 // Full-page captures through the Chrome DevTools protocol, for side-by-side visual checks.
 // Usage: node scripts/visual-capture.mjs <url> <name> [--out=storage/app/visual] [--widths=1440,1000,560,390]
 // Chrome is expected on http://127.0.0.1:9222 (PERYSEE_CDP overrides it).

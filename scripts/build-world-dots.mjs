@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 // Draws the dotted world of the site home from the Natural Earth geometry of public/maps/world.json (public domain):
 // a 10 px grid over 1200 x 470, one 6 px square wherever the centre of the cell is on land, plus the centre of every
 // country for its bubble. Writes resources/js/home/world-dots.generated.mjs. Run it after changing the map.

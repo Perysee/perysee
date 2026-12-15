@@ -1,3 +1,14 @@
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 export function queryUrl(base, values = {}) {
     // A path in, a path out: an address with a protocol is an external link for Nuxt UI and reloads the page.
     const isPath = !/^[a-z][a-z0-9+.-]*:/i.test(base) && !base.startsWith('//');

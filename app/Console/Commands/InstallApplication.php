@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 declare(strict_types=1);
 
 namespace App\Console\Commands;
@@ -30,7 +41,7 @@ final class InstallApplication extends Command
         {--db-user= : Database user}
         {--admin-name= : Administrator name}
         {--admin-email= : Administrator email}
-        {--cpanel : Prepare a cPanel account through UAPI (hostname, database, user, PHP, cron) instead of using an existing database}
+        {--cpanel : Prepare a cPanel account (hostname, database, user, PHP, cron) instead of using an existing database}
         {--domain= : With --cpanel, the hostname to create, a one-level subdomain of a domain of the account}
         {--browser : Only prepare the installation and print the link that opens the browser installer already unlocked}';
 

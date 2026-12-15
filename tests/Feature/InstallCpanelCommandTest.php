@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 namespace Tests\Feature;
 
 use App\Installation\Cpanel\UapiClient;
@@ -48,6 +59,20 @@ class InstallCpanelCommandTest extends TestCase
             'DomainInfo domains_data' => $this->ok(['main_domain' => ['domain' => 'example.com', 'documentroot' => '/home/cpuser/public_html'], 'addon_domains' => [], 'sub_domains' => [], 'parked_domains' => []]),
         ], $overrides);
         Process::fake(function (PendingProcess $process) use ($answers) {
+            $command = array_values((array) $process->command);
+            if ($command[0] === 'crontab') {
+                // The account's crontab: empty at first, then what the installer wrote.
+                $key = 'crontab '.$command[1];
+                $this->calls[$key] = ($this->calls[$key] ?? 0) + 1;
+                $this->callList[] = $key;
+                if ($command[1] === '-') {
+                    $this->crontab = (string) $process->input;
+
+                    return Process::result();
+                }
+
+                return $this->crontab === '' ? Process::result(errorOutput: 'no crontab for cpuser', exitCode: 1) : Process::result(output: $this->crontab);
+            }
             $words = array_values(array_filter(array_slice(array_values((array) $process->command), 1), fn (string $word) => ! str_starts_with($word, '--')));
             $key = $words[0].' '.$words[1];
             $this->calls[$key] = ($this->calls[$key] ?? 0) + 1;
@@ -59,6 +84,8 @@ class InstallCpanelCommandTest extends TestCase
 
     /** @var list<string> */
     private array $callList = [];
+
+    private string $crontab = '';
 
     private function mockConnection(): void
     {
@@ -84,8 +111,9 @@ class InstallCpanelCommandTest extends TestCase
         $this->assertTrue(User::firstOrFail()->is_admin);
         $this->assertTrue(app(InstallationState::class)->isLocked());
         $this->assertSame(1, $this->calls['SubDomain addsubdomain']);
-        $this->assertSame(1, $this->calls['Cron add_line']);
-        $this->assertLessThan(array_search('Cron add_line', $this->callList), array_search('Mysql set_privileges_on_database', $this->callList));
+        $this->assertSame(1, $this->calls['crontab -']);
+        $this->assertStringContainsString('artisan schedule:run', $this->crontab);
+        $this->assertLessThan(array_search('crontab -', $this->callList), array_search('Mysql set_privileges_on_database', $this->callList));
     }
 
     public function test_a_failure_after_provisioning_removes_what_was_created_and_keeps_the_instance_installable(): void
@@ -101,7 +129,7 @@ class InstallCpanelCommandTest extends TestCase
         $this->assertSame(1, $this->calls['SubDomain delsubdomain']);
         $this->assertSame(1, $this->calls['Mysql delete_user']);
         $this->assertSame(1, $this->calls['Mysql delete_database']);
-        $this->assertArrayNotHasKey('Cron add_line', $this->calls);
+        $this->assertArrayNotHasKey('crontab -', $this->calls);
         $this->assertDatabaseCount('users', 0);
         $this->assertFalse(app(InstallationState::class)->isLocked());
     }

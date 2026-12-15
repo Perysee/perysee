@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 declare(strict_types=1);
 
 const PERYSEE_REPOSITORY = 'Perysee/perysee';
@@ -237,7 +248,7 @@ function installationExtract(string $archive, string $directory): void
 function installPerysee(array $options): void
 {
     if (isset($options['help'])) {
-        echo "Perysee installer (PHP 8.3+, curl and zip).\nphp install.php [--mode manual] [--target /path/perysee --url https://stats.example.com --yes]\nphp install.php --mode cpanel [--target ~/perysee --domain stats.example.com --yes]  (creates the subdomain, database, user, PHP version and cron through UAPI)\nFinish: --finish browser (default; prints a private link that unlocks the browser installer), terminal (runs php artisan perysee:install) or none.\nOffline: add --archive /path/perysee.zip --checksums /path/SHA256SUMS\nPrivate GitHub: set GH_TOKEN in the environment; never pass it as an argument.\nAnother version: use its own address, https://get.perysee.com/releases/vX.Y.Z/install.sh\n";
+        echo "Perysee installer (PHP 8.3+, curl and zip).\nphp install.php [--mode manual] [--target /path/perysee --url https://stats.example.com --yes]\nphp install.php --mode cpanel [--target ~/perysee --domain stats.example.com --yes]  (creates the subdomain, database, user, PHP version and cron through cPanel)\nFinish: --finish browser (default; prints a private link that unlocks the browser installer), terminal (runs php artisan perysee:install) or none.\nOffline: add --archive /path/perysee.zip --checksums /path/SHA256SUMS\nPrivate GitHub: set GH_TOKEN in the environment; never pass it as an argument.\nAnother version: use its own address, https://get.perysee.com/releases/vX.Y.Z/install.sh\n";
 
         return;
     }

@@ -61,3 +61,8 @@ Every source file of the core starts with:
  * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
  */
 ```
+
+Vue components carry the same text in an HTML comment (`<!-- -->`) and Blade views
+in a Blade comment (`{{-- --}}`). Built files, generated data, test fixtures and the
+module template are left out. `node scripts/license-headers.mjs --write` adds the
+header to a new file; `npm run test:distribution` fails while a file lacks it.

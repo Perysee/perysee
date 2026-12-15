@@ -101,7 +101,7 @@ select_mode() {
     local suggestion choice
     suggestion="$(detect_mode)"
     echo 'How do you want to install Perysee?'
-    echo '  1) cPanel  - creates the subdomain, database, PHP version and cron through UAPI (needs SSH on the account)'
+    echo '  1) cPanel  - creates the subdomain, database, PHP version check and cron (needs SSH on the account)'
     echo '  2) Docker  - builds and runs Perysee, its scheduler and MariaDB with Docker Compose'
     echo '  3) Manual  - extracts the files; you prepare the web server and the database yourself'
     prompt "Choice [$suggestion]: " choice
@@ -226,6 +226,31 @@ docker_install() {
     echo "To update later: install.sh --mode docker --upgrade --target $target"
 }
 
+# The logo of Perysee (public/logo.svg drawn with half blocks) and where to find help. Only on a terminal: logs and
+# piped output stay plain. NO_COLOR or a dumb terminal keep the drawing without colours.
+banner() {
+    [[ -t 1 ]] || return 0
+    local bold='' dim='' blue='' reset=''
+    if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-dumb}" != 'dumb' ]]; then
+        bold=$'\e[1m' dim=$'\e[2m' blue=$'\e[38;5;26m' reset=$'\e[0m'
+    fi
+    echo
+    printf '%s\n' "  ████████████"
+    printf '%s\n' "  ████████████"
+    printf '%s\n' "  ████    ████"
+    printf '%s\n' "  ████    ██████████      ${bold}Perysee${reset}"
+    printf '%s\n' "  ████    ██████████      ${dim}Self-hosted, privacy-friendly web analytics${reset}"
+    printf '%s\n' "  ████          ████"
+    printf '%s\n' "  ████          ████      ${dim}Docs   ${reset} https://docs.perysee.com"
+    printf '%s\n' "  ████                    ${dim}Support${reset} support@perysee.com"
+    printf '%s\n' "  ████         ${blue}▄${reset}${blue}█${reset}${blue}█${reset}${blue}█${reset}${blue}█${reset}${blue}▄${reset}     ${dim}Source ${reset} https://github.com/Perysee/perysee"
+    printf '%s\n' "  ████         ${blue}█${reset}${blue}█${reset}${blue}█${reset}${blue}█${reset}${blue}█${reset}${blue}█${reset}"
+    printf '%s\n' "  ████         ${blue}▀${reset}${blue}█${reset}${blue}█${reset}${blue}█${reset}${blue}█${reset}${blue}▀${reset}"
+    printf '%s\n' "  ████"
+    printf '%s\n' "  ████"
+    echo
+}
+
 main() {
     local release_base='https://github.com/Perysee/perysee/releases/latest/download'
     local download_base="${PERYSEE_DOWNLOAD_URL:-$release_base}"
@@ -237,6 +262,7 @@ main() {
         *) echo 'The Perysee download address must use HTTPS.' >&2; exit 1 ;;
     esac
     download_base="${download_base%/}"
+    banner
     for argument in "$@"; do
         if [[ "$previous" == '--mode' ]]; then
             mode="$argument"

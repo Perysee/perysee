@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
 namespace Tests\Feature;
 
 use App\Analytics\Aggregation\Aggregator;
@@ -255,7 +266,7 @@ class ModuleReportsTest extends TestCase
 
     public function test_the_activity_and_the_brand_of_many_sites_are_read_in_a_bounded_number_of_queries(): void
     {
-        app(ModuleExtensions::class)->brand('demo', fn (?Website $site = null): array => ['name' => $site ? $site->name.' brand' : 'Agency', 'accent' => '#123456']);
+        app(ModuleExtensions::class)->brand('demo', fn (?Website $site = null): array => ['name' => $site ? 'Brand of site '.$site->id : 'Agency', 'accent' => '#123456']);
         $quiet = Website::factory()->create(['first_collected_at' => now()->subDays(30)]);
         $queries = 0;
         DB::listen(function () use (&$queries): void {
@@ -274,7 +285,7 @@ class ModuleReportsTest extends TestCase
         $this->assertNull($activity[$this->site->id]['state']);
         $this->assertSame(['last_event_at' => null, 'state' => 'silent'], $activity[$quiet->id]);
         $this->assertArrayNotHasKey(999, $activity);
-        $this->assertSame(['name' => $this->site->name.' brand', 'accent' => '#123456'], $this->reports()->brand($this->site->id));
+        $this->assertSame(['name' => 'Brand of site '.$this->site->id, 'accent' => '#123456'], $this->reports()->brand($this->site->id));
         $this->assertSame([], $this->reports()->brand(999));
     }
 
