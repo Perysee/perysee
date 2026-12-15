@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reportItems } from "../../resources/js/palette.mjs";
+import { reportItems, siteReportItems } from "../../resources/js/palette.mjs";
 import { sectionList } from "../../resources/js/navigation.mjs";
 import { applyColorMode } from "../../resources/js/color-mode.mjs";
 
@@ -108,4 +108,23 @@ test("the current period and the active comparison are flagged as current", () =
     for (const item of current) assert.equal(item.suffix, "Current", item.label);
     const none = reportItems(context({ url: "/sites/1?from=2026-10-01&to=2026-10-05" })).period;
     assert.equal(none.some(({ active }) => active), false);
+});
+
+test("outside a site, every report of every site is offered, module reports with their keywords", () => {
+    const sites = [
+        { name: "Shop", domain: "shop.test", url: "/sites/9", reports: [{ label: "Sales", icon: "i-tabler-shopping-cart", keywords: ["ventes"], url: "/modules/ecommerce/sites/9" }] },
+        { name: "Blog", domain: "blog.test", url: "/sites/4" },
+    ];
+    const items = siteReportItems(sites);
+    const sales = items.find(({ label }) => label === "Sales");
+    assert.equal(sales.to, "/modules/ecommerce/sites/9");
+    assert.equal(sales.suffix, "Shop");
+    assert.ok(sales.keywords.includes("ventes"));
+    assert.equal(items.find(({ label, suffix }) => label === "Overview" && suffix === "Blog").to, "/sites/4");
+    assert.equal(items.find(({ label, suffix }) => label === "Pages" && suffix === "Blog").to, "/sites/4/pages");
+    assert.equal(items.filter(({ suffix }) => suffix === "Blog").length, sectionList.length);
+});
+
+test("no site, no report", () => {
+    assert.deepEqual(siteReportItems(), []);
 });

@@ -4,6 +4,13 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> The command palette reaches every report from anywhere.
+
+### Added
+
+- From the home page or the settings, the command palette (Ctrl+K) finds the reports of every site, those of modules included, once you type.
+- Modules can give their menu entries keywords, so the command palette also finds them in other words (for example "ventes" for Sales).
+
 ## [0.22.2] - 2026-12-15
 
 > The cPanel installer schedules its own cron, and introduces itself.

@@ -12,6 +12,7 @@
 import { queryUrl, reportFilters } from "./interface-query.mjs";
 import { currentRange } from "./period-shift.mjs";
 import { filterLogo } from "./client-labels.mjs";
+import { sectionList } from "./navigation.mjs";
 const periodPresets = [
     ["today", "Today", ["aujourd'hui", "day", "jour"]],
     ["7d", "Last 7 days", ["week", "semaine", "7 jours"]],
@@ -78,4 +79,25 @@ export function reportItems({ url, currentUrl, period, siteLinks, overview, bran
             })),
         ],
     };
+}
+
+// Outside a site, the palette still reaches every report: the Core ones and those modules add, for each site.
+// The list is long, so the palette shows it only once the person types.
+export function siteReportItems(sites = []) {
+    return sites.flatMap((site) => [
+        ...sectionList.map((section) => ({
+            label: section.label,
+            suffix: site.name,
+            icon: section.icon,
+            keywords: [...(section.keywords ?? []), site.name, site.domain],
+            to: section.key === "overview" ? site.url : `${site.url}/${section.key}`,
+        })),
+        ...(site.reports ?? []).map((report) => ({
+            label: report.label,
+            suffix: site.name,
+            icon: report.icon,
+            keywords: [...(report.keywords ?? []), site.name, site.domain],
+            to: report.url,
+        })),
+    ]);
 }

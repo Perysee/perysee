@@ -22,6 +22,7 @@ use App\Modules\ModuleExtensions;
 use App\Modules\ModuleLoader;
 use App\Modules\ModuleRegistry;
 use App\Modules\ModuleScope;
+use App\Support\SiteRole;
 use App\Support\Ui;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -93,7 +94,19 @@ class HandleInertiaRequests extends Middleware
         $sites = $user->websites()->whereNull('deleting_at')->orderBy('name')->limit(50)->get();
         $states = SiteActivity::states($sites->toBase());
 
-        return $sites->map(fn (Website $site): array => ['id' => $site->id, 'name' => $site->name, 'domain' => $site->domain, 'url' => route('sites.show', $site, false), 'favicon_url' => route('sites.favicon', $site, false), 'state' => $states[$site->id]])->values()->all();
+        $extensions = app(ModuleExtensions::class);
+
+        // The reports modules add to each site let the command palette reach them from outside the site; like the
+        // site menus, only for a member who sees its setup (not a client).
+        return $sites->map(fn (Website $site): array => [
+            'id' => $site->id,
+            'name' => $site->name,
+            'domain' => $site->domain,
+            'url' => route('sites.show', $site, false),
+            'favicon_url' => route('sites.favicon', $site, false),
+            'state' => $states[$site->id],
+            'reports' => SiteRole::of($site->pivot->role)?->can('seeSetup') ? $extensions->siteReports($site) : [],
+        ])->values()->all();
     }
 
     /** The module entries of the menus; those of a site only for a member who sees its setup (not a client). */
