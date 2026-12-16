@@ -22,5 +22,7 @@ Decisions that shape the code and that a contributor would otherwise have to red
 | [016](016-outgoing-mail-queue.md) | Outgoing e-mail queue with an hourly cap | proposed |
 | [017](017-site-roles-and-capabilities.md) | Site roles and capabilities: owner, analyst, viewer, client | proposed |
 | [018](018-assistant-module-api.md) | What the Core gives an assistant module, the integration endpoint and the local network rule | proposed |
+| [019](019-pdf-documents-without-a-library.md) | PDF documents drawn by the Core, without a library, and attached when an e-mail leaves | proposed |
+| [020](020-tracking-pixels.md) | Tracking pixels in the Core, free, written like collected events | proposed |
 
 To add one, copy the structure of an existing record (Context, Decision, Consequences), take the next number and update this table.

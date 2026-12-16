@@ -97,6 +97,8 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          # The tags give the previous release, for the comparison link of the release notes.
+          fetch-depth: 0
           persist-credentials: false
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
@@ -119,6 +121,17 @@ jobs:
         run: php scripts/build-release.php --version "$RELEASE_VERSION" --repository "$RELEASE_REPOSITORY"
       - name: Verify the checksums that will be published
         run: cd dist && sha256sum --check SHA256SUMS
+      - name: Take the release notes from the changelog
+        env:
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+        run: |
+          node scripts/changelog.mjs extract "$RELEASE_VERSION" > dist/RELEASE_NOTES.md
+          previous=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$RELEASE_TAG" | head -n 1 || true)
+          if [[ -n "$previous" ]]; then
+            printf '\n**Full changelog**: https://github.com/%s/compare/%s...%s\n' "$RELEASE_REPOSITORY" "$previous" "$RELEASE_TAG" >> dist/RELEASE_NOTES.md
+          fi
       - name: Smoke-test the actual production ZIP
         run: |
           php dist/install.php --archive dist/perysee.zip --checksums dist/SHA256SUMS --target "$RUNNER_TEMP/perysee-smoke" --url https://stats.example.com --yes --finish none
@@ -164,6 +177,7 @@ jobs:
             dist/compose.yaml
             dist/docker-entrypoint.sh
             dist/SHA256SUMS
+            dist/RELEASE_NOTES.md
           if-no-files-found: error
 
   publish:
@@ -188,7 +202,7 @@ jobs:
           RELEASE_TAG: ${{ needs.plan.outputs.tag }}
         run: |
           (cd dist && sha256sum --check SHA256SUMS)
-          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --draft --title "Perysee $RELEASE_TAG" --generate-notes dist/perysee.zip dist/install.php dist/install.sh dist/Dockerfile dist/compose.yaml dist/docker-entrypoint.sh dist/SHA256SUMS
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --draft --title "Perysee $RELEASE_TAG" --notes-file dist/RELEASE_NOTES.md dist/perysee.zip dist/install.php dist/install.sh dist/Dockerfile dist/compose.yaml dist/docker-entrypoint.sh dist/SHA256SUMS
           if [[ "$RELEASE_TAG" == *-* ]]; then
             gh release edit "$RELEASE_TAG" --prerelease --draft=false
           else

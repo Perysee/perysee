@@ -295,9 +295,42 @@ class ModuleExtensionTest extends TestCase
         app(ModuleScope::class)->limitTo('ext-sitenav', [$inside->id]);
 
         $this->actingAs($user)->get('/sites/'.$inside->id)->assertInertia(fn (Assert $page) => $page
-            ->where('modules.navigation.site', [['module' => 'ext-sitenav', 'label' => 'Notes', 'icon' => 'i-tabler-note', 'place' => 'modules', 'url' => '/modules/ext-sitenav/sites/'.$inside->id]]));
+            ->where('modules.navigation.site', [['module' => 'ext-sitenav', 'label' => 'Notes', 'icon' => 'i-tabler-note', 'place' => 'modules', 'keywords' => [], 'url' => '/modules/ext-sitenav/sites/'.$inside->id]]));
         $this->get('/sites/'.$outside->id)->assertInertia(fn (Assert $page) => $page->where('modules.navigation.site', []));
         $this->get('/sites')->assertInertia(fn (Assert $page) => $page->where('modules.navigation.site', []));
+    }
+
+    public function test_navigation_keywords_reach_the_interface_trimmed_deduplicated_and_bounded(): void
+    {
+        $this->install('ext-words', 'ExtWords', <<<'BOOT'
+        $this->loadModuleRoutes(__DIR__.'/../routes.php');
+                $this->addNavigation('workspace', 'Sales', 'i-tabler-x', 'ext-words.index', 'modules', [' ventes ', 'ventes', '', 42, str_repeat('x', 41), 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+        BOOT);
+        $this->enable('ext-words');
+
+        $this->actingAs($this->admin())->get('/sites')->assertInertia(fn (Assert $page) => $page
+            ->where('modules.navigation.workspace.0.keywords', ['ventes', 'a', 'b', 'c', 'd', 'e', 'f', 'g']));
+    }
+
+    public function test_each_site_of_the_navigation_lists_the_module_reports_active_on_it_except_for_a_client(): void
+    {
+        $this->install('ext-report', 'ExtReport', <<<'BOOT'
+        $this->loadModuleRoutes(__DIR__.'/../routes.php');
+                $this->addNavigation('site', 'Sales', 'i-tabler-shopping-cart', 'ext-report.site', 'reports', ['ventes']);
+                $this->addNavigation('site', 'Setup', 'i-tabler-settings', 'ext-report.site', 'manage');
+        BOOT, "Route::get('/sites/{website}', fn (\\App\\Models\\Website \$website) => 'ok')->name('site');");
+        $this->enable('ext-report');
+        [$user, $inside, $outside] = $this->memberWithSites();
+        app(ModuleScope::class)->limitTo('ext-report', [$inside->id]);
+        $sales = [['label' => 'Sales', 'icon' => 'i-tabler-shopping-cart', 'keywords' => ['ventes'], 'url' => '/modules/ext-report/sites/'.$inside->id]];
+
+        $this->actingAs($user)->get('/sites')->assertInertia(fn (Assert $page) => $page
+            ->where('navigation', fn ($sites) => collect($sites)->pluck('reports', 'id')->all() == [$inside->id => $sales, $outside->id => []]));
+
+        $client = User::factory()->create();
+        $inside->members()->attach($client, ['role' => 'client']);
+        $this->actingAs($client)->get('/sites')->assertInertia(fn (Assert $page) => $page
+            ->where('navigation.0.reports', []));
     }
 
     public function test_a_module_registers_scheduled_tasks_only_while_enabled(): void

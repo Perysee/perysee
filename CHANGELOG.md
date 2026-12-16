@@ -1,0 +1,182 @@
+# Changelog
+
+All notable changes to Perysee Core, written for the people who run it. Each release lists what changed for an instance; the newest comes first.
+
+## [Unreleased]
+
+## [0.23.0] - 2026-12-16
+
+> Reports become PDF files in the brand of each client, and tracking pixels measure where no script runs.
+
+### Added
+
+- Printable reports of modules (client reports, compliance attestations, scheduled reports) can be downloaded as a PDF file, drawn by Perysee itself on any host, with the logo, colour and name of the brand.
+- Report e-mails of modules can carry their PDF as an attachment; when it cannot be drawn, the e-mail leaves with its link only.
+- From the home page or the settings, the command palette (Ctrl+K) finds the reports of every site, those of modules included, once you type.
+- Modules can give their menu entries keywords, so the command palette also finds them in other words (for example "ventes" for Sales).
+- Tracking pixels, free for every site: an image to put in an e-mail, in a page for visitors without JavaScript or on another platform, that records an event or a page view at each load. Each pixel shows its loads per day, the part that came through a mail image proxy and its campaigns (`?c=`).
+- The configuration audit counts the pixels placed in e-mails, a point of attention with the CNIL profile, since measuring the opening of an e-mail needs the consent of its recipient.
+- The read API gives the tracking pixels of a site and the loads of each one per day and per campaign, with the part through a mail image proxy (`GET /api/v1/pixels`, a token with the new "Tracking pixels" scope).
+
+## [0.22.2] - 2026-12-15
+
+> The cPanel installer schedules its own cron, and introduces itself.
+
+### Changed
+
+- The installer opens with the Perysee logo and the addresses of the documentation, the support and the source code.
+
+### Fixed
+
+- On cPanel hosts without the Cron module (CloudLinux, such as o2switch), the installer adds the scheduler cron through crontab, and checks that it is there.
+- When the host chooses the PHP version itself (CloudLinux PHP Selector), the installer reads it and says which version to pick when it is older than 8.3.
+
+## [0.22.1] - 2026-12-14
+
+> Site cards keep their state readable.
+
+### Fixed
+
+- A site card grows when its state runs onto two lines, instead of cutting it.
+
+## [0.22.0] - 2026-12-13
+
+> Updates that install themselves at night, and tell you.
+
+- Settings › Updates can install new versions alone, in a two-hour night window: fixes only by default, or fixes and new features. Never a new major version.
+- Modules installed from the catalog follow the same setting: each is disabled, updated and enabled again, and stays disabled if the new version cannot start.
+- Administrators are told by e-mail, and on the channels they choose, when a new version is out and how an update went.
+- An "Update available" badge appears in the bar, and the Update button of the Modules page no longer asks to disable the module first.
+
+## [0.21.0] - 2026-12-13
+
+> Ask the assistant from the reports.
+
+- The tiles of the site home carry an Ask button that opens the assistant on the question of the tile and the period on screen.
+- Modules can read funnels, the visits of the last minutes and breakdowns filtered on a source, a page, a country or a device.
+- A screen that fails to load is tried again before an error shows, and the reason is written to the log of the instance.
+- The Modules page and the installer ask the catalog again, so a version published since shows and installs.
+
+### Modules
+
+- Assistant 1.5
+- Annotations 1.5
+
+## [0.20.0] - 2026-12-13
+
+> One name for each screen, and one way to confirm.
+
+- Each screen keeps one name in the menu, its title and the command palette: Sites, Installation check, Health, General.
+- Goal and funnel reports lead back to their list, and the setup guide offers one way to skip a step.
+- Removing, revoking or signing out asks in one dialog that names the action and what it changes, also for modules.
+- Modules place their pages where they belong: Sales with the reports, alerts and reports under Manage.
+
+### Modules
+
+- Alerts 1.2
+- Scheduled reports 1.2
+- Client reports 1.1
+- Compliance report 1.1
+- Agency overview 1.1
+- E-commerce 1.1
+- Annotations 1.4
+
+## [0.19.0] - 2026-12-12
+
+> A first site in three steps, and lighter on shared hosting.
+
+- Adding a site opens a guide: the snippet or the plugin settings for HTML, WordPress, WooCommerce and PrestaShop, then a live check that waits for the first visit.
+- Health gets a "Your hosting" card: PHP, memory, scheduler interval, disk and e-mail queue, each with what to change in cPanel.
+- The costly reports are kept a few minutes and renewed by every aggregation of the site, so pages open faster on a shared host.
+- With APCu shared by PHP, collecting an event no longer writes to the disk.
+
+### Modules
+
+- Assistant 1.1
+
+## [0.18.0] - 2026-12-11
+
+> One place for settings, and a calmer command palette.
+
+- Settings open from the avatar menu, with a side menu for your account, the instance and its monitoring.
+- Retention, storage quota, storage budget and the country database move to Data & storage; software updates to their own page.
+- Health only watches now: each warning links to the page that fixes it.
+- The command palette (Ctrl+K) stays in place while you type and describes every setting it finds.
+
+## [0.17.0] - 2026-12-11
+
+> The assistant, sales, and a brand that holds in dark mode.
+
+- A white-label brand keeps its colour in dark mode, from the first paint, with its dark logo.
+- Modules can read sales and statistics through the Core, and reach a model on the local network of a VPS.
+- An integration endpoint tells the WordPress plugin and the PrestaShop module the settings of the site.
+
+### Modules
+
+- Assistant 1.0 (beta)
+- E-commerce 1.0 (beta)
+
+## [0.16.0] - 2026-12-11
+
+> Roles for agencies, and a portal for their clients.
+
+- Two new site roles: analyst, who runs the measurement without being able to break the site, and client, who only reads.
+- Clients get a lighter interface, the portal, decided again on every page from their roles.
+- Modules can audit a site and produce printable documents.
+
+### Modules
+
+- Agency overview
+- Client reports
+- Compliance report
+
+## [0.15.0] - 2026-12-10
+
+> E-mail that keeps to the limits of your host.
+
+- Outgoing e-mail goes through a queue with an hourly cap, so a shared host never blocks the account.
+- Modules send their outgoing requests through one checked client, which refuses private addresses.
+- Team changes check the right of the person again, under a lock.
+
+### Modules
+
+- Alerts
+- Scheduled reports
+- Notification channels
+
+## [0.14.0] - 2026-12-10
+
+> Funnel steps by pattern, and an API for modules.
+
+- A funnel step can match a page by prefix or by pattern, not only by exact path.
+- Modules can publish read-only API routes behind a site token.
+
+## [0.13.0] - 2026-12-10
+
+> Automatic tracking and goals by pattern.
+
+- Per site, off by default: outbound links, file downloads and 404 pages are counted as events.
+- A goal can match pages by prefix or with a wildcard, with a preview of the pages it would count.
+- Modules can create goals and funnels, and read consolidated statistics.
+
+## [0.12.0] - 2026-12-10
+
+> Lighter on shared hosting.
+
+- A static tracker file, events sent in batches and every scheduled task in one process.
+- Framework caches built at install and update time.
+
+## [0.11.0] - 2026-12-09
+
+> Notes on the charts and a brand per site.
+
+- Modules can draw notes on the charts and give a site its own brand.
+- Soft corners across the interface, one empty state and one spacing rhythm.
+- A readable conversion tile on funnels.
+
+## [0.10.0] - 2026-12-08
+
+> Licenses and paid modules.
+
+- An instance can be linked to a Pro or Agency license, which installs its modules.
+- The license page shows the plan, the modules it includes and the number of sites.

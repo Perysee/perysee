@@ -25,6 +25,7 @@ use App\Analytics\Audit\Checks\CookieCheck;
 use App\Analytics\Audit\Checks\CookieScopeCheck;
 use App\Analytics\Audit\Checks\HttpsCheck;
 use App\Analytics\Audit\Checks\MeasurementModeCheck;
+use App\Analytics\Audit\Checks\PixelConsentCheck;
 use App\Analytics\Audit\Checks\RawRetentionCheck;
 use App\Analytics\Audit\Checks\SchedulerCheck;
 use App\Analytics\Audit\Checks\StatsRetentionCheck;
@@ -51,7 +52,7 @@ final class ConfigurationAudit
         return $this->checks ?? [
             new RawRetentionCheck, new StatsRetentionCheck,
             new MeasurementModeCheck, new CookieCheck, ...($profile->cnil === null ? [] : [new CookieScopeCheck]), new AddressStorageCheck,
-            new AllowedDomainsCheck, new AutoTrackingCheck,
+            new AllowedDomainsCheck, new AutoTrackingCheck, new PixelConsentCheck,
             new HttpsCheck, new SchedulerCheck, new BackupCheck, new VersionCheck, new StorageBudgetCheck,
             new TwoFactorCheck, new AdministratorCountCheck,
             new ContinuityBreaksCheck,

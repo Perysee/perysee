@@ -19,6 +19,7 @@ use App\Models\Website;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Throwable;
 
@@ -37,7 +38,7 @@ final class ModuleExtensions
 
     public function __construct(private ModuleScope $scope) {}
 
-    /** @var array<string, list<array{module: string, label: string, icon: string, route: string}>> */
+    /** @var array<string, list<array{module: string, label: string, icon: string, route: string, place: string, keywords: list<string>}>> */
     private array $navigation = ['workspace' => [], 'admin' => [], 'site' => []];
 
     /** @var array<string, Closure(Request): array<string, mixed>> */
@@ -57,14 +58,48 @@ final class ModuleExtensions
 
     public const MAX_MARKERS = 100;
 
-    public function addNavigation(string $module, string $zone, string $label, string $icon, string $route, string $place = 'modules'): void
+    /** Words a module may add so the command palette finds its entry: at most 8, each up to 40 characters. */
+    public const MAX_KEYWORDS = 8;
+
+    public const MAX_KEYWORD_LENGTH = 40;
+
+    /**
+     * @param  array<int, mixed>  $keywords
+     */
+    public function addNavigation(string $module, string $zone, string $label, string $icon, string $route, string $place = 'modules', array $keywords = []): void
     {
         if (! in_array($zone, self::ZONES, true)) {
             throw new InvalidArgumentException("Unknown navigation zone \"{$zone}\". Use one of: ".implode(', ', self::ZONES).'.');
         }
         // An unknown place is not an error: a newer module keeps working, its entry listed under Modules.
         $place = in_array($place, self::PLACES, true) ? $place : 'modules';
-        $this->navigation[$zone][] = ['module' => $module, 'label' => $label, 'icon' => $icon, 'route' => $route, 'place' => $place];
+        $this->navigation[$zone][] = ['module' => $module, 'label' => $label, 'icon' => $icon, 'route' => $route, 'place' => $place, 'keywords' => self::keywords($keywords)];
+    }
+
+    /**
+     * Keywords are search aids, never an error: what is not a short string is dropped.
+     *
+     * @param  array<int, mixed>  $keywords
+     * @return list<string>
+     */
+    private static function keywords(array $keywords): array
+    {
+        $kept = [];
+        foreach ($keywords as $keyword) {
+            if (! is_string($keyword)) {
+                continue;
+            }
+            $keyword = trim($keyword);
+            if ($keyword === '' || mb_strlen($keyword) > self::MAX_KEYWORD_LENGTH || in_array($keyword, $kept, true)) {
+                continue;
+            }
+            $kept[] = $keyword;
+            if (count($kept) === self::MAX_KEYWORDS) {
+                break;
+            }
+        }
+
+        return $kept;
     }
 
     /**
@@ -209,11 +244,29 @@ final class ModuleExtensions
                 'label' => $item['label'],
                 'icon' => $item['icon'],
                 'place' => $item['place'],
+                'keywords' => $item['keywords'],
                 'url' => $zone === 'site' ? route($item['route'], $site) : route($item['route']),
             ], $items));
         }
 
         return $zones;
+    }
+
+    /**
+     * The reports modules add to a site (place "reports"), for the command palette outside that site.
+     *
+     * @return list<array{label: string, icon: string, keywords: list<string>, url: string}>
+     */
+    public function siteReports(Website $site): array
+    {
+        $reports = array_filter($this->navigation['site'], fn (array $item): bool => $item['place'] === 'reports' && $this->scope->isActiveFor($item['module'], $site));
+
+        return array_values(array_map(fn (array $item): array => [
+            'label' => $item['label'],
+            'icon' => $item['icon'],
+            'keywords' => $item['keywords'],
+            'url' => route($item['route'], $site, false),
+        ], $reports));
     }
 
     /**
@@ -246,6 +299,52 @@ final class ModuleExtensions
      */
     public function branding(?Website $site = null): array
     {
+        $resolved = $this->resolveBranding($site);
+        if ($resolved === null) {
+            return self::DEFAULT_BRANDING;
+        }
+        $custom = $resolved['custom'];
+        $name = is_string($custom['name'] ?? null) ? trim($custom['name']) : '';
+        $accent = $custom['accent'] ?? null;
+
+        return [
+            'name' => $name !== '' && mb_strlen($name) <= 40 && ! preg_match('/[\p{Cc}<>]/u', $name) ? $name : self::DEFAULT_BRANDING['name'],
+            'logo' => $this->imageAddress($custom['logo'] ?? null),
+            'accent' => is_string($accent) && preg_match('/^#[0-9a-fA-F]{6}$/D', $accent) ? $accent : null,
+            'logo_dark' => $this->imageAddress($custom['logo_dark'] ?? null),
+            'favicon' => $this->imageAddress($custom['favicon'] ?? null),
+        ];
+    }
+
+    /** Largest logo file read for a PDF, in bytes. */
+    public const MAX_LOGO_FILE_BYTES = 1_048_576;
+
+    /**
+     * The bytes of the brand logo, for a PDF: a module gives it as "logo_file", a path on the local disk inside its
+     * own folder (storage/app/modules/<id>/). Null when the brand has none, or the path leaves that folder.
+     */
+    public function brandLogoFile(?Website $site = null): ?string
+    {
+        $resolved = $this->resolveBranding($site);
+        $file = $resolved['custom']['logo_file'] ?? null;
+        if (! is_string($file) || str_contains($file, '..') || str_contains($file, "\0") || ! str_starts_with($file, 'modules/'.$resolved['module'].'/')) {
+            return null;
+        }
+        $disk = Storage::disk('local');
+        if (! $disk->exists($file) || $disk->size($file) > self::MAX_LOGO_FILE_BYTES) {
+            return null;
+        }
+
+        return $disk->get($file);
+    }
+
+    /**
+     * The brand chosen for a site: the first module whose resolver answers, with what it answered.
+     *
+     * @return array{module: string, custom: array<string, mixed>}|null
+     */
+    private function resolveBranding(?Website $site): ?array
+    {
         foreach ($this->branding as $module => $resolver) {
             // A site-limited module brands only the pages of its sites, never the sign-in page or instance pages.
             if (! $this->scope->coversAllSites($module) && ($site === null || ! $this->scope->isActiveFor($module, $site))) {
@@ -259,19 +358,11 @@ final class ModuleExtensions
 
                 continue;
             }
-            $name = is_string($custom['name'] ?? null) ? trim($custom['name']) : '';
-            $accent = $custom['accent'] ?? null;
 
-            return [
-                'name' => $name !== '' && mb_strlen($name) <= 40 && ! preg_match('/[\p{Cc}<>]/u', $name) ? $name : self::DEFAULT_BRANDING['name'],
-                'logo' => $this->imageAddress($custom['logo'] ?? null),
-                'accent' => is_string($accent) && preg_match('/^#[0-9a-fA-F]{6}$/D', $accent) ? $accent : null,
-                'logo_dark' => $this->imageAddress($custom['logo_dark'] ?? null),
-                'favicon' => $this->imageAddress($custom['favicon'] ?? null),
-            ];
+            return ['module' => $module, 'custom' => is_array($custom) ? $custom : []];
         }
 
-        return self::DEFAULT_BRANDING;
+        return null;
     }
 
     /** An https or same-site image address with nothing that could leave an HTML attribute, or null. */

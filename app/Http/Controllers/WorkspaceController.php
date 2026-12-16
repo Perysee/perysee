@@ -54,11 +54,6 @@ class WorkspaceController extends Controller
         return Ui::render('dashboard', compact('sites', 'summaries', 'charts', 'sitePeriods', 'comparisons', 'attention', 'now'));
     }
 
-    public function pixels(): Response
-    {
-        return Ui::render('placeholder', ['title' => 'Pixels', 'description' => 'Manage lightweight tracking pixels from one place.', 'message' => 'Pixel tracking will be available in a future release. You can already measure pageviews with Lueur.', 'icon' => 'grid-dots', 'website' => null]);
-    }
-
     /** The first page of the settings area: the instance for an administrator, their own account for anyone else. */
     public function settings(Request $request): Response|RedirectResponse
     {
@@ -77,9 +72,6 @@ class WorkspaceController extends Controller
     {
         Gate::authorize('view', $website);
         abort_if($website->deleting_at, 404);
-        if ($section === 'pixels') {
-            return Ui::render('placeholder', ['title' => 'Pixels', 'description' => 'Tracking pixels', 'message' => 'Available in a future release.', 'icon' => 'grid-dots', 'website' => $website]);
-        }
         $dimension = ['sources' => 'source', 'campaigns' => 'campaign', 'devices' => 'device', 'events' => 'event', 'pages' => 'path', 'countries' => 'country'][$section] ?? 'path';
         $period = $reports->period($request, $website);
         $technologyCoverage = [];
