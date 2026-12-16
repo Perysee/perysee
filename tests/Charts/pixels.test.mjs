@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pixelAddress, pixelCode } from "../../resources/js/pixels.mjs";
+import { CONSENT_ATTRIBUTE, SENDERS, consentText, pixelAddress, pixelCode, senderCode } from "../../resources/js/pixels.mjs";
 import { manageItems } from "../../resources/js/top-nav.mjs";
 
 const pixel = { token: "dRru9cmjTHviWtFZ8WTnUAXY3J3w4kp6", purpose: "email" };
@@ -32,4 +32,27 @@ test("the manage menu offers the pixels to those who see the setup", () => {
     assert.deepEqual([entry.to, entry.active], ["/sites/1/pixels", true]);
     assert.equal(manageItems({ siteLinks: { ...siteLinks, pixels: null }, screen: "x" }).some((item) => item.label === "Pixels"), false);
     assert.equal(manageItems({ siteLinks, screen: "x", canSeeSetup: false }).some((item) => item.label === "Pixels"), false);
+});
+
+test("each sending tool wraps the pixel so that only the recipients who agreed load it", () => {
+    const image = pixelCode("https://stats.example", pixel);
+    assert.deepEqual(SENDERS.map((sender) => sender.value), ["brevo", "mailchimp", "mailerlite", "other"]);
+    assert.equal(senderCode("https://stats.example", pixel, "brevo"), `{% if contact.${CONSENT_ATTRIBUTE} %}${image}{% endif %}`);
+    assert.equal(senderCode("https://stats.example", pixel, "mailchimp"), `*|IF:${CONSENT_ATTRIBUTE}=yes|*${image}*|END:IF|*`);
+    assert.equal(senderCode("https://stats.example", pixel, "mailerlite"), `{% if subscriber.${CONSENT_ATTRIBUTE.toLowerCase()} == 'yes' %}${image}{% endif %}`);
+    assert.equal(senderCode("https://stats.example", pixel, "other"), `<!-- Only for the recipients who agreed (${CONSENT_ATTRIBUTE} = yes) -->\n${image}`);
+    assert.equal(senderCode("https://stats.example", pixel, null), image);
+});
+
+test("the campaign goes into the address of the pixel, encoded, whatever the tool", () => {
+    assert.match(senderCode("https://stats.example", pixel, "mailchimp", " December 2026 "), /\.gif\?c=December%202026"/);
+    assert.match(pixelCode("https://stats.example", pixel, "spring"), /\.gif\?c=spring"/);
+    assert.doesNotMatch(senderCode("https://stats.example", pixel, "brevo", "  "), /\?c=/);
+});
+
+test("the consent text for the signup form names the brand, in English and in French", () => {
+    assert.equal(consentText("en", "Acme"), "I agree that Acme measures whether I open its e-mails, without cookies, for statistics only.");
+    assert.equal(consentText("fr", "Acme"), "J’accepte qu’Acme mesure l’ouverture de ses e-mails, sans cookie, à des fins statistiques uniquement.");
+    assert.equal(consentText("fr", "Perysee"), "J’accepte que Perysee mesure l’ouverture de ses e-mails, sans cookie, à des fins statistiques uniquement.");
+    assert.match(consentText("en", ""), /^I agree that we measure/);
 });

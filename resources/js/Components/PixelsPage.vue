@@ -13,7 +13,7 @@ import { confirmAction } from "../confirm.mjs";
 import { computed, ref, watch } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 import EmptyState from "./EmptyState.vue";
-import { pixelCode } from "../pixels.mjs";
+import { CONSENT_ATTRIBUTE, SENDERS, consentText, pixelCode, senderCode } from "../pixels.mjs";
 const props = defineProps(["screen", "website", "siteLinks", "pixels", "pixelBase", "period", "createUrl", "consentRequired", "activeLimit", "pixelSites", "days"]);
 const purposes = [
     { value: "email", label: "E-mail", description: "Counts the e-mails whose images were loaded." },
@@ -70,11 +70,31 @@ function bars(pixel) {
     const max = Math.max(1, ...values.map((value) => value.loads));
     return values.map((value) => ({ ...value, height: value.loads ? Math.max(8, Math.round((value.loads / max) * 100)) : 0 }));
 }
+// The code of an e-mail pixel follows the sending tool and the campaign chosen above the list.
+const sender = ref("brevo");
+const campaign = ref("");
+const senderItems = [...SENDERS.map((entry) => ({ value: entry.value, label: entry.label })), { value: "none", label: "No condition" }];
+const codeOf = (pixel) => (pixel.purpose === "email" ? senderCode(props.pixelBase, pixel, sender.value, campaign.value) : pixelCode(props.pixelBase, pixel));
+const hasEmail = computed(() => active.value.some((pixel) => pixel.purpose === "email"));
+// The sentence of the checkbox of the signup form, in the two languages, with the name of the site.
+const consentTexts = computed(() => [
+    { lang: "en", label: "English", text: consentText("en", props.website?.name) },
+    { lang: "fr", label: "French", text: consentText("fr", props.website?.name) },
+]);
+const copiedText = ref(null);
+async function copyText(entry) {
+    try {
+        await navigator.clipboard.writeText(entry.text);
+        copiedText.value = entry.lang;
+    } catch {
+        copiedText.value = null;
+    }
+}
 const copied = ref(null);
 const copyFailed = ref(null);
 async function copy(pixel) {
     try {
-        await navigator.clipboard.writeText(pixelCode(props.pixelBase, pixel));
+        await navigator.clipboard.writeText(codeOf(pixel));
         copied.value = pixel.id;
         copyFailed.value = null;
     } catch {
@@ -152,6 +172,18 @@ async function revoke(pixel) {
                 </UFormField>
                 <div v-if="form.purpose === 'email'" class="space-y-3 rounded-md border border-default p-3">
                     <p class="text-sm text-muted">In the EU, measuring whether an e-mail was opened needs the consent of its recipient. Ask for it when people subscribe, and put this pixel only in e-mails sent to those who agreed.</p>
+                    <details class="text-sm">
+                        <summary class="cursor-pointer text-muted">Text for the checkbox of your signup form</summary>
+                        <div class="mt-2 space-y-2">
+                            <div v-for="entry in consentTexts" :key="entry.lang" class="flex flex-wrap items-start gap-2">
+                                <p class="min-w-0 flex-1 rounded-md bg-elevated px-3 py-2"><span class="text-xs text-muted">{{ entry.label }}</span><br />{{ entry.text }}</p>
+                                <UButton :icon="copiedText === entry.lang ? 'i-tabler-check' : 'i-tabler-copy'" :label="copiedText === entry.lang ? 'Copied' : 'Copy'" color="neutral" variant="outline" size="sm" @click="copyText(entry)" />
+                            </div>
+                            <p class="text-xs text-muted">
+                                Store the answer in a contact attribute named <code>{{ CONSENT_ATTRIBUTE }}</code> (yes for those who tick it): the code of the pixel loads it only for them.
+                            </p>
+                        </div>
+                    </details>
                     <UCheckbox v-model="form.recipient_consent" label="The recipients of this pixel agreed to the measurement of their opens" />
                     <UFormField v-if="form.recipient_consent" label="Where they agreed" hint="Kept with the attestation" :error="form.errors.consent_source">
                         <UInput v-model="form.consent_source" maxlength="160" placeholder="Signup form of the newsletter" class="w-full" />
@@ -186,6 +218,14 @@ async function revoke(pixel) {
                     <span v-if="period" class="text-xs text-muted">Loads from {{ day(period.from) }} to {{ day(period.to) }}</span>
                 </div>
             </template>
+            <div v-if="hasEmail" class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <UFormField label="Your sending tool" :hint="sender === 'none' ? 'Every recipient loads the pixel' : `Only contacts with ${CONSENT_ATTRIBUTE} load the pixel`">
+                    <USelect v-model="sender" :items="senderItems" class="w-full" />
+                </UFormField>
+                <UFormField label="Campaign" hint="Optional, added as ?c=">
+                    <UInput v-model="campaign" maxlength="64" placeholder="december-newsletter" class="w-full" />
+                </UFormField>
+            </div>
             <EmptyState v-if="!active.length" inset icon="i-tabler-square-dot" title="No pixel yet" :description="createUrl ? 'Create one above, then copy its code.' : 'Someone who manages the measurement of this site can create one.'" :actions="[]" />
             <ul v-else class="divide-y divide-default">
                 <li v-for="pixel in active" :key="pixel.id" class="space-y-3 py-4 first:pt-0 last:pb-0">
@@ -245,10 +285,10 @@ async function revoke(pixel) {
                         Campaigns: <span v-for="(campaign, index) in pixel.campaigns" :key="campaign.campaign"><code>{{ campaign.campaign }}</code> {{ number.format(campaign.loads) }}<template v-if="index < pixel.campaigns.length - 1">, </template></span>
                     </p>
                     <div>
-                        <pre class="code-block select-all whitespace-pre-wrap break-all" tabindex="0" :aria-label="`Code of ${pixel.name}`"><code>{{ pixelCode(pixelBase, pixel) }}</code></pre>
+                        <pre class="code-block code-wrap select-all" tabindex="0" :aria-label="`Code of ${pixel.name}`"><code>{{ codeOf(pixel) }}</code></pre>
                         <div class="mt-2 flex flex-wrap items-center gap-3">
                             <UButton :icon="copied === pixel.id ? 'i-tabler-check' : 'i-tabler-copy'" :label="copied === pixel.id ? 'Copied' : 'Copy code'" color="neutral" variant="outline" size="sm" @click="copy(pixel)" />
-                            <span class="text-xs text-muted">Add <code>?c=name</code> to the address to tell campaigns apart.</span>
+                            <span v-if="pixel.purpose !== 'email'" class="text-xs text-muted">Add <code>?c=name</code> to the address to tell campaigns apart.</span>
                         </div>
                         <p v-if="copyFailed === pixel.id" role="alert" class="mt-2 text-sm text-warning">Copy unavailable. Select the code above and copy it manually.</p>
                     </div>

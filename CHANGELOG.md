@@ -7,6 +7,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 ### Added
 
 - An e-mail pixel can carry the consent of its recipients: the sender attests that they agreed when they subscribed, and where. Its loads are then recorded with that consent, also on a site that requires consent, and the attestation is kept in the access log. It can be withdrawn at any time.
+- When creating an e-mail pixel, a ready sentence for the checkbox of a signup form, in English and in French, asks subscribers for their consent.
+- The code of an e-mail pixel can be copied for Brevo, Mailchimp or MailerLite, wrapped in a condition so that only the contacts who agreed load it, with the campaign of the e-mail already in its address.
 
 ### Changed
 

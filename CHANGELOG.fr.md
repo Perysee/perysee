@@ -7,6 +7,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 ### Ajouts
 
 - Un pixel d’e-mail peut porter le consentement de ses destinataires : l’expéditeur atteste qu’ils l’ont donné à l’inscription, et où. Ses chargements sont alors enregistrés avec ce consentement, y compris sur un site qui exige le consentement, et l’attestation est gardée dans le journal d’accès. Elle peut être retirée à tout moment.
+- À la création d’un pixel d’e-mail, une phrase prête pour la case à cocher d’un formulaire d’inscription, en anglais et en français, demande leur consentement aux abonnés.
+- Le code d’un pixel d’e-mail se copie pour Brevo, Mailchimp ou MailerLite, dans une condition qui ne le fait charger qu’aux contacts qui ont accepté, avec la campagne de l’e-mail déjà dans son adresse.
 
 ### Changements
 
