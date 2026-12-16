@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-16
+
 > Reports become PDF files in the brand of each client, and tracking pixels measure where no script runs.
 
 ### Added

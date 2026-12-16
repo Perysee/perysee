@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-16
+
 > Les rapports deviennent des fichiers PDF à la marque de chaque client, et des pixels de suivi mesurent là où aucun script ne tourne.
 
 ### Ajouts
