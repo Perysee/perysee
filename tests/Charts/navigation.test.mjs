@@ -25,12 +25,13 @@ test("every site section appears exactly once, in its group", () => {
             "overview", "pages", "sources", "campaigns",
             "devices", "countries", "sessions",
             "events", "funnels", "goals", "journeys",
+            "emails", "email-links",
             "realtime",
         ],
     );
     assert.deepEqual(
         sectionGroups.map(({ label }) => label),
-        ["Traffic", "Audience", "Behavior", "Live"],
+        ["Traffic", "Audience", "Behavior", "Email", "Live"],
     );
 });
 
@@ -38,8 +39,8 @@ test("grouped items interleave a heading before each group", () => {
     const items = groupedItems(({ key, label }) => ({ key, label }));
     assert.deepEqual(items[0], { label: "Traffic", type: "label" });
     assert.equal(items[1].key, "overview");
-    assert.equal(items.filter(({ type }) => type === "label").length, 4);
-    assert.equal(items.length, 4 + sectionList.length);
+    assert.equal(items.filter(({ type }) => type === "label").length, 5);
+    assert.equal(items.length, 5 + sectionList.length);
 });
 
 test("site lists are capped but report how many are hidden", () => {

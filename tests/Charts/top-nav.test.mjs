@@ -15,12 +15,12 @@ import { accountItems, initialsOf, liveEntry, manageItems, settingsNav, settings
 
 const href = (key) => `/sites/1/${key}`;
 
-test("a site has three section menus, each report carrying a one-line description", () => {
+test("a site has four section menus, each report carrying a one-line description", () => {
     const menus = siteMenus({ href, active: () => false });
 
     assert.deepEqual(
         menus.map((menu) => menu.label),
-        ["Traffic", "Audience", "Behavior"],
+        ["Traffic", "Audience", "Behavior", "Email"],
     );
     for (const item of menus.flatMap((menu) => menu.items)) {
         assert.ok(item.description.length > 10, `${item.label} says what it shows`);
@@ -34,7 +34,7 @@ test("the menu of the report you are on is marked active, the others are not", (
 
     assert.deepEqual(
         menus.map((menu) => menu.active),
-        [false, false, true],
+        [false, false, true, false],
     );
     assert.equal(menus[2].items.find((item) => item.key === "funnels").active, true);
 });

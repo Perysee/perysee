@@ -105,4 +105,40 @@ final class PixelStats
 
         return ['totals' => $totals, 'series' => $series, 'campaigns' => $list];
     }
+
+    /**
+     * The e-mail pixels of a site between two local days, both included: totals, one count per day (days without a
+     * load at 0) and every campaign with its part through a mail image proxy, the busiest first; loads without a
+     * campaign come last, as the campaign ''.
+     *
+     * @return array{totals: array{loads: int, proxied: int}, series: list<array{date: string, loads: int}>, campaigns: list<array{campaign: string, loads: int, proxied: int}>}
+     */
+    public function emails(int $websiteId, string $from, string $to): array
+    {
+        $rows = DB::table('pixel_daily')->join('pixels', 'pixels.id', '=', 'pixel_daily.pixel_id')
+            ->where('pixel_daily.website_id', $websiteId)->where('pixels.purpose', 'email')->whereBetween('pixel_daily.stat_date', [$from, $to])
+            ->get(['pixel_daily.stat_date', 'pixel_daily.campaign', 'pixel_daily.loads', 'pixel_daily.proxied']);
+        $totals = ['loads' => 0, 'proxied' => 0];
+        $days = [];
+        $campaigns = [];
+        foreach ($rows as $row) {
+            $loads = (int) $row->loads;
+            $proxied = (int) $row->proxied;
+            $totals['loads'] += $loads;
+            $totals['proxied'] += $proxied;
+            $date = substr((string) $row->stat_date, 0, 10);
+            $days[$date] = ($days[$date] ?? 0) + $loads;
+            $campaigns[$row->campaign] ??= ['campaign' => (string) $row->campaign, 'loads' => 0, 'proxied' => 0];
+            $campaigns[$row->campaign]['loads'] += $loads;
+            $campaigns[$row->campaign]['proxied'] += $proxied;
+        }
+        $series = [];
+        for ($day = new \DateTimeImmutable($from); $day->format('Y-m-d') <= $to; $day = $day->modify('+1 day')) {
+            $series[] = ['date' => $day->format('Y-m-d'), 'loads' => $days[$day->format('Y-m-d')] ?? 0];
+        }
+        $list = array_values($campaigns);
+        usort($list, fn (array $a, array $b): int => [$a['campaign'] === '', $b['loads']] <=> [$b['campaign'] === '', $a['loads']]);
+
+        return ['totals' => $totals, 'series' => $series, 'campaigns' => $list];
+    }
 }

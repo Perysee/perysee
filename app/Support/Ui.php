@@ -115,7 +115,9 @@ class Ui
         $links['journeys'] = route('sites.journeys', $site);
         // Installation check
         $links['verify'] = $can['seeSetup'] ? route('sites.verify', $site) : null;
-        $links['pixels'] = $can['seeSetup'] ? route('sites.pixels', $site) : null;
+        $links['pixels'] = $can['seeSetup'] ? route('sites.emails', $site) : null;
+        $links['emails'] = route('sites.emails', $site);
+        $links['email-links'] = route('sites.email-links', $site);
         $links['probe'] = $can['update'] ? route('sites.verify.probe', $site) : null;
         $links['onboarding'] = $can['update'] ? route('sites.onboarding', $site) : null;
         $links['demo'] = $site->is_demo && app()->environment('local') ? route('demo.show', $site) : null;

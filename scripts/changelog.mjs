@@ -19,8 +19,9 @@
 //                      "## [X.Y.Z] - YYYY-MM-DD" section of that version to modules/<id>/CHANGELOG.md.
 //
 // Changes that only touch the paths of `exempt` (tests, CI, internal docs) need no line, nor do the files that only
-// commits with the trailer "Changelog: none" touched (a refactor nobody can see). CHANGELOG_SKIP=1 lifts the check
-// (the PR label no-changelog in CI).
+// commits with the trailer "Changelog: none" touched (a refactor nobody can see), nor those that only commits already
+// on origin/main touched (main merged back into develop after a release). CHANGELOG_SKIP=1 lifts the check (the PR
+// label no-changelog in CI).
 //
 //   node scripts/changelog.mjs check [--base <ref>]          exit 1 with what to write when a line is missing
 //   node scripts/changelog.mjs extract <version> [--file F]  print the section of a version (release notes)
@@ -142,16 +143,22 @@ function checkModules({ counted, read }) {
 }
 
 /**
- * Drops the files that only commits with the trailer "Changelog: none" touched. `log` is the output of
- * `git log --format=%x1e%B%x1f --name-only`: per commit, a record separator, the message, a unit separator, the files.
+ * Drops the files that only commits with the trailer "Changelog: none" touched, or only commits already released on
+ * main (`released`: brought back into develop after a release, whose changelog describes them). `log` and `released`
+ * are outputs of `git log --format=%x1e%B%x1f --name-only`: per commit, a record separator, the message, a unit
+ * separator, the files.
  */
-export function withoutSilentCommits(changed, log) {
+export function withoutSilentCommits(changed, log, released = '') {
   const silent = new Set()
   const spoken = new Set()
-  for (const record of log.split('\x1e').filter((part) => part.includes('\x1f'))) {
-    const [message, names] = record.split('\x1f')
+  const records = (text) => text.split('\x1e').filter((part) => part.includes('\x1f')).map((part) => part.split('\x1f'))
+  const files = (names) => names.split('\n').map((line) => line.trim()).filter(Boolean)
+  for (const [message, names] of records(log)) {
     const target = /^Changelog: none\s*$/im.test(message) ? silent : spoken
-    for (const name of names.split('\n').map((line) => line.trim()).filter(Boolean)) target.add(name)
+    for (const name of files(names)) target.add(name)
+  }
+  for (const [, names] of records(released)) {
+    for (const name of files(names)) silent.add(name)
   }
   return changed.filter((path) => spoken.has(path) || !silent.has(path))
 }
@@ -172,6 +179,15 @@ function today() {
 
 function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+}
+
+/** Like git(), but null when the command fails (a ref this clone does not have, such as origin/main). */
+function gitOrNull(args, cwd) {
+  try {
+    return git(args, cwd)
+  } catch {
+    return null
+  }
 }
 
 function readAt(root, ref) {
@@ -199,9 +215,14 @@ function main(argv) {
     const mergeBase = git(['merge-base', base, 'HEAD'], root).trim()
     // What a push sends: the commits, never the files left uncommitted.
     const changed = git(['diff', '--name-only', mergeBase, 'HEAD'], root).split('\n').filter(Boolean)
-    const log = git(['log', '--format=%x1e%B%x1f', '--name-only', `${mergeBase}..HEAD`], root)
+    // The commits of main this branch brings (main merged back into develop after a release) were described when
+    // they were released: the newest of them is where HEAD and main last met.
+    const main = gitOrNull(['merge-base', 'HEAD', 'origin/main'], root)?.trim() || mergeBase
+    const format = ['log', '--format=%x1e%B%x1f', '--name-only']
+    const log = git([...format, `${mergeBase}..HEAD`, `^${main}`], root)
+    const released = main === mergeBase ? '' : git([...format, `${mergeBase}..${main}`], root)
     const skip = process.env.CHANGELOG_SKIP === '1'
-    const problems = checkChanges({ config, changed: withoutSilentCommits(changed, log), read: readAt(root, mergeBase), skip })
+    const problems = checkChanges({ config, changed: withoutSilentCommits(changed, log, released), read: readAt(root, mergeBase), skip })
     if (problems.length) {
       console.error('The changelog does not describe this change yet:')
       for (const problem of problems) console.error(`  - ${problem}`)

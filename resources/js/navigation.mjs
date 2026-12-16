@@ -37,6 +37,13 @@ export const sectionGroups = [
         ],
     },
     {
+        label: "Email",
+        sections: [
+            { key: "emails", description: "Opens of your e-mails, their pixels and the visits they bring", label: "E-mail campaigns", icon: "i-tabler-mail", keywords: ["email", "e-mail", "newsletter", "pixel", "pixels", "opens", "ouverture", "campagnes"] },
+            { key: "email-links", description: "Links with UTM tags for your e-mails", label: "Campaign links", icon: "i-tabler-link", keywords: ["utm", "links", "liens", "newsletter", "email", "builder"] },
+        ],
+    },
+    {
         label: "Live",
         sections: [
             { key: "realtime", description: "What is happening on the site right now", label: "Recent activity", icon: "i-tabler-activity", keywords: ["live", "now", "recent", "temps reel", "activity"] },

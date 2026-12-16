@@ -4,6 +4,22 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-16
+
+> Les e-mails ont leur section, et un pixel peut porter le consentement donné par ses destinataires à leur inscription.
+
+### Ajouts
+
+- Un groupe Email dans la navigation d’un site, entre Behavior et Live. « E-mail campaigns » montre les ouvertures de vos e-mails par campagne, la part passée par un proxy de messagerie et les pages vues amenées par les liens marqués de la même campagne, puis les pixels du site. « Campaign links » construit les liens d’un e-mail avec leurs balises UTM, pour le mesurer sans pixel.
+- Un pixel d’e-mail peut porter le consentement de ses destinataires : l’expéditeur atteste qu’ils l’ont donné à l’inscription, et où. Ses chargements sont alors enregistrés avec ce consentement, y compris sur un site qui exige le consentement, et l’attestation est gardée dans le journal d’accès. Elle peut être retirée à tout moment.
+- À la création d’un pixel d’e-mail, une phrase prête pour la case à cocher d’un formulaire d’inscription, en anglais et en français, demande leur consentement aux abonnés.
+- Le code d’un pixel d’e-mail se copie pour Brevo, Mailchimp ou MailerLite, dans une condition qui ne le fait charger qu’aux contacts qui ont accepté, avec la campagne de l’e-mail déjà dans son adresse.
+
+### Changements
+
+- Les pixels d’un site quittent le menu Manage pour la section Email ; leur ancienne adresse y mène. Dans l’espace de travail, un lien Email ouvre la liste de tous les pixels.
+- L’audit de configuration ne compte plus les pixels d’e-mail dont le consentement est attesté.
+
 ## [0.23.0] - 2026-12-16
 
 > Les rapports deviennent des fichiers PDF à la marque de chaque client, et des pixels de suivi mesurent là où aucun script ne tourne.

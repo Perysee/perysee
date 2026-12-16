@@ -29,7 +29,7 @@ class RestrictPortalUsers
     /** Route names a portal user may open; a trailing * matches a prefix. */
     private const ALLOWED = [
         'home', 'logout', 'password.*', 'account.*', 'invitations.*', 'login*', 'install*', 'share.*', 'modules.assets',
-        'sites.index', 'sites.show', 'sites.overview', 'sites.section', 'sites.api', 'sites.api.recent', 'sites.filter-options',
+        'sites.index', 'sites.show', 'sites.overview', 'sites.section', 'sites.emails', 'sites.email-links', 'sites.api', 'sites.api.recent', 'sites.filter-options',
         'sites.favicon', 'sites.export', 'sites.goals.index', 'sites.goals.show', 'sites.goals.api', 'sites.goals.export',
         'sites.funnels.index', 'sites.funnels.show', 'sites.funnels.calculate', 'sites.journeys', 'sites.journeys.calculate',
         'sites.journeys.status', 'sites.journeys.export', 'sites.events.properties.*', 'sites.team.leave',
