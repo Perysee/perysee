@@ -109,7 +109,7 @@ class ApiTokenManagementTest extends TestCase
     public function test_every_scope_is_accepted(): void
     {
         [$site, $owner] = $this->siteWithOwner();
-        $all = ['overview', 'pages', 'sources', 'campaigns', 'devices', 'countries', 'events', 'goals', 'funnels'];
+        $all = ['overview', 'pages', 'sources', 'campaigns', 'devices', 'countries', 'events', 'goals', 'funnels', 'pixels'];
         $this->actingAs($owner)->get('/sites/'.$site->id.'/api-tokens')->assertInertia(fn (Assert $page) => $page->where('scopeOptions', $all));
         $this->post('/sites/'.$site->id.'/api-tokens', ['scopes' => $all])->assertSessionHasNoErrors();
         $this->assertSame($all, ApiToken::firstOrFail()->scopes);

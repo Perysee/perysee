@@ -14,6 +14,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 - Les modules peuvent donner des mots-clés à leurs entrées de menu : la palette les trouve aussi sous d’autres mots (par exemple « ventes » pour Ventes).
 - Pixels de suivi, gratuits pour tous les sites : une image à placer dans un e-mail, dans une page pour les visiteurs sans JavaScript ou sur une autre plateforme, qui enregistre un événement ou une page vue à chaque chargement. Chaque pixel montre ses chargements par jour, la part venue d’un proxy d’images de messagerie et ses campagnes (`?c=`).
 - L’audit de configuration compte les pixels placés dans des e-mails, un point d’attention avec le profil CNIL : mesurer l’ouverture d’un e-mail demande le consentement de son destinataire.
+- L’API de lecture donne les pixels de suivi d’un site et les chargements de chacun par jour et par campagne, avec la part passée par un proxy d’images de messagerie (`GET /api/v1/pixels`, avec un jeton qui a le nouveau droit « Tracking pixels »).
 
 ## [0.22.2] - 2026-12-15
 

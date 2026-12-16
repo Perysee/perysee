@@ -14,6 +14,7 @@
 use App\Http\Controllers\Api\V1\FunnelController;
 use App\Http\Controllers\Api\V1\GoalController;
 use App\Http\Controllers\Api\V1\OpenApiController;
+use App\Http\Controllers\Api\V1\PixelController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SiteController;
 use App\Http\Middleware\ResolveApiToken;
@@ -30,6 +31,8 @@ Route::prefix('api/v1')->name('api.v1.')->group(function (): void {
         Route::get('/goals/{id}', [GoalController::class, 'show'])->name('goals.show');
         Route::get('/funnels', [FunnelController::class, 'index'])->name('funnels');
         Route::get('/funnels/{id}', [FunnelController::class, 'show'])->name('funnels.show');
+        Route::get('/pixels', [PixelController::class, 'index'])->name('pixels');
+        Route::get('/pixels/{id}', [PixelController::class, 'show'])->name('pixels.show');
     });
     // The description of the API needs no token.
     Route::get('/openapi.json', OpenApiController::class)->name('openapi');

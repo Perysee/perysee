@@ -30,8 +30,8 @@ final class ReportSections
         'events' => ['event'],
     ];
 
-    /** Scopes an API token can carry: every section plus goals and funnels. */
-    public const SCOPES = self::SECTIONS + ['goals' => [], 'funnels' => []];
+    /** Scopes an API token can carry: every section plus goals, funnels and tracking pixels. */
+    public const SCOPES = self::SECTIONS + ['goals' => [], 'funnels' => [], 'pixels' => []];
 
     /** The section that serves a dimension report, or null when none does. */
     public static function sectionOf(string $dimension): ?string

@@ -436,6 +436,98 @@
         "description": "Returns a result that was already calculated, for exactly this version, period and filters. Open the funnel once in the interface to calculate it."
       }
     },
+    "/pixels": {
+      "get": {
+        "summary": "Tracking pixels of the site",
+        "security": [
+          {
+            "bearerAuth": [
+              "pixels"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/pixels/{id}": {
+      "get": {
+        "summary": "The loads of one pixel for a period",
+        "description": "Loads per day and per campaign, the last 30 days unless period or from and to are given. Filters, comparison and hourly series do not apply to pixels and are refused.",
+        "security": [
+          {
+            "bearerAuth": [
+              "pixels"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/period"
+          },
+          {
+            "$ref": "#/components/parameters/from"
+          },
+          {
+            "$ref": "#/components/parameters/to"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
     "/openapi.json": {
       "get": {
         "summary": "This description",
@@ -470,7 +562,8 @@
           "countries",
           "events",
           "goals",
-          "funnels"
+          "funnels",
+          "pixels"
         ]
       }
     },
@@ -1459,6 +1552,133 @@
               "computed_at": {
                 "type": "string",
                 "format": "date-time"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "PixelDefinition": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "email",
+              "page",
+              "other"
+            ],
+            "description": "Where the pixel is placed: an e-mail, a page without JavaScript, or another platform."
+          },
+          "records": {
+            "type": "string",
+            "enum": [
+              "event",
+              "pageview"
+            ]
+          },
+          "event_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The event recorded at each load, when records is event."
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The page view recorded at each load, when records is pageview."
+          },
+          "revoked": {
+            "type": "boolean",
+            "description": "A revoked pixel records nothing any more; its past loads remain."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A tracking pixel of the site. Its token is never returned: it records loads."
+      },
+      "PixelList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PixelDefinition"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "PixelReport": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "pixel": {
+                "$ref": "#/components/schemas/PixelDefinition"
+              },
+              "period": {
+                "$ref": "#/components/schemas/Period"
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "loads": {
+                    "type": "integer",
+                    "description": "Loads of the image. Loads are not people: an e-mail opened twice counts twice."
+                  },
+                  "proxied": {
+                    "type": "integer",
+                    "description": "The loads that came through a known mail image proxy (Gmail, Apple Mail Privacy Protection...), which fetches images whether the e-mail is read or not."
+                  }
+                }
+              },
+              "series": {
+                "type": "array",
+                "description": "One entry per local day of the period, days without a load at 0.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "loads": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "campaigns": {
+                "type": "array",
+                "description": "Loads per campaign (the c parameter of the pixel URL), the busiest first.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "campaign": {
+                      "type": "string"
+                    },
+                    "loads": {
+                      "type": "integer"
+                    }
+                  }
+                }
               }
             }
           },
