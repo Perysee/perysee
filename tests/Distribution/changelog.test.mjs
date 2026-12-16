@@ -134,3 +134,12 @@ test('"Changelog: none" only silences the files of the commits that carry it', (
   const changed = ['app/Helper.php', 'scripts/tool.mjs', 'app/Reports.php', 'app/NotCommitted.php']
   assert.deepEqual(withoutSilentCommits(changed, log), ['app/Helper.php', 'app/Reports.php', 'app/NotCommitted.php'])
 })
+
+test('the commits of a release brought back from main need no new line, the others still do', () => {
+  // Merging main back into develop: the version bump is already described by the changelog of its release.
+  const released = '\x1echore(release): v0.23.0\n\x1f\nconfig/perysee.php\n'
+  const log = '\x1efeat: faster reports\n\x1f\napp/Reports.php\n'
+  const changed = ['config/perysee.php', 'app/Reports.php']
+  assert.deepEqual(withoutSilentCommits(changed, log, released), ['app/Reports.php'])
+  assert.deepEqual(withoutSilentCommits(['config/perysee.php'], '', released), [])
+})
