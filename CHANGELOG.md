@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-16
+
 > E-mails get their own section, and a pixel can carry the consent its recipients gave when they subscribed.
 
 ### Added
