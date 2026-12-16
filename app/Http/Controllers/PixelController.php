@@ -35,16 +35,26 @@ final class PixelController extends Controller
     /** Active pixels per site: plenty for e-mails and pages, and a bound on what one site can create. */
     public const MAX_ACTIVE = 50;
 
-    public function index(Website $website, PixelStats $stats): Response
+    /** The former page of the pixels: they are managed from the e-mail section now. */
+    public function index(Website $website): RedirectResponse
     {
         $this->authorizeSite('seeSetup', $website);
+
+        return redirect()->route('sites.emails', $website);
+    }
+
+    /**
+     * What the e-mail section shows of the pixels of a site, for one who sees its setup: each pixel with its loads
+     * over the last days, and the links to create, revoke or attest for one who manages its measurement.
+     */
+    public static function sitePixels(Website $website, PixelStats $stats): array
+    {
         $pixels = Pixel::query()->where('website_id', $website->id)->orderByRaw('revoked_at is null desc')->latest('id')->get();
         $from = now($website->timezone)->subDays(PixelStats::DAYS - 1)->toDateString();
         $numbers = $stats->for($pixels->pluck('id')->all(), $pixels->mapWithKeys(fn (Pixel $pixel): array => [$pixel->id => $from])->all());
         $canManage = Gate::allows('manageMeasurement', $website);
 
-        return Ui::render('sites.pixels', [
-            'website' => $website,
+        return [
             'pixels' => $pixels->map(fn (Pixel $pixel): array => self::present($pixel, $numbers[$pixel->id], $canManage ? route('sites.pixels.revoke', [$website, $pixel], false) : null) + [
                 'consent_url' => $canManage && $pixel->purpose === 'email' && $pixel->revoked_at === null ? route('sites.pixels.consent', [$website, $pixel], false) : null,
             ])->all(),
@@ -53,7 +63,7 @@ final class PixelController extends Controller
             'createUrl' => $canManage ? route('sites.pixels.store', $website, false) : null,
             'consentRequired' => (bool) $website->consent_required,
             'activeLimit' => self::MAX_ACTIVE,
-        ]);
+        ];
     }
 
     public function store(Request $request, Website $website): RedirectResponse
@@ -80,7 +90,7 @@ final class PixelController extends Controller
             $this->attest($request, $website, $pixel, $data['consent_source']);
         }
 
-        return redirect()->route('sites.pixels', $website)->with('status', __('Pixel ":name" created. Copy its code below.', ['name' => $pixel->name]));
+        return redirect()->route('sites.emails', $website)->with('status', __('Pixel ":name" created. Copy its code below.', ['name' => $pixel->name]));
     }
 
     public function revoke(Website $website, int $pixel): RedirectResponse
@@ -90,7 +100,7 @@ final class PixelController extends Controller
         $model->revoked_at ??= now();
         $model->save();
 
-        return redirect()->route('sites.pixels', $website)->with('status', __('Pixel revoked: its loads are no longer recorded.'));
+        return redirect()->route('sites.emails', $website)->with('status', __('Pixel revoked: its loads are no longer recorded.'));
     }
 
     /**
@@ -106,12 +116,12 @@ final class PixelController extends Controller
         if ($request->boolean('recipient_consent')) {
             $this->attest($request, $website, $model, $data['consent_source']);
 
-            return redirect()->route('sites.pixels', $website)->with('status', __('Consent attested: the loads of ":name" are measured with the consent of its recipients.', ['name' => $model->name]));
+            return redirect()->route('sites.emails', $website)->with('status', __('Consent attested: the loads of ":name" are measured with the consent of its recipients.', ['name' => $model->name]));
         }
         $model->update(['consent_basis' => 'none', 'consent_attested_by' => null, 'consent_attested_at' => null, 'consent_source' => null]);
         AccessLog::record(AccessLog::PIXEL_CONSENT, $request->user(), $request, ['site' => $website->id, 'pixel' => $model->id, 'basis' => 'none']);
 
-        return redirect()->route('sites.pixels', $website)->with('status', __('Consent withdrawn for ":name".', ['name' => $model->name]));
+        return redirect()->route('sites.emails', $website)->with('status', __('Consent withdrawn for ":name".', ['name' => $model->name]));
     }
 
     private const CONSENT_RULES = [
@@ -138,9 +148,9 @@ final class PixelController extends Controller
 
         return Ui::render('pixels', [
             'pixels' => $pixels->map(fn (Pixel $pixel): array => self::present($pixel, $numbers[$pixel->id], null) + [
-                'site' => ['id' => $pixel->website_id, 'name' => $sites[$pixel->website_id]->name, 'url' => route('sites.pixels', $pixel->website_id, false)],
+                'site' => ['id' => $pixel->website_id, 'name' => $sites[$pixel->website_id]->name, 'url' => route('sites.emails', $pixel->website_id, false)],
             ])->values()->all(),
-            'pixelSites' => $sites->values()->map(fn (Website $site): array => ['id' => $site->id, 'name' => $site->name, 'url' => route('sites.pixels', $site, false)])->all(),
+            'pixelSites' => $sites->values()->map(fn (Website $site): array => ['id' => $site->id, 'name' => $site->name, 'url' => route('sites.emails', $site, false)])->all(),
             'days' => PixelStats::DAYS,
         ]);
     }

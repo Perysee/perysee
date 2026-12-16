@@ -12,7 +12,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CONSENT_ATTRIBUTE, SENDERS, consentText, pixelAddress, pixelCode, senderCode } from "../../resources/js/pixels.mjs";
-import { manageItems } from "../../resources/js/top-nav.mjs";
 
 const pixel = { token: "dRru9cmjTHviWtFZ8WTnUAXY3J3w4kp6", purpose: "email" };
 
@@ -24,14 +23,6 @@ test("the code of a pixel is a one-pixel image at the address of the instance", 
 test("a page pixel is the fallback of the snippet, inside noscript", () => {
     assert.match(pixelCode("https://stats.example", { ...pixel, purpose: "page" }), /^<noscript><img src="[^"]+" width="1" height="1" alt="" style="border:0"><\/noscript>$/);
     assert.doesNotMatch(pixelCode("https://stats.example", { ...pixel, purpose: "other" }), /noscript/);
-});
-
-test("the manage menu offers the pixels to those who see the setup", () => {
-    const siteLinks = { tracking: "/sites/1/tracking", pixels: "/sites/1/pixels", sharing: "/sites/1/sharing", team: "/sites/1/team", edit: "/sites/1/edit" };
-    const entry = manageItems({ siteLinks, screen: "sites.pixels" }).find((item) => item.label === "Pixels");
-    assert.deepEqual([entry.to, entry.active], ["/sites/1/pixels", true]);
-    assert.equal(manageItems({ siteLinks: { ...siteLinks, pixels: null }, screen: "x" }).some((item) => item.label === "Pixels"), false);
-    assert.equal(manageItems({ siteLinks, screen: "x", canSeeSetup: false }).some((item) => item.label === "Pixels"), false);
 });
 
 test("each sending tool wraps the pixel so that only the recipients who agreed load it", () => {

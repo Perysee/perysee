@@ -14,7 +14,7 @@ import { computed, ref, watch } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 import EmptyState from "./EmptyState.vue";
 import { CONSENT_ATTRIBUTE, SENDERS, consentText, pixelCode, senderCode } from "../pixels.mjs";
-const props = defineProps(["screen", "website", "siteLinks", "pixels", "pixelBase", "period", "createUrl", "consentRequired", "activeLimit", "pixelSites", "days"]);
+const props = defineProps(["embedded", "screen", "website", "siteLinks", "pixels", "pixelBase", "period", "createUrl", "consentRequired", "activeLimit", "pixelSites", "days"]);
 const purposes = [
     { value: "email", label: "E-mail", description: "Counts the e-mails whose images were loaded." },
     { value: "page", label: "Your pages, without JavaScript", description: "Counts the visitors whose browser runs no script, next to the tracking snippet." },
@@ -112,9 +112,10 @@ async function revoke(pixel) {
 }
 </script>
 <template>
-    <div class="page-heading">
+    <h2 v-if="embedded" class="mb-3 mt-8 text-base font-semibold">Pixels</h2>
+    <div v-else class="page-heading">
         <div>
-            <h1>Pixels</h1>
+            <h1>{{ workspace ? "E-mail pixels" : "Pixels" }}</h1>
             <p v-if="workspace" class="text-sm text-muted">The active pixels of your sites over the last {{ days }} days. Create and revoke them from each site.</p>
             <p v-else class="text-sm text-muted">An image that records a load where the tracking script cannot run: in an e-mail, a page without JavaScript or another platform.</p>
         </div>

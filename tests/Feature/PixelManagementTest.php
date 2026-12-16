@@ -52,7 +52,7 @@ class PixelManagementTest extends TestCase
     public function test_an_owner_creates_an_e_mail_pixel_and_reads_its_code_and_loads(): void
     {
         $this->actingAs($this->owner)->post("/sites/{$this->site->id}/pixels", ['name' => 'December newsletter', 'purpose' => 'email', 'records' => 'event', 'event_name' => 'email_open', 'path' => '/ignored'])
-            ->assertRedirect("/sites/{$this->site->id}/pixels")->assertSessionHasNoErrors();
+            ->assertRedirect("/sites/{$this->site->id}/emails")->assertSessionHasNoErrors();
         $pixel = Pixel::query()->sole();
         $this->assertSame(['December newsletter', 'email', 'event', 'email_open', null, $this->owner->id], [$pixel->name, $pixel->purpose, $pixel->records, $pixel->event_name, $pixel->path, $pixel->created_by]);
         $this->assertMatchesRegularExpression(Pixel::TOKEN_PATTERN, $pixel->token);
@@ -63,17 +63,17 @@ class PixelManagementTest extends TestCase
             ['website_id' => $this->site->id, 'pixel_id' => $pixel->id, 'stat_date' => now('Europe/Paris')->subDays(40)->toDateString(), 'campaign' => '', 'loads' => 99, 'proxied' => 0],
         ]);
 
-        $this->get("/sites/{$this->site->id}/pixels")->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('screen', 'sites.pixels')
-            ->where('createUrl', "/sites/{$this->site->id}/pixels")
-            ->where('pixelBase', rtrim(url('/'), '/'))
-            ->where('pixels.0.token', $pixel->token)
-            ->where('pixels.0.loads', 10)
-            ->where('pixels.0.proxied', 4)
-            ->where('pixels.0.last_load', $today)
-            ->where('pixels.0.campaigns', [['campaign' => 'december', 'loads' => 6]])
-            ->where('pixels.0.revoke_url', "/sites/{$this->site->id}/pixels/{$pixel->id}")
-            ->where('siteLinks.pixels', "/sites/{$this->site->id}/pixels"));
+        $this->get("/sites/{$this->site->id}/emails")->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('screen', 'sites.emails')
+            ->where('pixelPage.createUrl', "/sites/{$this->site->id}/pixels")
+            ->where('pixelPage.pixelBase', rtrim(url('/'), '/'))
+            ->where('pixelPage.pixels.0.token', $pixel->token)
+            ->where('pixelPage.pixels.0.loads', 10)
+            ->where('pixelPage.pixels.0.proxied', 4)
+            ->where('pixelPage.pixels.0.last_load', $today)
+            ->where('pixelPage.pixels.0.campaigns', [['campaign' => 'december', 'loads' => 6]])
+            ->where('pixelPage.pixels.0.revoke_url', "/sites/{$this->site->id}/pixels/{$pixel->id}")
+            ->where('siteLinks.pixels', "/sites/{$this->site->id}/emails"));
     }
 
     public function test_a_page_view_pixel_needs_a_path_and_an_event_pixel_a_valid_name(): void
@@ -100,9 +100,9 @@ class PixelManagementTest extends TestCase
     {
         $pixel = Pixel::create(['website_id' => $this->site->id, 'token' => Pixel::newToken(), 'name' => 'Old', 'purpose' => 'other', 'records' => 'event', 'event_name' => 'pixel_load']);
 
-        $this->actingAs($this->owner)->delete("/sites/{$this->site->id}/pixels/{$pixel->id}")->assertRedirect("/sites/{$this->site->id}/pixels");
+        $this->actingAs($this->owner)->delete("/sites/{$this->site->id}/pixels/{$pixel->id}")->assertRedirect("/sites/{$this->site->id}/emails");
         $this->assertNotNull($pixel->fresh()->revoked_at);
-        $this->get("/sites/{$this->site->id}/pixels")->assertInertia(fn (Assert $page) => $page->where('pixels.0.revoke_url', null)->whereNot('pixels.0.revoked_at', null));
+        $this->get("/sites/{$this->site->id}/emails")->assertInertia(fn (Assert $page) => $page->where('pixelPage.pixels.0.revoke_url', null)->whereNot('pixelPage.pixels.0.revoked_at', null));
     }
 
     public function test_analysts_manage_viewers_read_clients_and_outsiders_never_see_them(): void
@@ -112,7 +112,7 @@ class PixelManagementTest extends TestCase
 
         $this->actingAs($this->member('analyst'))->post("/sites/{$this->site->id}/pixels", $payload)->assertSessionHasNoErrors();
 
-        $this->actingAs($this->member('viewer'))->get("/sites/{$this->site->id}/pixels")->assertOk()->assertInertia(fn (Assert $page) => $page->where('createUrl', null)->where('pixels.1.revoke_url', null)->where('pixels.1.token', $pixel->token));
+        $this->actingAs($this->member('viewer'))->get("/sites/{$this->site->id}/emails")->assertOk()->assertInertia(fn (Assert $page) => $page->where('pixelPage.createUrl', null)->where('pixelPage.pixels.1.revoke_url', null)->where('pixelPage.pixels.1.token', $pixel->token));
         $this->post("/sites/{$this->site->id}/pixels", $payload)->assertForbidden();
         $this->delete("/sites/{$this->site->id}/pixels/{$pixel->id}")->assertForbidden();
 
@@ -136,7 +136,7 @@ class PixelManagementTest extends TestCase
         $this->actingAs($this->owner)->get('/pixels')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('screen', 'pixels')
             ->where('pixels', fn ($pixels) => collect($pixels)->pluck('name')->all() === ['Mine'])
-            ->where('pixels.0.site.url', "/sites/{$this->site->id}/pixels")
+            ->where('pixels.0.site.url', "/sites/{$this->site->id}/emails")
             ->where('pixels.0.id', $mine->id)
             ->where('links.pixels', '/pixels'));
     }
@@ -145,8 +145,8 @@ class PixelManagementTest extends TestCase
     {
         $this->site->update(['consent_required' => true]);
 
-        $this->actingAs($this->owner)->get("/sites/{$this->site->id}/pixels")
-            ->assertInertia(fn (Assert $page) => $page->where('consentRequired', true)->where('createUrl', "/sites/{$this->site->id}/pixels"));
+        $this->actingAs($this->owner)->get("/sites/{$this->site->id}/emails")
+            ->assertInertia(fn (Assert $page) => $page->where('pixelPage.consentRequired', true)->where('pixelPage.createUrl', "/sites/{$this->site->id}/pixels"));
     }
 
     public function test_an_e_mail_pixel_records_who_attested_the_consent_of_its_recipients_and_where_they_gave_it(): void
@@ -161,9 +161,9 @@ class PixelManagementTest extends TestCase
         $this->assertSame(['pixel.consent', $this->owner->id], [$entry->event, $entry->user_id]);
         $this->assertSame(['site' => $this->site->id, 'pixel' => $pixel->id, 'basis' => 'recipient'], $entry->context);
 
-        $this->actingAs($this->owner)->get("/sites/{$this->site->id}/pixels")->assertInertia(fn (Assert $page) => $page
-            ->where('pixels.0.consent.basis', 'recipient')->where('pixels.0.consent.source', 'Brevo signup form')
-            ->where('pixels.0.consent_url', "/sites/{$this->site->id}/pixels/{$pixel->id}/consent"));
+        $this->actingAs($this->owner)->get("/sites/{$this->site->id}/emails")->assertInertia(fn (Assert $page) => $page
+            ->where('pixelPage.pixels.0.consent.basis', 'recipient')->where('pixelPage.pixels.0.consent.source', 'Brevo signup form')
+            ->where('pixelPage.pixels.0.consent_url', "/sites/{$this->site->id}/pixels/{$pixel->id}/consent"));
     }
 
     public function test_the_attestation_needs_where_the_recipients_agreed_and_concerns_e_mail_pixels_only(): void
@@ -185,7 +185,7 @@ class PixelManagementTest extends TestCase
 
         $this->actingAs($this->member('viewer'))->put($url, ['recipient_consent' => true, 'consent_source' => 'Form'])->assertForbidden();
         $this->actingAs($this->owner)->put($url, ['recipient_consent' => true, 'consent_source' => 'Mailchimp signup'])
-            ->assertRedirect("/sites/{$this->site->id}/pixels")->assertSessionHasNoErrors();
+            ->assertRedirect("/sites/{$this->site->id}/emails")->assertSessionHasNoErrors();
         $this->assertSame(['recipient', 'Mailchimp signup'], [$pixel->fresh()->consent_basis, $pixel->fresh()->consent_source]);
 
         $this->actingAs($this->owner)->put($url, ['recipient_consent' => false])->assertSessionHasNoErrors();

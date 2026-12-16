@@ -42,7 +42,7 @@ final class PixelConsentCheck extends AbstractCheck
         }
         $count = $query->count();
         $value = trans_choice('{0} no e-mail pixel without attested consent|{1} 1 active e-mail pixel without attested consent|[2,*] :count active e-mail pixels without attested consent', $count, ['count' => $count]);
-        $url = $context->site !== null ? route('sites.pixels', $context->site, false) : route('pixels', [], false);
+        $url = $context->site !== null ? route('sites.emails', $context->site, false) : route('pixels', [], false);
         if ($count === 0) {
             return $this->finding(Finding::OK, __('E-mail pixels'), $value, __('No pixel measures whether an e-mail was opened without the attested consent of its recipients.'), null, $url);
         }

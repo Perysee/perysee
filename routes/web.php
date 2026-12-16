@@ -18,6 +18,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\ConfigurationAuditController;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EventPropertyController;
 use App\Http\Controllers\FunnelController;
 use App\Http\Controllers\GoalController;
@@ -134,6 +135,9 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::put('/sites/{website}/sharing/{link}', [ShareLinkController::class, 'update'])->name('sites.sharing.update');
         Route::delete('/sites/{website}/sharing/{link}', [ShareLinkController::class, 'destroy'])->name('sites.sharing.destroy');
         // Tracking pixels (COL-13): read by those who see the setup, created and revoked by those who manage measurement.
+        // The e-mail section: the report of the e-mail pixels and campaigns, and the builder of campaign links.
+        Route::get('/sites/{website}/emails', [EmailController::class, 'index'])->name('sites.emails');
+        Route::get('/sites/{website}/email-links', [EmailController::class, 'links'])->name('sites.email-links');
         Route::get('/sites/{website}/pixels', [PixelController::class, 'index'])->name('sites.pixels');
         Route::post('/sites/{website}/pixels', [PixelController::class, 'store'])->name('sites.pixels.store');
         Route::delete('/sites/{website}/pixels/{pixel}', [PixelController::class, 'revoke'])->whereNumber('pixel')->name('sites.pixels.revoke');

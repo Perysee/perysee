@@ -6,12 +6,14 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Added
 
+- An Email group in the navigation of a site, between Behavior and Live. "E-mail campaigns" shows the opens of your e-mails per campaign, the part through a mail proxy, and the page views brought by the links tagged with the same campaign, then the pixels of the site. "Campaign links" builds the links of an e-mail with their UTM tags, to measure it without a pixel.
 - An e-mail pixel can carry the consent of its recipients: the sender attests that they agreed when they subscribed, and where. Its loads are then recorded with that consent, also on a site that requires consent, and the attestation is kept in the access log. It can be withdrawn at any time.
 - When creating an e-mail pixel, a ready sentence for the checkbox of a signup form, in English and in French, asks subscribers for their consent.
 - The code of an e-mail pixel can be copied for Brevo, Mailchimp or MailerLite, wrapped in a condition so that only the contacts who agreed load it, with the campaign of the e-mail already in its address.
 
 ### Changed
 
+- The pixels of a site moved from the Manage menu to the Email section; their former address leads there. In the workspace, an Email link opens the list of every pixel.
 - The configuration audit no longer counts the e-mail pixels whose consent is attested.
 
 ## [0.23.0] - 2026-12-16

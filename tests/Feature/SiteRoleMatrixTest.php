@@ -69,6 +69,8 @@ class SiteRoleMatrixTest extends TestCase
         'sites.api-tokens.destroy' => 'manageApiTokens',
         'sites.tracking' => 'seeSetup',
         'sites.verify' => 'seeSetup',
+        'sites.emails' => 'view',
+        'sites.email-links' => 'view',
         'sites.pixels' => 'seeSetup',
         'sites.pixels.store' => 'manageMeasurement',
         'sites.pixels.revoke' => 'manageMeasurement',

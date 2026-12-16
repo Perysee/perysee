@@ -18,7 +18,8 @@ export function siteMenus({ href, active }) {
     return sectionGroups
         .filter(({ label }) => label !== "Live")
         .map(({ label, sections }) => {
-            const items = sections.map(({ key, label: name, icon, description, keywords }) => ({
+            const items = sections
+                .map(({ key, label: name, icon, description, keywords }) => ({
                 key,
                 label: name,
                 icon,
@@ -26,9 +27,12 @@ export function siteMenus({ href, active }) {
                 keywords,
                 to: href(key),
                 active: active(key),
-            }));
+            }))
+                // A report without an address (an older page, a module test) is left out, and so is an empty menu.
+                .filter((item) => item.to);
             return { key: label.toLowerCase(), label, items, active: items.some((item) => item.active) };
-        });
+        })
+        .filter((menu) => menu.items.length);
 }
 
 // Live is a link, not a menu: it has one page.
@@ -107,7 +111,6 @@ export function settingsPaletteItems(options) {
 export function manageItems({ siteLinks, screen, canSeeSetup = true, canShare, canManageApiTokens, canUpdate }) {
     return [
         ...(canSeeSetup ? [{ label: "Tracking setup", icon: "i-tabler-code", to: siteLinks.tracking, active: ["sites.tracking", "sites.verify"].includes(screen) }] : []),
-        ...(canSeeSetup && siteLinks.pixels ? [{ label: "Pixels", icon: "i-tabler-square-dot", to: siteLinks.pixels, active: screen === "sites.pixels" }] : []),
         ...(canShare ? [{ label: "Sharing", icon: "i-tabler-share", to: siteLinks.sharing, active: screen === "sites.sharing" }] : []),
         ...(canManageApiTokens ? [{ label: "API access", icon: "i-tabler-key", to: siteLinks["api-tokens"], active: screen === "sites.api-tokens" }] : []),
         ...(canSeeSetup ? [{ label: "Team", icon: "i-tabler-users", to: siteLinks.team, active: screen === "sites.team" }] : []),
