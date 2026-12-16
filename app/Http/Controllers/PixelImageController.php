@@ -36,7 +36,8 @@ use Throwable;
  * it is never cached, so that every load reaches the server. Outside the web group: no session, no cookie.
  *
  * The load is written like a collected event (same dimensions, country, quota, refusal log), always without a
- * session and without consent: a site that requires consent refuses its pixels. Do Not Track and Global Privacy
+ * session. A site that requires consent refuses its pixels, except an e-mail pixel whose sender attested that the
+ * recipients agreed when they subscribed: its loads are recorded with that consent. Do Not Track and Global Privacy
  * Control are honoured, as by the tracker.
  */
 final class PixelImageController extends Controller
@@ -101,13 +102,15 @@ final class PixelImageController extends Controller
 
         DB::transaction(function () use ($request, $token, $normalize, $campaign, $proxied): void {
             // One read for the pixel and its site.
-            $site = Website::query()->select('websites.*', 'pixels.id as pixel_id', 'pixels.records as pixel_records', 'pixels.event_name as pixel_event', 'pixels.path as pixel_path')
+            $site = Website::query()->select('websites.*', 'pixels.id as pixel_id', 'pixels.records as pixel_records', 'pixels.event_name as pixel_event', 'pixels.path as pixel_path', 'pixels.purpose as pixel_purpose', 'pixels.consent_basis as pixel_consent')
                 ->join('pixels', 'pixels.website_id', '=', 'websites.id')
                 ->where('pixels.token', $token)->whereNull('pixels.revoked_at')->sharedLock()->first();
             if (! $site || $site->deleting_at) {
                 return;
             }
-            CollectionRejected::if($site->consent_required, RejectionCause::ConsentMissing, 403, $site);
+            // The sender attested that the recipients of this e-mail pixel agreed: their loads carry that consent.
+            $agreed = $site->pixel_purpose === 'email' && $site->pixel_consent === 'recipient';
+            CollectionRejected::if($site->consent_required && ! $agreed, RejectionCause::ConsentMissing, 403, $site);
             $pageview = $site->pixel_records === 'pageview';
             $path = $normalize($site->pixel_path ?: '/');
             if ($pageview) {
@@ -124,7 +127,7 @@ final class PixelImageController extends Controller
             $data = ['mode' => 'pageviews', 'event_name' => $pageview ? null : $site->pixel_event] + ($campaign === '' ? [] : ['utm_campaign' => $campaign]);
             DB::table('events')->insert(array_merge([
                 'website_id' => $site->id, 'received_at' => $now->format('Y-m-d H:i:s.v'), 'event_type' => $pageview ? 1 : 2,
-                'path' => $path, 'consent_given' => false, 'session_key' => null, 'event_value' => null, 'event_props' => null,
+                'path' => $path, 'consent_given' => $agreed, 'session_key' => null, 'event_value' => null, 'event_props' => null,
             ], app(Dimensions::class)->values($data, $request, $site), app(Geolocation::class)->lookup($request->ip() ?? '')));
             DB::table('pixel_daily')->upsert(
                 ['website_id' => $site->id, 'pixel_id' => $site->pixel_id, 'stat_date' => $now->copy()->setTimezone($site->timezone)->toDateString(), 'campaign' => $campaign, 'loads' => 1, 'proxied' => $proxied ? 1 : 0],

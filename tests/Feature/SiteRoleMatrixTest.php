@@ -72,6 +72,7 @@ class SiteRoleMatrixTest extends TestCase
         'sites.pixels' => 'seeSetup',
         'sites.pixels.store' => 'manageMeasurement',
         'sites.pixels.revoke' => 'manageMeasurement',
+        'sites.pixels.consent' => 'manageMeasurement',
         'sites.verify.probe' => 'update',
         'sites.onboarding' => 'update',
         'sites.onboarding.status' => 'update',

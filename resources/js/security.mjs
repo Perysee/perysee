@@ -21,6 +21,7 @@ export const EVENT_LABELS = {
     "session.revoked": "Session revoked",
     "storage.settings": "Storage budget settings changed",
     "storage.agreed": "Retention reduction agreed",
+    "pixel.consent": "E-mail pixel consent",
 };
 
 const METHOD_LABELS = { password: "a password", totp: "an authenticator code", recovery_code: "a recovery code" };
@@ -43,6 +44,9 @@ export function describeEntry(entry) {
     }
     if (entry.event === "storage.settings" && context.mode) {
         return `${base}: mode ${context.mode}`;
+    }
+    if (entry.event === "pixel.consent") {
+        return context.basis === "recipient" ? "Consent of the recipients of an e-mail pixel attested" : "Consent of the recipients of an e-mail pixel withdrawn";
     }
     if (entry.event === "storage.agreed" && context.tier) {
         return `${base} (tier ${context.tier})`;

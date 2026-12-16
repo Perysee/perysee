@@ -137,6 +137,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/pixels', [PixelController::class, 'index'])->name('sites.pixels');
         Route::post('/sites/{website}/pixels', [PixelController::class, 'store'])->name('sites.pixels.store');
         Route::delete('/sites/{website}/pixels/{pixel}', [PixelController::class, 'revoke'])->whereNumber('pixel')->name('sites.pixels.revoke');
+        Route::put('/sites/{website}/pixels/{pixel}/consent', [PixelController::class, 'consent'])->whereNumber('pixel')->name('sites.pixels.consent');
         // read-api: management of the tokens of the read API (owners only)
         Route::get('/sites/{website}/api-tokens', [ApiTokenController::class, 'index'])->name('sites.api-tokens');
         Route::post('/sites/{website}/api-tokens', [ApiTokenController::class, 'store'])->name('sites.api-tokens.store');

@@ -15,6 +15,7 @@ namespace Tests\Feature;
 
 use App\Analytics\Maintenance\RetentionPurge;
 use App\Installation\InstallationState;
+use App\Models\AccessLogEntry;
 use App\Models\Pixel;
 use App\Models\User;
 use App\Models\Website;
@@ -140,11 +141,63 @@ class PixelManagementTest extends TestCase
             ->where('links.pixels', '/pixels'));
     }
 
-    public function test_the_page_says_when_the_site_requires_consent(): void
+    public function test_the_page_says_when_the_site_requires_consent_and_still_lets_e_mail_pixels_be_created(): void
     {
         $this->site->update(['consent_required' => true]);
 
-        $this->actingAs($this->owner)->get("/sites/{$this->site->id}/pixels")->assertInertia(fn (Assert $page) => $page->where('consentRequired', true));
+        $this->actingAs($this->owner)->get("/sites/{$this->site->id}/pixels")
+            ->assertInertia(fn (Assert $page) => $page->where('consentRequired', true)->where('createUrl', "/sites/{$this->site->id}/pixels"));
+    }
+
+    public function test_an_e_mail_pixel_records_who_attested_the_consent_of_its_recipients_and_where_they_gave_it(): void
+    {
+        $this->actingAs($this->owner)->post("/sites/{$this->site->id}/pixels", ['name' => 'Newsletter', 'purpose' => 'email', 'records' => 'event', 'event_name' => 'email_open', 'recipient_consent' => true, 'consent_source' => '  Brevo signup form '])
+            ->assertSessionHasNoErrors();
+
+        $pixel = Pixel::query()->sole();
+        $this->assertSame(['recipient', $this->owner->id, 'Brevo signup form'], [$pixel->consent_basis, $pixel->consent_attested_by, $pixel->consent_source]);
+        $this->assertNotNull($pixel->consent_attested_at);
+        $entry = AccessLogEntry::query()->sole();
+        $this->assertSame(['pixel.consent', $this->owner->id], [$entry->event, $entry->user_id]);
+        $this->assertSame(['site' => $this->site->id, 'pixel' => $pixel->id, 'basis' => 'recipient'], $entry->context);
+
+        $this->actingAs($this->owner)->get("/sites/{$this->site->id}/pixels")->assertInertia(fn (Assert $page) => $page
+            ->where('pixels.0.consent.basis', 'recipient')->where('pixels.0.consent.source', 'Brevo signup form')
+            ->where('pixels.0.consent_url', "/sites/{$this->site->id}/pixels/{$pixel->id}/consent"));
+    }
+
+    public function test_the_attestation_needs_where_the_recipients_agreed_and_concerns_e_mail_pixels_only(): void
+    {
+        $this->actingAs($this->owner)->post("/sites/{$this->site->id}/pixels", ['name' => 'Newsletter', 'purpose' => 'email', 'records' => 'event', 'event_name' => 'email_open', 'recipient_consent' => true])
+            ->assertSessionHasErrors('consent_source');
+        $this->actingAs($this->owner)->post("/sites/{$this->site->id}/pixels", ['name' => 'Shop', 'purpose' => 'page', 'records' => 'event', 'event_name' => 'page_load', 'recipient_consent' => true, 'consent_source' => 'Form'])
+            ->assertSessionHasNoErrors();
+
+        $pixel = Pixel::query()->sole();
+        $this->assertSame(['none', null, null], [$pixel->consent_basis, $pixel->consent_attested_by, $pixel->consent_source]);
+        $this->assertSame(0, AccessLogEntry::query()->count());
+    }
+
+    public function test_the_attestation_is_given_and_withdrawn_later_by_those_who_manage_the_measurement(): void
+    {
+        $pixel = Pixel::create(['website_id' => $this->site->id, 'token' => Pixel::newToken(), 'name' => 'Newsletter', 'purpose' => 'email', 'records' => 'event', 'event_name' => 'email_open']);
+        $url = "/sites/{$this->site->id}/pixels/{$pixel->id}/consent";
+
+        $this->actingAs($this->member('viewer'))->put($url, ['recipient_consent' => true, 'consent_source' => 'Form'])->assertForbidden();
+        $this->actingAs($this->owner)->put($url, ['recipient_consent' => true, 'consent_source' => 'Mailchimp signup'])
+            ->assertRedirect("/sites/{$this->site->id}/pixels")->assertSessionHasNoErrors();
+        $this->assertSame(['recipient', 'Mailchimp signup'], [$pixel->fresh()->consent_basis, $pixel->fresh()->consent_source]);
+
+        $this->actingAs($this->owner)->put($url, ['recipient_consent' => false])->assertSessionHasNoErrors();
+        $pixel->refresh();
+        $this->assertSame(['none', null, null, null], [$pixel->consent_basis, $pixel->consent_attested_by, $pixel->consent_attested_at, $pixel->consent_source]);
+        $this->assertSame(['recipient', 'none'], AccessLogEntry::query()->orderBy('id')->get()->map(fn (AccessLogEntry $entry): string => $entry->context['basis'])->all());
+
+        // A page pixel cannot carry it, and a pixel of another site is not found.
+        $page = Pixel::create(['website_id' => $this->site->id, 'token' => Pixel::newToken(), 'name' => 'Shop', 'purpose' => 'page', 'records' => 'event', 'event_name' => 'page_load']);
+        $this->actingAs($this->owner)->put("/sites/{$this->site->id}/pixels/{$page->id}/consent", ['recipient_consent' => true, 'consent_source' => 'Form'])->assertStatus(422);
+        $other = Website::factory()->create();
+        $this->actingAs($this->owner)->put("/sites/{$this->site->id}/pixels/".Pixel::create(['website_id' => $other->id, 'token' => Pixel::newToken(), 'name' => 'X', 'purpose' => 'email', 'records' => 'event', 'event_name' => 'x'])->id.'/consent', ['recipient_consent' => false])->assertNotFound();
     }
 
     public function test_the_loads_leave_with_the_statistics_and_with_the_site(): void

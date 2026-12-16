@@ -4,6 +4,14 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Added
+
+- An e-mail pixel can carry the consent of its recipients: the sender attests that they agreed when they subscribed, and where. Its loads are then recorded with that consent, also on a site that requires consent, and the attestation is kept in the access log. It can be withdrawn at any time.
+
+### Changed
+
+- The configuration audit no longer counts the e-mail pixels whose consent is attested.
+
 ## [0.23.0] - 2026-12-16
 
 > Reports become PDF files in the brand of each client, and tracking pixels measure where no script runs.

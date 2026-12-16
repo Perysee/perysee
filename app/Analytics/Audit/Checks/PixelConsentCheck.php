@@ -22,7 +22,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Tracking pixels in e-mails (COL-13). Whether an e-mail was opened says something about its recipient, so the CNIL
  * asks for their consent before measuring it; a pixel cannot ask, so the sender must. The CNIL profile raises a point
- * of attention for every active e-mail pixel; the generic profile states them. Pixels in pages are measured like the
+ * of attention for every active e-mail pixel whose sender has not attested that the recipients agreed; the generic
+ * profile states them. Pixels in pages are measured like the
  * tracker, without an identifier, and are not counted here.
  */
 final class PixelConsentCheck extends AbstractCheck
@@ -35,15 +36,15 @@ final class PixelConsentCheck extends AbstractCheck
     public function run(AuditContext $context): Finding
     {
         $query = DB::table('pixels')->join('websites', 'websites.id', '=', 'pixels.website_id')->whereNull('websites.deleting_at')
-            ->whereNull('pixels.revoked_at')->where('pixels.purpose', 'email')->where('websites.consent_required', false);
+            ->whereNull('pixels.revoked_at')->where('pixels.purpose', 'email')->where('pixels.consent_basis', '!=', 'recipient')->where('websites.consent_required', false);
         if ($context->site !== null) {
             $query->where('pixels.website_id', $context->site->id);
         }
         $count = $query->count();
-        $value = trans_choice('{0} no active e-mail pixel|{1} 1 active e-mail pixel|[2,*] :count active e-mail pixels', $count, ['count' => $count]);
+        $value = trans_choice('{0} no e-mail pixel without attested consent|{1} 1 active e-mail pixel without attested consent|[2,*] :count active e-mail pixels without attested consent', $count, ['count' => $count]);
         $url = $context->site !== null ? route('sites.pixels', $context->site, false) : route('pixels', [], false);
         if ($count === 0) {
-            return $this->finding(Finding::OK, __('E-mail pixels'), $value, __('No pixel measures whether an e-mail was opened.'), null, $url);
+            return $this->finding(Finding::OK, __('E-mail pixels'), $value, __('No pixel measures whether an e-mail was opened without the attested consent of its recipients.'), null, $url);
         }
         $cnil = $context->profile->cnil !== null;
 
@@ -52,9 +53,9 @@ final class PixelConsentCheck extends AbstractCheck
             __('E-mail pixels'),
             $value,
             $cnil
-                ? __('The CNIL asks for the consent of each recipient before measuring whether an e-mail was opened. Put these pixels only in e-mails sent to people who agreed to it.')
+                ? __('The CNIL asks for the consent of each recipient before measuring whether an e-mail was opened. Collect it when people subscribe, put these pixels only in e-mails sent to those who agreed, then attest it on each pixel.')
                 : __('Measuring whether an e-mail was opened can need the consent of its recipient, depending on the law that applies to them.'),
-            $cnil ? __('no e-mail pixel without the consent of the recipient') : null,
+            $cnil ? __('no e-mail pixel without attested consent') : null,
             $url,
         );
     }

@@ -4,6 +4,14 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Ajouts
+
+- Un pixel d’e-mail peut porter le consentement de ses destinataires : l’expéditeur atteste qu’ils l’ont donné à l’inscription, et où. Ses chargements sont alors enregistrés avec ce consentement, y compris sur un site qui exige le consentement, et l’attestation est gardée dans le journal d’accès. Elle peut être retirée à tout moment.
+
+### Changements
+
+- L’audit de configuration ne compte plus les pixels d’e-mail dont le consentement est attesté.
+
 ## [0.23.0] - 2026-12-16
 
 > Les rapports deviennent des fichiers PDF à la marque de chaque client, et des pixels de suivi mesurent là où aucun script ne tourne.
