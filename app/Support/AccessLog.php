@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * The single writer of the access log: sign-ins, two-factor changes, accepted invitations, created share links,
- * revoked sessions and storage budget decisions of the back office. It never concerns the visitors of a measured site.
+ * revoked sessions, storage budget decisions and attested consents of e-mail pixels, all of the back office. It never concerns the visitors of a measured site.
  *
  * Privacy: the address is truncated before it is stored (/24 for IPv4, /48 for IPv6), the browser is reduced to a
  * short label, and a failed sign-in keeps the typed address only when it belongs to an existing account.
@@ -50,9 +50,13 @@ final class AccessLog
     /** An administrator agreed to the next step of the adaptive retention. */
     public const STORAGE_AGREED = 'storage.agreed';
 
+    /** The consent of the recipients of an e-mail pixel was attested or withdrawn (COL-13). */
+    public const PIXEL_CONSENT = 'pixel.consent';
+
     public const EVENTS = [
         self::LOGIN_SUCCESS, self::LOGIN_FAILED, self::TWOFACTOR_ENABLED, self::TWOFACTOR_DISABLED,
         self::INVITATION_ACCEPTED, self::SHARE_CREATED, self::SESSION_REVOKED, self::STORAGE_SETTINGS, self::STORAGE_AGREED,
+        self::PIXEL_CONSENT,
     ];
 
     /**

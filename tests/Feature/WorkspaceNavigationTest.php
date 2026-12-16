@@ -58,9 +58,10 @@ class WorkspaceNavigationTest extends TestCase
         $site->members()->attach($user, ['role' => 'owner']);
         $this->actingAs($user)->get('/sites/'.$site->id)->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.home')->where('website.id', $site->id)->missing('snippet'));
         $this->get('/sites/'.$site->id.'/tracking')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.tracking')->where('snippet', fn (string $snippet) => str_contains($snippet, 'data-site="'.$site->public_id.'"')));
-        foreach (['events', 'sessions', 'realtime', 'pixels'] as $section) {
-            $this->get('/sites/'.$site->id.'/'.$section)->assertOk()->assertInertia(fn (Assert $page) => $page->where('website.id', $site->id)->where('screen', $section === 'pixels' ? 'sites.pixels' : 'sites.show'));
+        foreach (['events', 'sessions', 'realtime', 'emails', 'email-links'] as $section) {
+            $this->get('/sites/'.$site->id.'/'.$section)->assertOk()->assertInertia(fn (Assert $page) => $page->where('website.id', $site->id)->where('screen', in_array($section, ['emails', 'email-links'], true) ? 'sites.'.$section : 'sites.show'));
         }
+        $this->get('/sites/'.$site->id.'/pixels')->assertRedirect('/sites/'.$site->id.'/emails');
     }
 
     public function test_site_sections_preserve_membership_and_viewer_permissions(): void

@@ -63,8 +63,9 @@ const title = computed(
             "sites.verify": "Installation check",
             "sites.sharing": "Sharing",
             "sites.api-tokens": "API access",
-            "sites.pixels": "Pixels",
-            pixels: "Pixels",
+            "sites.emails": "E-mail campaigns",
+            "sites.email-links": "Campaign links",
+            pixels: "E-mail pixels",
             "sites.team": "Team",
             invitation: "Invitation",
             funnels: "Funnels",
@@ -129,7 +130,7 @@ const sectionParams = computed(() => {
     return values;
 });
 const sectionHref = (key) =>
-    queryUrl(p.value.siteLinks[key], key === "realtime" ? {} : sectionParams.value);
+    p.value.siteLinks?.[key] ? queryUrl(p.value.siteLinks[key], key === "realtime" ? {} : sectionParams.value) : null;
 const sectionActive = (key) =>
     key === "events" && p.value.screen === "event.properties"
         ? true
@@ -139,6 +140,8 @@ const sectionActive = (key) =>
             ? ["funnels", "funnel.report"].includes(p.value.screen)
             : key === "journeys"
               ? p.value.screen === "journeys"
+              : key === "emails" || key === "email-links"
+              ? p.value.screen === `sites.${key}`
               : p.value.screen === "sites.show" && (p.value.section || "overview") === key;
 const siteHome = computed(() =>
     hasSite.value ? { label: "Home", to: p.value.siteLinks.show, active: p.value.screen === "sites.home" } : null,
@@ -187,6 +190,7 @@ const workspaceLinks = computed(() => [
         : [
               { label: "Sites", to: p.value.links.dashboard, active: p.value.screen === "dashboard" },
               { label: "All sites", to: p.value.links["sites.index"], active: p.value.screen === "sites.index" },
+              ...(p.value.links.pixels ? [{ label: "Email", to: p.value.links.pixels, active: p.value.screen === "pixels" }] : []),
           ]),
     ...moduleItems("workspace"),
 ]);
@@ -280,7 +284,7 @@ const paletteGroups = computed(() => {
                     : []),
                 { label: "All sites", icon: "i-tabler-world", keywords: ["sites", "list"], to: p.value.links["sites.index"], kbds: ["g", "s"], ...(p.value.screen === "sites.index" ? { active: true, suffix: "Current" } : {}) },
                 ...(p.value.links.pixels
-                    ? [{ label: "Pixels", icon: "i-tabler-square-dot", keywords: ["pixel", "tracking pixel", "e-mail", "email", "newsletter", "noscript", "ouverture"], to: p.value.links.pixels, ...(p.value.screen === "pixels" ? { active: true, suffix: "Current" } : {}) }]
+                    ? [{ label: "E-mail pixels", icon: "i-tabler-mail", keywords: ["pixel", "tracking pixel", "e-mail", "email", "newsletter", "noscript", "ouverture"], to: p.value.links.pixels, ...(p.value.screen === "pixels" ? { active: true, suffix: "Current" } : {}) }]
                     : []),
                 ...(p.value.links["sites.create"]
                     ? [{ label: "Add site", icon: "i-tabler-plus", keywords: ["new", "create", "ajouter", "nouveau"], to: p.value.links["sites.create"] }]

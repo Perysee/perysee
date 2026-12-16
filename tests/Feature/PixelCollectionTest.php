@@ -104,6 +104,32 @@ class PixelCollectionTest extends TestCase
         $this->assertSame(0, DB::table('events')->count());
     }
 
+    public function test_an_e_mail_pixel_whose_recipients_agreed_is_recorded_with_their_consent_where_the_site_requires_it(): void
+    {
+        $this->site->update(['consent_required' => true]);
+        $agreed = $this->pixel(['consent_basis' => 'recipient', 'consent_attested_at' => now(), 'consent_source' => 'Signup form']);
+        $page = $this->pixel(['purpose' => 'page', 'consent_basis' => 'recipient']);
+
+        $this->assertGif($this->load($agreed->token, '?c=december'));
+        $this->assertGif($this->load($page->token));
+
+        $event = DB::table('events')->sole();
+        $this->assertSame(['email_open', 'december', 1], [$event->event_name, $event->utm_campaign, (int) $event->consent_given]);
+        $this->assertSame(1, (int) DB::table('pixel_daily')->where('pixel_id', $agreed->id)->value('loads'));
+
+        // Withdrawn, the attestation no longer opens the site.
+        $agreed->update(['consent_basis' => 'none']);
+        $this->load($agreed->token);
+        $this->assertSame(1, DB::table('events')->count());
+    }
+
+    public function test_a_load_of_an_attested_pixel_carries_the_consent_on_any_site(): void
+    {
+        $this->load($this->pixel(['consent_basis' => 'recipient'])->token);
+
+        $this->assertSame(1, (int) DB::table('events')->value('consent_given'));
+    }
+
     public function test_do_not_track_global_privacy_control_and_robots_are_not_counted(): void
     {
         $pixel = $this->pixel();

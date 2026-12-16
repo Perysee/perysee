@@ -110,16 +110,23 @@ class ConfigurationAuditTest extends TestCase
         $make = fn (string $purpose, array $extra = []) => Pixel::create($extra + ['website_id' => $site->id, 'token' => Pixel::newToken(), 'name' => $purpose, 'purpose' => $purpose, 'records' => 'event', 'event_name' => 'load']);
         $make('page');
         $make('email', ['revoked_at' => now()]);
-        $this->assertSame([Finding::OK, 'no active e-mail pixel'], [$this->findings(AuditProfile::cnil())['sites.pixel_consent']->status, $this->findings(AuditProfile::cnil())['sites.pixel_consent']->value]);
+        $this->assertSame([Finding::OK, 'no e-mail pixel without attested consent'], [$this->findings(AuditProfile::cnil())['sites.pixel_consent']->status, $this->findings(AuditProfile::cnil())['sites.pixel_consent']->value]);
+        $make('email', ['consent_basis' => 'recipient']);
+        $this->assertSame([Finding::OK, 'no e-mail pixel without attested consent'], [$this->findings(AuditProfile::cnil())['sites.pixel_consent']->status, $this->findings(AuditProfile::cnil())['sites.pixel_consent']->value]);
+        Pixel::query()->update(['revoked_at' => now()]);
 
         $make('email');
         $make('email');
         $cnil = $this->findings(AuditProfile::cnil())['sites.pixel_consent'];
-        $this->assertSame([Finding::ATTENTION, '2 active e-mail pixels', '/pixels'], [$cnil->status, $cnil->value, $cnil->settingUrl]);
+        $this->assertSame([Finding::ATTENTION, '2 active e-mail pixels without attested consent', '/pixels'], [$cnil->status, $cnil->value, $cnil->settingUrl]);
         $this->assertStringContainsString('consent of each recipient', $cnil->explanation);
         $this->assertSame(Finding::OK, $this->findings()['sites.pixel_consent']->status);
 
-        // A site that requires consent records no pixel load: its e-mail pixels raise nothing.
+        // A pixel whose recipients agreed, as attested by the sender, raises nothing.
+        Pixel::query()->where('purpose', 'email')->whereNull('revoked_at')->orderBy('id')->firstOrFail()->update(['consent_basis' => 'recipient']);
+        $this->assertSame([Finding::ATTENTION, '1 active e-mail pixel without attested consent'], [$this->findings(AuditProfile::cnil())['sites.pixel_consent']->status, $this->findings(AuditProfile::cnil())['sites.pixel_consent']->value]);
+
+        // A site that requires consent records nothing from a pixel without attested consent: it raises nothing.
         $site->update(['consent_required' => true]);
         $this->assertSame(Finding::OK, $this->findings(AuditProfile::cnil())['sites.pixel_consent']->status);
     }
