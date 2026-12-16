@@ -69,4 +69,40 @@ final class PixelStats
 
         return $stats;
     }
+
+    /**
+     * One pixel between two local days, both included: its totals, one count per day (days without a load at 0) and
+     * every campaign, the busiest first. The figures of the read API.
+     *
+     * @return array{totals: array{loads: int, proxied: int}, series: list<array{date: string, loads: int}>, campaigns: list<array{campaign: string, loads: int}>}
+     */
+    public function between(int $pixelId, string $from, string $to): array
+    {
+        $rows = DB::table('pixel_daily')->where('pixel_id', $pixelId)->whereBetween('stat_date', [$from, $to])
+            ->get(['stat_date', 'campaign', 'loads', 'proxied']);
+        $totals = ['loads' => 0, 'proxied' => 0];
+        $days = [];
+        $campaigns = [];
+        foreach ($rows as $row) {
+            $loads = (int) $row->loads;
+            $totals['loads'] += $loads;
+            $totals['proxied'] += (int) $row->proxied;
+            $date = substr((string) $row->stat_date, 0, 10);
+            $days[$date] = ($days[$date] ?? 0) + $loads;
+            if ($row->campaign !== '') {
+                $campaigns[$row->campaign] = ($campaigns[$row->campaign] ?? 0) + $loads;
+            }
+        }
+        $series = [];
+        for ($day = new \DateTimeImmutable($from); $day->format('Y-m-d') <= $to; $day = $day->modify('+1 day')) {
+            $series[] = ['date' => $day->format('Y-m-d'), 'loads' => $days[$day->format('Y-m-d')] ?? 0];
+        }
+        arsort($campaigns);
+        $list = [];
+        foreach ($campaigns as $campaign => $loads) {
+            $list[] = ['campaign' => (string) $campaign, 'loads' => $loads];
+        }
+
+        return ['totals' => $totals, 'series' => $series, 'campaigns' => $list];
+    }
 }

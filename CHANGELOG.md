@@ -16,6 +16,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 - Modules can give their menu entries keywords, so the command palette also finds them in other words (for example "ventes" for Sales).
 - Tracking pixels, free for every site: an image to put in an e-mail, in a page for visitors without JavaScript or on another platform, that records an event or a page view at each load. Each pixel shows its loads per day, the part that came through a mail image proxy and its campaigns (`?c=`).
 - The configuration audit counts the pixels placed in e-mails, a point of attention with the CNIL profile, since measuring the opening of an e-mail needs the consent of its recipient.
+- The read API gives the tracking pixels of a site and the loads of each one per day and per campaign, with the part through a mail image proxy (`GET /api/v1/pixels`, a token with the new "Tracking pixels" scope).
 
 ## [0.22.2] - 2026-12-15
 
