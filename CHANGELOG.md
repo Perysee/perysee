@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> E-mails get their own section, and a pixel can carry the consent its recipients gave when they subscribed.
+
 ### Added
 
 - An Email group in the navigation of a site, between Behavior and Live. "E-mail campaigns" shows the opens of your e-mails per campaign, the part through a mail proxy, and the page views brought by the links tagged with the same campaign, then the pixels of the site. "Campaign links" builds the links of an e-mail with their UTM tags, to measure it without a pixel.
