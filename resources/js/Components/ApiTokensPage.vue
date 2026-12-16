@@ -23,6 +23,7 @@ const names = {
     events: "Events",
     goals: "Goals",
     funnels: "Funnels",
+    pixels: "Tracking pixels",
 };
 const form = useForm({ label: "", scopes: ["overview"], rate_per_minute: props.rateLimits.default, expires_on: "" });
 const copied = ref(false);
