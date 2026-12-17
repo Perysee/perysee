@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-17
+
 > The tracker follows forms and internal search, and modules can answer on a short address `/l/<code>`.
 
 ### Added

@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-17
+
 > Le script de mesure suit les formulaires et la recherche interne, et un module peut répondre sur une adresse courte `/l/<code>`.
 
 ### Ajouts
