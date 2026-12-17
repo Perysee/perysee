@@ -56,6 +56,8 @@ final class ModuleExtensions
     /** @var array<string, true> Modules that serve API routes, by id. */
     private array $apiModules = [];
 
+    private ?string $shortModule = null;
+
     public const MAX_MARKERS = 100;
 
     /** Words a module may add so the command palette finds its entry: at most 8, each up to 40 characters. */
@@ -170,6 +172,14 @@ final class ModuleExtensions
     public function api(string $module): void
     {
         $this->apiModules[$module] = true;
+    }
+
+    /** The module that answers on /l/{code}: the first to ask keeps it, any other is refused. */
+    public function claimShort(string $module): ?string
+    {
+        $this->shortModule ??= $module;
+
+        return $this->shortModule === $module ? null : $this->shortModule;
     }
 
     /** @return list<string> The modules that serve API routes, whatever the site. */

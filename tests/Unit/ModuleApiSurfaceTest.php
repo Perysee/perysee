@@ -140,6 +140,7 @@ class ModuleApiSurfaceTest extends TestCase
             'protected loadModuleRoutes(string $file): void',
             'protected loadPublicRoutes(string $file): void',
             'protected loadApiRoutes(string $file): void',
+            'protected loadShortRoutes(string $file): void',
             'protected addNavigation(string $zone, string $label, string $icon, string $route, string $place = \'modules\', array $keywords = array (
 )): void',
             'protected schedule(Closure $callback): void',

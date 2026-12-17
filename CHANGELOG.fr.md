@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Ajouts
+
+- Un module peut répondre sur une adresse courte, `/l/<code>`, sans session, pour les liens qu’il garde. Un seul module la tient à la fois.
+
 ## [0.24.0] - 2026-12-16
 
 > Les e-mails ont leur section, et un pixel peut porter le consentement donné par ses destinataires à leur inscription.

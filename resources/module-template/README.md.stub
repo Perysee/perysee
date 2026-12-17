@@ -15,6 +15,7 @@ A module adds to what exists instead of getting its own corner:
 | --- | --- |
 | `loadModuleRoutes($file)` | Pages and actions for signed-in users |
 | `loadPublicRoutes($file)` | Routes without a session, under `/modules/{{id}}/public` |
+| `loadShortRoutes($file)` | One route `Route::get('/{code}', …)` answering on `/l/{code}`, without a session (Core 0.25.0); one module holds `/l` |
 | `addNavigation($zone, $label, $icon, $route)` | An entry in the `workspace` or `admin` navigation |
 | `shareData($closure)` | Data for your screens, as `modules.data["{{id}}"]` |
 | `brand($closure)` | Instance name, logo address and accent color |
