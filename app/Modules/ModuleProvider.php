@@ -87,8 +87,12 @@ abstract class ModuleProvider extends ServiceProvider
         $this->app->make(ModuleExtensions::class)->api($id);
     }
 
-    /** Reads the routes of $file into a router of its own first, so that a refused file adds no route at all. */
-    private function ensureReadOnly(string $id, string $file): void
+    /**
+     * Reads the routes of $file into a router of its own first, so that a refused file adds no route at all.
+     *
+     * @return list<\Illuminate\Routing\Route>
+     */
+    private function probeRoutes(string $file): array
     {
         $real = Route::getFacadeRoot();
         $probe = new Router($this->app->make('events'), $this->app);
@@ -98,7 +102,13 @@ abstract class ModuleProvider extends ServiceProvider
         } finally {
             Route::swap($real);
         }
-        foreach ($probe->getRoutes()->getRoutes() as $route) {
+
+        return array_values($probe->getRoutes()->getRoutes());
+    }
+
+    private function ensureReadOnly(string $id, string $file): void
+    {
+        foreach ($this->probeRoutes($file) as $route) {
             if (array_diff($route->methods(), ['GET', 'HEAD']) !== []) {
                 throw new InvalidManifest("Module {$id} declares {$route->uri()} for ".implode(', ', $route->methods()).': the API of a module is read-only (GET).');
             }
@@ -120,9 +130,46 @@ abstract class ModuleProvider extends ServiceProvider
     }
 
     /**
+     * The short address of a link: the routes of $file answer on /l/{code}, with no session, for a code of 6 to 10
+     * letters and digits. The file declares one GET route, `Route::get('/{code}', …)`, named for example "go": its
+     * full name is "{id}.short.go". Only one module can hold /l: the first one active keeps it and a second one is
+     * reported as failing. Keep the answer free of cookies and cache, and check the destination again at each call.
+     *
+     * Available from the Perysee release in {@see ModuleApi::SHORT_ROUTES_SINCE}: `module.json` must require it in "core".
+     */
+    protected function loadShortRoutes(string $file): void
+    {
+        $id = $this->module->manifest->id;
+        if (version_compare($this->module->manifest->core, ModuleApi::SHORT_ROUTES_SINCE, '<')) {
+            throw new InvalidManifest("Module {$id} serves short routes, which need Perysee ".ModuleApi::SHORT_ROUTES_SINCE.' or later: set "core" to at least that version in module.json.');
+        }
+        foreach ($this->probeRoutes($file) as $route) {
+            if (array_diff($route->methods(), ['GET', 'HEAD']) !== []) {
+                throw new InvalidManifest("Module {$id} declares {$route->uri()} for ".implode(', ', $route->methods()).': a short route answers GET only.');
+            }
+            if ($route->uri() !== '{code}') {
+                throw new InvalidManifest("Module {$id} declares {$route->uri()}: a short route is Route::get('/{code}', …) and nothing else.");
+            }
+        }
+        $holder = $this->app->make(ModuleExtensions::class)->claimShort($id);
+        if ($holder !== null) {
+            throw new InvalidManifest("Module {$id} asks for /l, which module {$holder} already holds.");
+        }
+        // Outside the web group, as the collector and the pixels: no session, so no cookie on the answer.
+        Route::middleware([EnsureInstalled::class])
+            ->prefix('l')
+            ->name($id.'.short.')
+            ->where(['code' => '[A-Za-z0-9]{6,10}'])
+            ->group($file);
+        Route::getRoutes()->refreshNameLookups();
+        Route::getRoutes()->refreshActionLookups();
+    }
+
+    /**
      * Adds an entry to an existing navigation zone: "workspace", "admin" or "site". $route is the full route name; a "site" route receives the current site as its parameter.
-     * $place says where a site entry shows: "reports" beside the report menus, "manage" in the Manage menu, "modules" (the default) in the Modules menu.
-     * A Core older than 0.20 ignores it and lists the entry under Modules.
+     * $place says where a site entry shows: "reports" beside the report menus, "manage" in the Manage menu, "email" in the
+     * Email menu (Core 0.25), "modules" (the default) in the Modules menu.
+     * A Core older than 0.20 ignores it and lists the entry under Modules, and one older than 0.25 does so for "email".
      * $keywords help the command palette find the entry (other languages, synonyms): at most 8 words of 40 characters.
      * A Core older than 0.23 ignores them.
      *

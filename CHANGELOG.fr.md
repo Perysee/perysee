@@ -4,6 +4,16 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-17
+
+> Le script de mesure suit les formulaires et la recherche interne, et un module peut répondre sur une adresse courte `/l/<code>`.
+
+### Ajouts
+
+- Le script de mesure peut suivre les formulaires d’un site (commencés, envoyés, champs refusés, abandonnés) et sa recherche interne (le terme, mis en minuscules et coupé, et l’absence de résultat), chacun activé dans les réglages du site. Il ne lit jamais ce qui est tapé dans un champ, et un terme peut contenir des données personnelles : laissez la recherche désactivée si vos visiteurs y décrivent leur situation.
+- Un module peut placer sa page dans le menu Email d’un site, et dessiner un code QR sur l’instance, sans rien envoyer à un tiers.
+- Un module peut répondre sur une adresse courte, `/l/<code>`, sans session ni cookie, pour les liens qu’il garde. Un seul module la tient à la fois.
+
 ## [0.24.0] - 2026-12-16
 
 > Les e-mails ont leur section, et un pixel peut porter le consentement donné par ses destinataires à leur inscription.

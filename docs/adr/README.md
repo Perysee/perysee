@@ -24,5 +24,6 @@ Decisions that shape the code and that a contributor would otherwise have to red
 | [018](018-assistant-module-api.md) | What the Core gives an assistant module, the integration endpoint and the local network rule | proposed |
 | [019](019-pdf-documents-without-a-library.md) | PDF documents drawn by the Core, without a library, and attached when an e-mail leaves | proposed |
 | [020](020-tracking-pixels.md) | Tracking pixels in the Core, free, written like collected events | proposed |
+| [021](021-forms-and-internal-search.md) | Following forms and the internal search in the tracker, without reading what is typed | proposed |
 
 To add one, copy the structure of an existing record (Context, Decision, Consequences), take the next number and update this table.

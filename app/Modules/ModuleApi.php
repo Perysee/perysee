@@ -112,4 +112,10 @@ final class ModuleApi
      * ("logo_file"), and where a menu entry of a module takes keywords for the command palette.
      */
     public const PDF_SINCE = '0.23.0';
+
+    /**
+     * The first Perysee release where a module may answer on /l/{code} (ModuleProvider::loadShortRoutes), the short
+     * address of a link, and where a menu entry may be placed in the Email group of a site.
+     */
+    public const SHORT_ROUTES_SINCE = '0.25.0';
 }

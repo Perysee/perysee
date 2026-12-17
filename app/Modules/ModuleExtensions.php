@@ -32,7 +32,7 @@ final class ModuleExtensions
     public const ZONES = ['workspace', 'admin', 'site'];
 
     /** Where a site entry shows: beside the report menus, in Manage, or in the Modules menu. */
-    public const PLACES = ['modules', 'reports', 'manage'];
+    public const PLACES = ['modules', 'reports', 'manage', 'email'];
 
     public const DEFAULT_BRANDING = ['name' => 'Perysee', 'logo' => null, 'accent' => null, 'logo_dark' => null, 'favicon' => null];
 
@@ -55,6 +55,8 @@ final class ModuleExtensions
 
     /** @var array<string, true> Modules that serve API routes, by id. */
     private array $apiModules = [];
+
+    private ?string $shortModule = null;
 
     public const MAX_MARKERS = 100;
 
@@ -172,6 +174,14 @@ final class ModuleExtensions
         $this->apiModules[$module] = true;
     }
 
+    /** The module that answers on /l/{code}: the first to ask keeps it, any other is refused. */
+    public function claimShort(string $module): ?string
+    {
+        $this->shortModule ??= $module;
+
+        return $this->shortModule === $module ? null : $this->shortModule;
+    }
+
     /** @return list<string> The modules that serve API routes, whatever the site. */
     public function apiModules(): array
     {
@@ -253,13 +263,13 @@ final class ModuleExtensions
     }
 
     /**
-     * The reports modules add to a site (place "reports"), for the command palette outside that site.
+     * The reports modules add to a site (places "reports" and "email"), for the command palette outside that site.
      *
      * @return list<array{label: string, icon: string, keywords: list<string>, url: string}>
      */
     public function siteReports(Website $site): array
     {
-        $reports = array_filter($this->navigation['site'], fn (array $item): bool => $item['place'] === 'reports' && $this->scope->isActiveFor($item['module'], $site));
+        $reports = array_filter($this->navigation['site'], fn (array $item): bool => in_array($item['place'], ['reports', 'email'], true) && $this->scope->isActiveFor($item['module'], $site));
 
         return array_values(array_map(fn (array $item): array => [
             'label' => $item['label'],

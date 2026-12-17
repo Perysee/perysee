@@ -154,6 +154,15 @@ class Ui
         if ($site->track_404) {
             $attributes['data-not-found'] = 'auto';
         }
+        if ($site->track_forms) {
+            $attributes['data-forms'] = 'true';
+        }
+        if ($site->search_params) {
+            $attributes['data-search'] = $site->search_params;
+            if ($site->search_empty) {
+                $attributes['data-search-empty'] = $site->search_empty;
+            }
+        }
 
         return $attributes;
     }
