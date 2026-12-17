@@ -4,6 +4,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Added
+
+- A module can place its page inside the Traffic, Audience or Behavior menu of a site, as it can already in Email, instead of adding a tab of its own to the top bar.
+
 ## [0.25.0] - 2026-12-17
 
 > The tracker follows forms and internal search, and modules can answer on a short address `/l/<code>`.

@@ -40,6 +40,14 @@ test("the entries a module places in the Email group join that menu, after the r
     assert.equal(menus.find((menu) => menu.label === "Traffic").items.some((item) => item.label === "Short links"), false);
 });
 
+test("a module can join the Behavior menu instead of adding a tab", () => {
+    const extras = { Behavior: [{ label: "Forms", icon: "i-tabler-forms", to: "/modules/forms", active: false, keywords: [] }] };
+    const menus = siteMenus({ href, active: () => false, extras });
+
+    assert.equal(menus.find((menu) => menu.label === "Behavior").items.at(-1).label, "Forms");
+    assert.equal(menus.find((menu) => menu.label === "Email").items.some((item) => item.label === "Forms"), false);
+});
+
 test("the menu of the report you are on is marked active, the others are not", () => {
     const menus = siteMenus({ href, active: (key) => key === "funnels" });
 

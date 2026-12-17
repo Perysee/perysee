@@ -167,9 +167,10 @@ abstract class ModuleProvider extends ServiceProvider
 
     /**
      * Adds an entry to an existing navigation zone: "workspace", "admin" or "site". $route is the full route name; a "site" route receives the current site as its parameter.
-     * $place says where a site entry shows: "reports" beside the report menus, "manage" in the Manage menu, "email" in the
-     * Email menu (Core 0.25), "modules" (the default) in the Modules menu.
-     * A Core older than 0.20 ignores it and lists the entry under Modules, and one older than 0.25 does so for "email".
+     * $place says where a site entry shows: "reports" beside the report menus, "manage" in the Manage menu, "email",
+     * "traffic", "audience" or "behavior" at the end of that report menu (Core 0.25 for "email", 0.26 for the others),
+     * "modules" (the default) in the Modules menu.
+     * A Core older than 0.20 ignores it and lists the entry under Modules, and so does one that does not know the place.
      * $keywords help the command palette find the entry (other languages, synonyms): at most 8 words of 40 characters.
      * A Core older than 0.23 ignores them.
      *
