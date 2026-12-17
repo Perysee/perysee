@@ -4,6 +4,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Added
+
+- A module can answer on a short address, `/l/<code>`, without a session, for the links it keeps. Only one module holds it at a time.
+
 ## [0.24.0] - 2026-12-16
 
 > E-mails get their own section, and a pixel can carry the consent its recipients gave when they subscribed.

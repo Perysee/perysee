@@ -87,8 +87,12 @@ abstract class ModuleProvider extends ServiceProvider
         $this->app->make(ModuleExtensions::class)->api($id);
     }
 
-    /** Reads the routes of $file into a router of its own first, so that a refused file adds no route at all. */
-    private function ensureReadOnly(string $id, string $file): void
+    /**
+     * Reads the routes of $file into a router of its own first, so that a refused file adds no route at all.
+     *
+     * @return list<\Illuminate\Routing\Route>
+     */
+    private function probeRoutes(string $file): array
     {
         $real = Route::getFacadeRoot();
         $probe = new Router($this->app->make('events'), $this->app);
@@ -98,7 +102,13 @@ abstract class ModuleProvider extends ServiceProvider
         } finally {
             Route::swap($real);
         }
-        foreach ($probe->getRoutes()->getRoutes() as $route) {
+
+        return array_values($probe->getRoutes()->getRoutes());
+    }
+
+    private function ensureReadOnly(string $id, string $file): void
+    {
+        foreach ($this->probeRoutes($file) as $route) {
             if (array_diff($route->methods(), ['GET', 'HEAD']) !== []) {
                 throw new InvalidManifest("Module {$id} declares {$route->uri()} for ".implode(', ', $route->methods()).': the API of a module is read-only (GET).');
             }
@@ -114,6 +124,41 @@ abstract class ModuleProvider extends ServiceProvider
         Route::middleware(['web', EnsureInstalled::class])
             ->prefix('modules/'.$id.'/public')
             ->name($id.'.public.')
+            ->group($file);
+        Route::getRoutes()->refreshNameLookups();
+        Route::getRoutes()->refreshActionLookups();
+    }
+
+    /**
+     * The short address of a link: the routes of $file answer on /l/{code}, with no session, for a code of 6 to 10
+     * letters and digits. The file declares one GET route, `Route::get('/{code}', …)`, named for example "go": its
+     * full name is "{id}.short.go". Only one module can hold /l: the first one active keeps it and a second one is
+     * reported as failing. Keep the answer free of cookies and cache, and check the destination again at each call.
+     *
+     * Available from the Perysee release in {@see ModuleApi::SHORT_ROUTES_SINCE}: `module.json` must require it in "core".
+     */
+    protected function loadShortRoutes(string $file): void
+    {
+        $id = $this->module->manifest->id;
+        if (version_compare($this->module->manifest->core, ModuleApi::SHORT_ROUTES_SINCE, '<')) {
+            throw new InvalidManifest("Module {$id} serves short routes, which need Perysee ".ModuleApi::SHORT_ROUTES_SINCE.' or later: set "core" to at least that version in module.json.');
+        }
+        foreach ($this->probeRoutes($file) as $route) {
+            if (array_diff($route->methods(), ['GET', 'HEAD']) !== []) {
+                throw new InvalidManifest("Module {$id} declares {$route->uri()} for ".implode(', ', $route->methods()).': a short route answers GET only.');
+            }
+            if ($route->uri() !== '{code}') {
+                throw new InvalidManifest("Module {$id} declares {$route->uri()}: a short route is Route::get('/{code}', …) and nothing else.");
+            }
+        }
+        $holder = $this->app->make(ModuleExtensions::class)->claimShort($id);
+        if ($holder !== null) {
+            throw new InvalidManifest("Module {$id} asks for /l, which module {$holder} already holds.");
+        }
+        Route::middleware(['web', EnsureInstalled::class])
+            ->prefix('l')
+            ->name($id.'.short.')
+            ->where(['code' => '[A-Za-z0-9]{6,10}'])
             ->group($file);
         Route::getRoutes()->refreshNameLookups();
         Route::getRoutes()->refreshActionLookups();
