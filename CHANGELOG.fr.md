@@ -6,6 +6,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Ajouts
 
+- Un module peut placer sa page dans le menu Email d’un site, et dessiner un code QR sur l’instance, sans rien envoyer à un tiers.
 - Un module peut répondre sur une adresse courte, `/l/<code>`, sans session, pour les liens qu’il garde. Un seul module la tient à la fois.
 
 ## [0.24.0] - 2026-12-16

@@ -14,7 +14,7 @@ import { sectionGroups } from "./navigation.mjs";
 const live = sectionGroups.find(({ label }) => label === "Live").sections[0];
 
 // The report menus of a site's top bar: one drop-down per group, each report with a line saying what it shows.
-export function siteMenus({ href, active }) {
+export function siteMenus({ href, active, extras = {} }) {
     return sectionGroups
         .filter(({ label }) => label !== "Live")
         .map(({ label, sections }) => {
@@ -29,7 +29,9 @@ export function siteMenus({ href, active }) {
                 active: active(key),
             }))
                 // A report without an address (an older page, a module test) is left out, and so is an empty menu.
-                .filter((item) => item.to);
+                .filter((item) => item.to)
+                // The entries a module places in this group come last.
+                .concat(extras[label] ?? []);
             return { key: label.toLowerCase(), label, items, active: items.some((item) => item.active) };
         })
         .filter((menu) => menu.items.length);

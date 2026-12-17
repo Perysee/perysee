@@ -32,6 +32,7 @@ use App\Modules\Contracts\DomainEvent;
 use App\Modules\Contracts\NotificationChannel;
 use App\Modules\Contracts\ReportSource;
 use App\Modules\ModuleProvider;
+use App\Modules\ModuleQr;
 use App\Modules\ModuleSettings;
 use App\Modules\Notifications\Notification;
 use App\Modules\Notifications\NotificationChannels;
@@ -191,6 +192,10 @@ class ModuleApiSurfaceTest extends TestCase
         ],
         QueuedMail::class => [
             'static fromPayload(array $payload): Illuminate\\Mail\\Mailable',
+        ],
+        ModuleQr::class => [
+            'const MAX_LENGTH',
+            'static svg(string $text, int $size = 200): ?string',
         ],
         ModuleSettings::class => [
             'get(string $module, string $key, mixed $default = NULL): mixed',

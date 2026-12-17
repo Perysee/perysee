@@ -29,6 +29,17 @@ test("a site has four section menus, each report carrying a one-line description
     }
 });
 
+test("the entries a module places in the Email group join that menu, after the reports of the Core", () => {
+    const extras = { Email: [{ label: "Short links", icon: "i-tabler-link", to: "/modules/short-links", active: true, keywords: ["qr"] }] };
+    const menus = siteMenus({ href, active: () => false, extras });
+    const email = menus.find((menu) => menu.label === "Email");
+
+    assert.deepEqual(email.items.map((item) => item.label).slice(-1), ["Short links"]);
+    assert.equal(email.items.at(-1).to, "/modules/short-links");
+    assert.equal(email.active, true);
+    assert.equal(menus.find((menu) => menu.label === "Traffic").items.some((item) => item.label === "Short links"), false);
+});
+
 test("the menu of the report you are on is marked active, the others are not", () => {
     const menus = siteMenus({ href, active: (key) => key === "funnels" });
 
