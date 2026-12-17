@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Le script de mesure suit les formulaires et la recherche interne, et un module peut répondre sur une adresse courte `/l/<code>`.
+
 ### Ajouts
 
 - Le script de mesure peut suivre les formulaires d’un site (commencés, envoyés, champs refusés, abandonnés) et sa recherche interne (le terme, mis en minuscules et coupé, et l’absence de résultat), chacun activé dans les réglages du site. Il ne lit jamais ce qui est tapé dans un champ, et un terme peut contenir des données personnelles : laissez la recherche désactivée si vos visiteurs y décrivent leur situation.

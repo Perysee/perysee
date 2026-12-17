@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> The tracker follows forms and internal search, and modules can answer on a short address `/l/<code>`.
+
 ### Added
 
 - The tracker can follow the forms of a site (started, sent, refused fields, abandoned) and its internal search (the term, lowered and cut, and whether nothing was found), each turned on in the settings of the site. It never reads what is typed in a field, and a term can hold personal data: leave the search off if your visitors write their situation in it.
