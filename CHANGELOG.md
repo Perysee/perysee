@@ -6,6 +6,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Added
 
+- A module can place its page in the Email menu of a site, and draw a QR code on the instance, without sending anything to a third party.
 - A module can answer on a short address, `/l/<code>`, without a session, for the links it keeps. Only one module holds it at a time.
 
 ## [0.24.0] - 2026-12-16

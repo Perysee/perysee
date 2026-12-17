@@ -144,12 +144,13 @@ class ModuleExtensionTest extends TestCase
                 $this->addNavigation('workspace', 'Plain', 'i-tabler-x', 'ext-place.index');
                 $this->addNavigation('workspace', 'Report', 'i-tabler-x', 'ext-place.index', 'reports');
                 $this->addNavigation('workspace', 'Manage', 'i-tabler-x', 'ext-place.index', 'manage');
+                $this->addNavigation('workspace', 'Mail', 'i-tabler-x', 'ext-place.index', 'email');
                 $this->addNavigation('workspace', 'Odd', 'i-tabler-x', 'ext-place.index', 'footer');
         BOOT);
         $this->enable('ext-place');
 
         $this->actingAs($this->admin())->get('/sites')->assertInertia(fn (Assert $page) => $page
-            ->where('modules.navigation.workspace', fn ($items) => collect($items)->pluck('place', 'label')->all() === ['Plain' => 'modules', 'Report' => 'reports', 'Manage' => 'manage', 'Odd' => 'modules']));
+            ->where('modules.navigation.workspace', fn ($items) => collect($items)->pluck('place', 'label')->all() === ['Plain' => 'modules', 'Report' => 'reports', 'Manage' => 'manage', 'Mail' => 'email', 'Odd' => 'modules']));
     }
 
     public function test_an_unknown_navigation_zone_is_refused(): void
