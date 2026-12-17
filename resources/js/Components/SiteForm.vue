@@ -26,6 +26,9 @@ const form = useForm({
     track_outbound: props.website.track_outbound ?? false,
     track_downloads: props.website.track_downloads ?? false,
     track_404: props.website.track_404 ?? false,
+    track_forms: props.website.track_forms ?? false,
+    search_params: props.website.search_params || "",
+    search_empty: props.website.search_empty || "",
 });
 const removal = useForm({ confirmation: "" });
 const editing = computed(() => !!props.website.id);
@@ -192,7 +195,25 @@ const submit = () =>
                     ><USwitch
                         v-model="form.track_404"
                         label="Pages not found"
-                        description='Event not_found with the path, on pages that declare &lt;meta name="perysee:status" content="404"&gt;.' /></UFormField>
+                        description='Event not_found with the path, on pages that declare &lt;meta name="perysee:status" content="404"&gt;.' /></UFormField
+                ><UFormField name="track_forms" :error="form.errors.track_forms"
+                    ><USwitch
+                        v-model="form.track_forms"
+                        label="Forms"
+                        description="Events form_start, form_submit, form_error and form_abandon, with the name of the form and of the field, never what is typed. A form marked data-perysee-ignore, a password field and a search form are left alone." /></UFormField
+                ><UFormField
+                    name="search_params"
+                    label="Internal search"
+                    :error="form.errors.search_params"
+                    description="The address parameters that carry the term your visitors search for, such as q,s (event site_search). Leave empty to turn it off. A term can hold personal data: it is lowered, cut to 48 characters and filtered before it is kept."
+                    ><UInput v-model="form.search_params" maxlength="160" placeholder="q,s" class="w-full" /></UFormField
+                ><UFormField
+                    v-if="form.search_params"
+                    name="search_empty"
+                    label="Search without result"
+                    :error="form.errors.search_empty"
+                    description="A CSS selector of an element your search page shows only when nothing was found, such as .no-results."
+                    ><UInput v-model="form.search_empty" maxlength="120" placeholder=".no-results" class="w-full" /></UFormField>
             </fieldset>
             <p class="data-note">
                 Update your tracking snippet after changing measurement

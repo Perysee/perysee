@@ -15,6 +15,7 @@ namespace App\Http\Requests;
 
 use App\Models\Website;
 use App\Support\Currencies;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -40,6 +41,13 @@ class SaveWebsiteRequest extends FormRequest
         if (is_string($excluded)) {
             $this->merge(['excluded_paths' => array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $excluded))))]);
         }
+        if ($this->has('search_params')) {
+            $names = is_string($this->input('search_params')) ? array_values(array_unique(array_filter(array_map('trim', preg_split('/[\s,]+/', $this->input('search_params')))))) : [];
+            $this->merge(['search_params' => $names === [] ? null : implode(',', $names)]);
+        }
+        if (is_string($this->input('search_empty'))) {
+            $this->merge(['search_empty' => trim($this->input('search_empty')) ?: null]);
+        }
         if (is_string($this->input('currency'))) {
             $this->merge(['currency' => strtoupper(trim($this->input('currency'))) ?: null]);
         }
@@ -56,6 +64,15 @@ class SaveWebsiteRequest extends FormRequest
             'track_outbound' => ['sometimes', 'required', 'boolean'],
             'track_downloads' => ['sometimes', 'required', 'boolean'],
             'track_404' => ['sometimes', 'required', 'boolean'],
+            'track_forms' => ['sometimes', 'required', 'boolean'],
+            // The address parameters that carry a search term, as a list of at most 8 names; the selector of the page without result.
+            'search_params' => ['sometimes', 'nullable', 'string', 'max:160', function (string $attribute, mixed $value, Closure $fail): void {
+                $names = explode(',', (string) $value);
+                if (count($names) > 8 || array_filter($names, fn (string $name): bool => ! preg_match('/^[A-Za-z0-9_\-\[\]]{1,32}$/D', $name)) !== []) {
+                    $fail('List up to 8 parameter names of letters, digits, - and _, separated by commas.');
+                }
+            }],
+            'search_empty' => ['sometimes', 'nullable', 'string', 'max:120', 'regex:/^[^<>"\'`\x00-\x1f]+$/D'],
             'excluded_paths' => ['sometimes', 'nullable', 'array', 'max:50'],
             'excluded_paths.*' => ['required', 'string', 'max:512', 'regex:/^\\/(?!\\/)[^?#]*$/D'],
             'name' => ['required', 'string', 'max:150'],

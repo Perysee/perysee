@@ -6,6 +6,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Added
 
+- The tracker can follow the forms of a site (started, sent, refused fields, abandoned) and its internal search (the term, lowered and cut, and whether nothing was found), each turned on in the settings of the site. It never reads what is typed in a field, and a term can hold personal data: leave the search off if your visitors write their situation in it.
 - A module can place its page in the Email menu of a site, and draw a QR code on the instance, without sending anything to a third party.
 - A module can answer on a short address, `/l/<code>`, without a session, for the links it keeps. Only one module holds it at a time.
 

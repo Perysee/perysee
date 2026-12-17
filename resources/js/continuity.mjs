@@ -28,6 +28,8 @@ export const kindLabels = {
     auto_outbound: "Outbound links",
     auto_downloads: "Downloads",
     auto_not_found: "Pages not found",
+    auto_forms: "Forms",
+    auto_search: "Internal search",
 };
 const scopeTexts = {
     all: "all reports",
