@@ -31,8 +31,11 @@ final class ModuleExtensions
 {
     public const ZONES = ['workspace', 'admin', 'site'];
 
-    /** Where a site entry shows: beside the report menus, in Manage, or in the Modules menu. */
-    public const PLACES = ['modules', 'reports', 'manage', 'email'];
+    /** Where a site entry shows: beside the report menus, inside one of them, in Manage, or in the Modules menu. */
+    public const PLACES = ['modules', 'reports', 'manage', 'email', 'traffic', 'audience', 'behavior'];
+
+    /** The places that are reports, for the command palette. */
+    public const REPORT_PLACES = ['reports', 'email', 'traffic', 'audience', 'behavior'];
 
     public const DEFAULT_BRANDING = ['name' => 'Perysee', 'logo' => null, 'accent' => null, 'logo_dark' => null, 'favicon' => null];
 
@@ -263,13 +266,13 @@ final class ModuleExtensions
     }
 
     /**
-     * The reports modules add to a site (places "reports" and "email"), for the command palette outside that site.
+     * The reports modules add to a site (the report places), for the command palette outside that site.
      *
      * @return list<array{label: string, icon: string, keywords: list<string>, url: string}>
      */
     public function siteReports(Website $site): array
     {
-        $reports = array_filter($this->navigation['site'], fn (array $item): bool => in_array($item['place'], ['reports', 'email'], true) && $this->scope->isActiveFor($item['module'], $site));
+        $reports = array_filter($this->navigation['site'], fn (array $item): bool => in_array($item['place'], self::REPORT_PLACES, true) && $this->scope->isActiveFor($item['module'], $site));
 
         return array_values(array_map(fn (array $item): array => [
             'label' => $item['label'],

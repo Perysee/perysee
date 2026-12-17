@@ -157,7 +157,7 @@ const setHomePeriod = (period) => {
     if (params.get("compare") === "off") query.compare = "off";
     router.get(page.url.split("?")[0], query, { preserveScroll: true, preserveState: true });
 };
-const menus = computed(() => (hasSite.value ? siteMenus({ href: sectionHref, active: sectionActive, extras: { Email: moduleItems("site", "email") } }) : []));
+const menus = computed(() => (hasSite.value ? siteMenus({ href: sectionHref, active: sectionActive, extras: { Traffic: moduleItems("site", "traffic"), Audience: moduleItems("site", "audience"), Behavior: moduleItems("site", "behavior"), Email: moduleItems("site", "email") } }) : []));
 const live = computed(() => (hasSite.value ? liveEntry({ href: sectionHref, active: sectionActive }) : null));
 const manage = computed(() =>
     hasSite.value

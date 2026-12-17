@@ -118,4 +118,7 @@ final class ModuleApi
      * address of a link, and where a menu entry may be placed in the Email group of a site.
      */
     public const SHORT_ROUTES_SINCE = '0.25.0';
+
+    /** The first Perysee release where a menu entry may be placed in the Traffic, Audience or Behavior group of a site. */
+    public const MENU_PLACES_SINCE = '0.26.0';
 }
