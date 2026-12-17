@@ -70,7 +70,8 @@ class ModuleShortRoutesTest extends TestCase
         $this->install('short-ok', 'ShortOk');
         $this->enable('short-ok');
 
-        $this->get('/l/abc1234')->assertOk()->assertSee('to abc1234');
+        $response = $this->get('/l/abc1234')->assertOk()->assertSee('to abc1234');
+        $this->assertSame([], $response->headers->getCookies(), 'No session, no cookie.');
         $this->assertSame(url('/l/abc1234'), route('short-ok.short.go', ['code' => 'abc1234']));
     }
 
@@ -132,6 +133,7 @@ class ModuleShortRoutesTest extends TestCase
         $this->enable('short-second');
 
         $this->assertStringContainsString('short-first', app(ModuleLoader::class)->failures()['short-second'] ?? '');
-        $this->get('/l/abc1234')->assertOk()->assertSee('to abc1234');
+        $response = $this->get('/l/abc1234')->assertOk()->assertSee('to abc1234');
+        $this->assertSame([], $response->headers->getCookies(), 'No session, no cookie.');
     }
 }

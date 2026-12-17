@@ -155,7 +155,8 @@ abstract class ModuleProvider extends ServiceProvider
         if ($holder !== null) {
             throw new InvalidManifest("Module {$id} asks for /l, which module {$holder} already holds.");
         }
-        Route::middleware(['web', EnsureInstalled::class])
+        // Outside the web group, as the collector and the pixels: no session, so no cookie on the answer.
+        Route::middleware([EnsureInstalled::class])
             ->prefix('l')
             ->name($id.'.short.')
             ->where(['code' => '[A-Za-z0-9]{6,10}'])
