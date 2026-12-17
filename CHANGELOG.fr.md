@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Ajouts
+
+- Un module peut placer sa page dans le menu Traffic, Audience ou Behavior d’un site, comme il le peut déjà dans Email, au lieu d’ajouter un onglet à la barre du haut.
+
 ## [0.25.0] - 2026-12-17
 
 > Le script de mesure suit les formulaires et la recherche interne, et un module peut répondre sur une adresse courte `/l/<code>`.
