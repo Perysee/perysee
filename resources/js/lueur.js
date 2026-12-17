@@ -175,7 +175,7 @@
             }
         });
     }
-    function pageview(path) { send('pageview', path); missing(); }
+    function pageview(path) { send('pageview', path); missing(); searched(); }
     const debug = script.dataset.debug === 'true';
     const warn = message => { if (debug && window.console) window.console.warn('lueur: ' + message); };
     function track(name, options) {
@@ -210,7 +210,7 @@
         }
         send('event', null, name, extra);
     }
-    // Automatic tracking (tracker 1.3.0), each part enabled by an attribute of the script and sent through track(), so
+    // Automatic tracking (tracker 1.3.0, forms and search 1.4.0), each part enabled by an attribute of the script and sent through track(), so
     // consent, excluded paths and property limits apply: links to another domain (the domain only, never the address),
     // downloads from a closed list of extensions (the extension and the file name), and pages that were not found.
     const auto = name => script.dataset[name] === 'true';
@@ -249,6 +249,87 @@
         if (path === missed) return;
         missed = path;
         track('not_found', { props: { path: cut(path) } });
+    }
+    // The internal search of the site (tracker 1.4.0): data-search lists the parameters of the address that carry the
+    // term ("q,s"); the term is lowered, folded and cut here, and sent once per page with the property term. When the
+    // page holds the element data-search-empty names (a CSS selector), it also says empty="1": no result.
+    const terms = (script.dataset.search || '').split(',').map(key => key.trim()).filter(Boolean);
+    let searchedFor = null;
+    function searched() {
+        if (!terms.length || !allowed || blocked()) return;
+        try {
+            const query = new URL(location.href).searchParams;
+            const raw = terms.map(key => query.get(key)).find(value => value && value.trim());
+            if (!raw) return;
+            const term = Array.from(raw.toLowerCase().replace(/\s+/g, ' ').trim()).slice(0, 48).join('').trim();
+            const path = normalize(script.dataset.path || location.pathname);
+            if (!term || path + ' ' + term === searchedFor) return;
+            searchedFor = path + ' ' + term;
+            const props = { term };
+            const none = script.dataset.searchEmpty;
+            if (none && document.querySelector(none)) props.empty = '1';
+            track('site_search', { props });
+        } catch (_) { /* Analytics must never break the host page. */ }
+    }
+    // Forms (tracker 1.4.0, data-forms): form_start at the first field touched, form_submit, form_error for a field
+    // the browser refuses, and form_abandon when the page is left after a start without a submit. A form is named by
+    // data-perysee-form, its id or the path of its action; a field by its name. What is typed is never read, and a
+    // password or hidden field is never named. data-perysee-ignore leaves a form alone, so does a search form.
+    if (auto('forms')) {
+        const state = new Map();
+        const typeOf = field => String(field.type || '').toLowerCase();
+        const nameOf = field => ['password', 'hidden'].includes(typeOf(field)) ? '' : cut(String(field.name || field.id || '').trim());
+        const formOf = field => field && (field.form || (field.closest && field.closest('form')));
+        const searching = form => form.getAttribute('role') === 'search' || Array.from(form.elements || []).some(item => typeOf(item) === 'search' || terms.includes(item.name));
+        const skip = (form, field) => !form || form.hasAttribute('data-perysee-ignore') || (form.closest && form.closest('[data-perysee-ignore]')) || searching(form) || ['submit', 'button', 'reset', 'image'].includes(typeOf(field));
+        const idOf = form => {
+            const named = form.getAttribute('data-perysee-form') || form.id;
+            if (named) return cut(String(named).trim());
+            try { return cut(normalize(new URL(form.getAttribute('action') || location.pathname, location.href).pathname)); } catch (_) { return cut(normalize(location.pathname)); }
+        };
+        const note = (form, field, event, extra) => {
+            try {
+                const id = idOf(form);
+                if (!id) return null;
+                const known = state.get(form) || { id, last: '', started: false, done: false, left: false, errors: new Set() };
+                state.set(form, known);
+                if (event) track(event, { props: extra(known) });
+                return known;
+            } catch (_) { return null; }
+        };
+        document.addEventListener('focusin', event => {
+            const field = event.target;
+            const form = formOf(field);
+            if (skip(form, field)) return;
+            const known = note(form, field);
+            if (!known) return;
+            const name = nameOf(field);
+            if (name) known.last = name;
+            if (!known.started) { known.started = true; track('form_start', { props: { form: known.id } }); }
+        }, true);
+        document.addEventListener('submit', event => {
+            const form = event.target;
+            if (!form || !form.getAttribute || skip(form, {})) return;
+            const known = note(form, null, 'form_submit', item => ({ form: item.id }));
+            if (known) known.done = true;
+        }, true);
+        document.addEventListener('invalid', event => {
+            const field = event.target;
+            const form = formOf(field);
+            if (skip(form, field)) return;
+            const name = nameOf(field);
+            const known = note(form, field);
+            if (!known || known.errors.has(name)) return;
+            known.errors.add(name);
+            track('form_error', { props: name ? { form: known.id, field: name } : { form: known.id } });
+        }, true);
+        const leave = () => state.forEach(known => {
+            if (!known.started || known.done || known.left) return;
+            known.left = true;
+            track('form_abandon', { props: known.last ? { form: known.id, field: known.last } : { form: known.id } });
+        });
+        window.addEventListener('pagehide', leave);
+        window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); });
     }
     const api = {
         version: 1,

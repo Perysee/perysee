@@ -32,7 +32,7 @@ export function storage({ throws = false } = {}) {
 export function browser(source, {
     mode = 'pageviews', required = true, jar = new Map(), signal = false, now = 100000000, queue = undefined, cookiesBlocked = false,
     debug = false, headers = {}, respond = () => ({ status: 204 }), beacon = undefined, session = storage(), clock = null,
-    attributes = {}, status = null, path = '/',
+    attributes = {}, status = null, path = '/', present = [],
 } = {}) {
     let reads = 0, writes = 0;
     const time = clock ?? { now };
@@ -45,14 +45,18 @@ export function browser(source, {
         currentScript: { dataset, src: 'https://stats.example.com/lueur.js' }, visibilityState: 'visible',
         addEventListener(name, callback, capture) { (documentListeners[name] ??= []).push({ callback, capture }); },
         // Only the status meta tag of a page is modelled: <meta name="perysee:status" content="...">.
-        querySelector(selector) { return status !== null && selector.includes('perysee:status') ? { content: status, getAttribute: name => (name === 'content' ? status : null) } : null; },
+        querySelector(selector) {
+            if (present.includes(selector)) return { selector };
+            return status !== null && selector.includes('perysee:status') ? { content: status, getAttribute: name => (name === 'content' ? status : null) } : null;
+        },
     };
     Object.defineProperty(document, 'cookie', {
         get() { reads++; if (cookiesBlocked) return ''; return [...jar].map(([key, value]) => key + '=' + value).join('; '); },
         set(value) { writes++; if (cookiesBlocked) return; const [pair] = value.split(';'); const index = pair.indexOf('='); if (value.includes('Max-Age=0')) jar.delete(pair.slice(0, index)); else jar.set(pair.slice(0, index), pair.slice(index + 1)); },
     });
-    const location = { protocol: 'https:', hostname: 'example.com', pathname: new URL(path, 'https://example.com').pathname, href: new URL(path, 'https://example.com').href };
-    const history = { pushState(_state, _title, path) { const url = new URL(path, location.href); location.pathname = url.pathname; location.href = url.href; }, replaceState(_state, _title, path) { const url = new URL(path, location.href); location.pathname = url.pathname; location.href = url.href; } };
+    const location = { protocol: 'https:', hostname: 'example.com', pathname: new URL(path, 'https://example.com').pathname, search: new URL(path, 'https://example.com').search, href: new URL(path, 'https://example.com').href };
+    const move = path => { const url = new URL(path, location.href); location.pathname = url.pathname; location.search = url.search; location.href = url.href; };
+    const history = { pushState(_state, _title, path) { move(path); }, replaceState(_state, _title, path) { move(path); } };
     const record = (via, url, body, options) => {
         const parsed = JSON.parse(body);
         const request = { via, url, options, body, batch: Array.isArray(parsed), items: Array.isArray(parsed) ? parsed : [parsed] };
@@ -99,6 +103,11 @@ export function browser(source, {
             (documentListeners.click ?? []).forEach(({ callback }) => callback({ target: inside ? target : link, type: 'click' }));
             return page;
         },
+        /** A DOM event (focusin, submit, invalid…) on `target`, as the capturing listeners of document see it. */
+        fire(name, target) {
+            (documentListeners[name] ?? []).forEach(({ callback }) => callback({ target, type: name }));
+            return page;
+        },
         hide() { document.visibilityState = 'hidden'; page.dispatch('visibilitychange'); },
         /** Moves the clock, running the timers that fall due in order. */
         advance(milliseconds) {
@@ -120,4 +129,27 @@ export function browser(source, {
         sent() { page.advance(3000); return requests.flatMap(request => request.items.map(data => ({ data, options: request.options, request }))); },
     };
     return page;
+}
+
+/**
+ * A form and its fields, as far as lueur.js reads them: attributes, an id, an action, a role, and the fields with a
+ * name, a type and a value (which the tracker must never read).
+ */
+export function form({ id = '', action = '/contact', attributes = {}, fields = ['email', 'message'] } = {}) {
+    const element = {
+        id, tagName: 'FORM',
+        getAttribute: name => (name === 'action' ? action : (attributes[name] ?? null)),
+        hasAttribute: name => name in attributes,
+        closest: selector => (selector === 'form' || (selector.includes('data-perysee-ignore') && 'data-perysee-ignore' in attributes) ? element : null),
+    };
+    const list = fields.map(field => {
+        const { name, type = 'text', value = 'a secret value' } = typeof field === 'string' ? { name: field } : field;
+        const control = { name, id: '', type, tagName: 'INPUT', form: element, closest: selector => (selector === 'form' ? element : null) };
+        Object.defineProperty(control, 'value', { get() { throw new Error('the tracker must never read a value'); }, enumerable: false });
+        control.secret = value;
+        return control;
+    });
+    element.fields = list;
+    element.elements = list;
+    return element;
 }
