@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-17
+
+> Les modules peuvent rejoindre les menus de rapports d’un site au lieu d’ajouter des onglets à la barre du haut.
+
 ### Ajouts
 
 - Un module peut placer sa page dans le menu Traffic, Audience ou Behavior d’un site, comme il le peut déjà dans Email, au lieu d’ajouter un onglet à la barre du haut.
