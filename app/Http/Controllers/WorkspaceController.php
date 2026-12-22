@@ -74,7 +74,7 @@ class WorkspaceController extends Controller
         Gate::authorize('view', $website);
         abort_if($website->deleting_at, 404);
         // The sections drawn as reports open on thirty days compared with the previous ones, like the home.
-        if (in_array($section, ['sources', 'campaigns', 'countries', 'events'], true)) {
+        if (in_array($section, ['sources', 'campaigns', 'countries', 'events', 'pages', 'devices', 'sessions'], true)) {
             $this->applyHomeDefaults($request);
         }
         $dimension = ['sources' => 'source', 'campaigns' => 'campaign', 'devices' => 'device', 'events' => 'event', 'pages' => 'path', 'countries' => 'country'][$section] ?? 'path';

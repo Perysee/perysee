@@ -2407,3 +2407,32 @@ a.fn-row:focus-visible {
     font-family: inherit !important;
     border-bottom-width: 1px !important;
 }
+
+.tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin: 20px 24px 0;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--soft);
+}
+.tabs button {
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--dim);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+.tabs button.is-on {
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.tabs button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}

@@ -43,6 +43,9 @@ const SourcesPage = lazyScreen(() => import("../Components/SourcesPage.vue"));
 const CountriesPage = lazyScreen(() => import("../Components/CountriesPage.vue"));
 const CampaignsPage = lazyScreen(() => import("../Components/CampaignsPage.vue"));
 const EventsPage = lazyScreen(() => import("../Components/EventsPage.vue"));
+const DimensionPage = lazyScreen(() => import("../Components/DimensionPage.vue"));
+const SessionsPage = lazyScreen(() => import("../Components/SessionsPage.vue"));
+const RealtimePage = lazyScreen(() => import("../Components/RealtimePage.vue"));
 const ReportPage = lazyScreen(() => import("../Components/ReportPage.vue"));
 const SiteDirectory = lazyScreen(() => import("../Components/SiteDirectory.vue"));
 const DashboardPage = lazyScreen(() => import("../Components/DashboardPage.vue"));
@@ -142,7 +145,7 @@ const skeletonTitle = computed(() => ({ "": "Home", overview: "Traffic" })[targe
         <PageLoadError v-if="screenError" :error="screenError" :title="isChunkLoadError(screenError) ? undefined : 'This page could not be shown'" />
         <ScreenSkeleton v-else-if="waiting && p.period && p.siteLinks" :title="skeletonTitle" :period="p.period" :today="p.today" :site-links="p.siteLinks" />
         <template v-else-if="p.screen === 'sites.show'"
-            ><TrafficPage v-if="!p.section || p.section === 'overview'" :key="p.website.id + ':overview'" v-bind="p" /><SourcesPage v-else-if="p.section === 'sources'" :key="p.website.id + ':sources'" v-bind="p" /><CountriesPage v-else-if="p.section === 'countries'" :key="p.website.id + ':countries'" v-bind="p" /><CampaignsPage v-else-if="p.section === 'campaigns'" :key="p.website.id + ':campaigns'" v-bind="p" /><EventsPage v-else-if="p.section === 'events'" :key="p.website.id + ':events'" v-bind="p" /><ReportPage
+            ><TrafficPage v-if="!p.section || p.section === 'overview'" :key="p.website.id + ':overview'" v-bind="p" /><SourcesPage v-else-if="p.section === 'sources'" :key="p.website.id + ':sources'" v-bind="p" /><CountriesPage v-else-if="p.section === 'countries'" :key="p.website.id + ':countries'" v-bind="p" /><CampaignsPage v-else-if="p.section === 'campaigns'" :key="p.website.id + ':campaigns'" v-bind="p" /><EventsPage v-else-if="p.section === 'events'" :key="p.website.id + ':events'" v-bind="p" /><DimensionPage v-else-if="['pages', 'devices'].includes(p.section)" :key="p.website.id + ':' + p.section" v-bind="p" /><SessionsPage v-else-if="p.section === 'sessions'" :key="p.website.id + ':sessions'" v-bind="p" /><RealtimePage v-else-if="p.section === 'realtime'" :key="p.website.id + ':realtime'" v-bind="p" /><ReportPage
                 v-else
                 :key="p.website.id + ':' + (p.section || 'overview')"
                 v-bind="p"
