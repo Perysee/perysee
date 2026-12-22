@@ -2436,3 +2436,74 @@ a.fn-row:focus-visible {
     outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
+
+.page-heading > div:first-child:not(.ph-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
+    min-width: 0;
+}
+
+/* The older tables and labels read in the sans of the site, in sentence case. */
+.brand-table thead th,
+.perysee-content table th,
+.metric-label,
+.report-head-meta {
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    color: var(--dim);
+}
+
+/* The headers of the pages not yet rebuilt on the report frame wear the header of the sheet too. */
+.st-head,
+.report-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    min-height: 50px;
+    margin: 0 !important;
+    padding: 6px 24px;
+    border-bottom: 1px solid var(--line);
+}
+.report-head-row {
+    display: contents;
+}
+.st-head h1,
+.report-head h1 {
+    margin: 0 !important;
+    font-size: 17px !important;
+    line-height: 1.3 !important;
+    font-weight: 600;
+    letter-spacing: 0 !important;
+}
+.report-head-meta,
+.st-sub {
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 0 !important;
+    color: var(--dim);
+    font-size: 14px !important;
+}
+.report-head-actions,
+.st-head > .st-addbtn {
+    order: 2;
+    margin-left: auto;
+}
+.st-head > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
+}
+.report-summary,
+.report-head > .report-filters {
+    order: 3;
+    flex-basis: 100%;
+}
