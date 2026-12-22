@@ -11,7 +11,7 @@
 
 import { mapOption } from "./map-options.mjs";
 import { init, use, registerMap } from "echarts/core";
-import { LineChart, MapChart } from "echarts/charts";
+import { BarChart, LineChart, MapChart } from "echarts/charts";
 import {
     GridComponent,
     TooltipComponent,
@@ -19,9 +19,11 @@ import {
     AriaComponent,
     LegendComponent,
     MarkLineComponent,
+    MarkPointComponent,
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 use([
+    BarChart,
     LineChart,
     MapChart,
     GridComponent,
@@ -30,6 +32,7 @@ use([
     AriaComponent,
     LegendComponent,
     MarkLineComponent,
+    MarkPointComponent,
     SVGRenderer,
 ]);
 let worldData;
