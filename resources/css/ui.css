@@ -794,7 +794,7 @@ a.rank-row:focus-visible {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #4791da;
+    background: var(--brand-sky);
 }
 .worth h2 {
     margin: 10px 0 0;
@@ -838,10 +838,10 @@ a.rank-row:focus-visible {
     text-decoration: none;
 }
 .worth-action:hover {
-    background: #eaf2fc;
+    background: var(--tint);
 }
 .worth-action:focus-visible {
-    outline: 2px solid #8cbae8;
+    outline: 2px solid var(--brand-map-2);
     outline-offset: 2px;
 }
 

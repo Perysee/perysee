@@ -81,6 +81,15 @@ final class BrandCss
             ['--brand-night', self::mix($accent, '#0A0B0D', 14)],
             ['--brand-night-bar', $palette[400]],
             ['--brand-night-text', $palette[300]],
+            // The charts, the map and the tinted bars of the reports follow the accent too.
+            ['--brand-sky', $palette[400]],
+            ['--brand-navy', $palette[900]],
+            ['--brand-bar', self::mix($accent, self::WHITE, 9)],
+            ['--brand-map-1', $palette[200]],
+            ['--brand-map-2', $palette[300]],
+            ['--brand-map-3', $palette[400]],
+            ['--brand-map-4', $action],
+            ['--brand-map-5', $palette[900]],
         );
 
         $halve = self::luminance($accent) > 0.6;
@@ -100,6 +109,18 @@ final class BrandCss
             ['--brand-warn-bg', self::mix('#E5B95C', $surfaces['--ui-bg-elevated'], 9)],
             ['--brand-shadow-up', '0 0 0 1px '.$surfaces['--ui-border']],
             ['--brand-night', self::mix($accent, '#15171B', $halve ? 8 : 16)],
+            ['--brand-sky', self::mix($accent, self::WHITE, 72)],
+            ['--brand-navy', self::mix($accent, self::WHITE, 22)],
+            ['--brand-bar', self::mix($accent, $surfaces['--ui-bg'], $halve ? intdiv(22, 2) : 22)],
+            ['--brand-map-0', self::mix($accent, $surfaces['--ui-bg-muted'], 8)],
+            ['--brand-map-1', self::mix($accent, $surfaces['--ui-bg-muted'], 25)],
+            ['--brand-map-2', self::mix($accent, $surfaces['--ui-bg-muted'], 40)],
+            ['--brand-map-3', self::mix($accent, $surfaces['--ui-bg-muted'], 62)],
+            ['--brand-map-4', $primary],
+            ['--brand-map-5', self::mix($accent, self::WHITE, 22)],
+            ['--brand-ghost', self::mix($accent, '#4B4F57', 14)],
+            ['--brand-soft', $surfaces['--ui-bg-muted']],
+            ['--brand-field', $surfaces['--ui-bg-accented']],
         );
 
         return self::block(':root', $light).self::block('.dark', $dark);

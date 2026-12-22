@@ -57,12 +57,12 @@ const bars = computed(() => {
 <template>
     <svg class="worth-chart" :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="label" width="100%">
         <template v-if="steps">
-            <path :d="steps.area" fill="#0066CC" fill-opacity=".28" />
+            <path :d="steps.area" fill="var(--brand-action)" fill-opacity=".28" />
             <path v-if="steps.previous" :d="steps.previous" fill="none" stroke="#5B6678" stroke-width="1.25" />
-            <path :d="steps.current" fill="none" stroke="#4791DA" stroke-width="2" />
+            <path :d="steps.current" fill="none" stroke="var(--brand-sky)" stroke-width="2" />
             <circle v-if="steps.dot" :cx="steps.dot.x" :cy="steps.dot.y" r="4.5" fill="#FFFFFF" />
         </template>
         <template v-else-if="stacked"><path v-for="(layer, index) in stacked" :key="index" :d="layer.d" :fill="layer.fill" /></template>
-        <template v-else-if="bars"><rect v-for="(bar, index) in bars" :key="index" :x="bar.x" :y="bar.y" :width="bar.w" :height="Math.max(bar.h, 0)" fill="#4791DA" /></template>
+        <template v-else-if="bars"><rect v-for="(bar, index) in bars" :key="index" :x="bar.x" :y="bar.y" :width="bar.w" :height="Math.max(bar.h, 0)" fill="var(--brand-sky)" /></template>
     </svg>
 </template>
