@@ -25,7 +25,7 @@ class SiteHome
 {
     private const LIVE_MINUTES = 30;
 
-    public function __construct(private Reports $reports, private GoalReports $goals, private WhatChanged $changed, private JourneyReports $journeys) {}
+    public function __construct(private Reports $reports, private GoalReports $goals, private WhatChanged $changed, private JourneyReports $journeys, private SectionReports $sections) {}
 
     /**
      * @param  array<string, mixed>  $period
@@ -49,7 +49,7 @@ class SiteHome
             'goal' => $this->goal($site, $period),
             'funnels' => $this->funnels($site, $period),
             'changed' => $changed,
-        ];
+        ] + $this->sections->home($site, $period, $sources);
     }
 
     /**

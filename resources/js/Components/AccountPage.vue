@@ -10,6 +10,7 @@
 -->
 <script setup>
 import { useForm, usePage } from "@inertiajs/vue3";
+import SettingsSection from "./ui/SettingsSection.vue";
 const props = defineProps(["screen"]);
 const page = usePage();
 const login = useForm({ email: "", password: "" });
@@ -77,51 +78,18 @@ const update = () =>
             registration is closed.
         </p></template
     >
-    <template v-else
-        ><div class="page-heading">
-            <div>
-                <h1>Profile &amp; password</h1>
-                <p class="text-sm text-muted">Keep your account secure.</p>
-            </div>
+    <template v-else>
+        <div class="page-heading">
+            <h1>Account</h1>
+            <p>{{ page.props.auth?.email }}</p>
+            <div class="ph-actions"><UButton type="submit" form="password-form" label="Update password" :loading="password.processing" /></div>
         </div>
-        <UCard
-            ><UForm :state="password" class="grid gap-5 lg:grid-cols-3 items-start" @submit="update"
-                ><UFormField
-                    label="Current password"
-                    name="current_password"
-                    :error="password.errors.current_password"
-                    required
-                    ><UInput
-                        v-model="password.current_password"
-                        type="password"
-                        autocomplete="current-password"
-                        class="w-full" /></UFormField
-                ><UFormField
-                    label="New password"
-                    name="password"
-                    :error="password.errors.password"
-                    help="At least 12 characters."
-                    required
-                    ><UInput
-                        v-model="password.password"
-                        type="password"
-                        minlength="12"
-                        autocomplete="new-password"
-                        class="w-full" /></UFormField
-                ><UFormField
-                    label="Confirm password"
-                    name="password_confirmation"
-                    :error="password.errors.password_confirmation"
-                    required
-                    ><UInput
-                        v-model="password.password_confirmation"
-                        type="password"
-                        autocomplete="new-password"
-                        class="w-full" /></UFormField
-                ><UButton
-                    type="submit"
-                    label="Update password"
-                    class="justify-self-start lg:col-span-3"
-                    :loading="password.processing" /></UForm></UCard
-    ></template>
+        <UForm id="password-form" :state="password" @submit="update">
+            <SettingsSection title="Password" description="Keep your account secure.">
+                <UFormField label="Current password" name="current_password" :error="password.errors.current_password" required><UInput v-model="password.current_password" type="password" autocomplete="current-password" class="w-full" /></UFormField>
+                <UFormField label="New password" name="password" :error="password.errors.password" help="At least 12 characters." required><UInput v-model="password.password" type="password" minlength="12" autocomplete="new-password" class="w-full" /></UFormField>
+                <UFormField label="Confirm password" name="password_confirmation" :error="password.errors.password_confirmation" required><UInput v-model="password.password_confirmation" type="password" autocomplete="new-password" class="w-full" /></UFormField>
+            </SettingsSection>
+        </UForm>
+    </template>
 </template>

@@ -86,7 +86,7 @@ class AdminPagesQueryBudgetTest extends TestCase
 
     private function week(): string
     {
-        return '?from=2026-11-08&to=2026-11-14';
+        return '?from=2026-11-08&to=2026-11-14&compare=off';
     }
 
     private function page(string $url): callable
@@ -109,8 +109,8 @@ class AdminPagesQueryBudgetTest extends TestCase
 
     public function test_the_home_of_a_site(): void
     {
-        // Measured 31 / 31.
-        $this->assertQueryBudget(34, $this->page('/sites/'.$this->site->id), 'site home');
+        // Measured 31 / 31 before the redesign blocks; 38 on SQLite with the channels, the top pages, pages per session, the gap, the weekdays, the hours and the insight (grouped reads, none per row; the second visit is cached).
+        $this->assertQueryBudget(40, $this->page('/sites/'.$this->site->id), 'site home');
     }
 
     public function test_the_overview_report(): void
@@ -119,10 +119,10 @@ class AdminPagesQueryBudgetTest extends TestCase
         $this->assertQueryBudget(21, $this->page('/sites/'.$this->site->id.'/overview'.$this->week()), 'overview');
     }
 
-    /** @return iterable<string, array{string, int}> the section and its budget; measured 17 / 17, countries 21 / 21, devices 18 / 18 */
+    /** @return iterable<string, array{string, int}> the section and its budget; measured 17 / 17, countries 21 / 21, devices 18 / 18; with the redesign blocks (SQLite): sources 21 (channels, series, what grew), countries 28 (regions, series, country detail), campaigns 23 (rows, sessions, goal conversions, mediums) */
     public static function sections(): iterable
     {
-        foreach (['pages' => 19, 'sources' => 19, 'countries' => 23, 'devices' => 20, 'events' => 19, 'sessions' => 19, 'campaigns' => 19, 'realtime' => 19] as $section => $budget) {
+        foreach (['pages' => 19, 'sources' => 23, 'countries' => 30, 'devices' => 20, 'events' => 19, 'sessions' => 19, 'campaigns' => 25, 'realtime' => 19] as $section => $budget) {
             yield $section => [$section, $budget];
         }
     }
@@ -135,8 +135,8 @@ class AdminPagesQueryBudgetTest extends TestCase
 
     public function test_the_goals(): void
     {
-        // Measured 11 / 11 and 26 / 26.
-        $this->assertQueryBudget(13, $this->page('/sites/'.$this->site->id.'/goals'.$this->week()), 'goals');
+        // Measured 11 / 11 and 26 / 26; the list is 18 on SQLite with the change, the series and the rate of each goal.
+        $this->assertQueryBudget(20, $this->page('/sites/'.$this->site->id.'/goals'.$this->week()), 'goals');
         $this->assertQueryBudget(29, $this->page('/sites/'.$this->site->id.'/goals/'.$this->goal.$this->week()), 'goal');
     }
 
@@ -157,9 +157,9 @@ class AdminPagesQueryBudgetTest extends TestCase
     {
         yield 'dashboard' => ['/dashboard', 12];
         yield 'site home' => ['/sites/{site}', 20];
-        yield 'overview' => ['/sites/{site}/overview?from=2026-11-08&to=2026-11-14', 12];
+        yield 'overview' => ['/sites/{site}/overview?from=2026-11-08&to=2026-11-14&compare=off', 12];
         yield 'pages' => ['/sites/{site}/pages?from=2026-11-08&to=2026-11-14', 12];
-        yield 'countries' => ['/sites/{site}/countries?from=2026-11-08&to=2026-11-14', 12];
+        yield 'countries' => ['/sites/{site}/countries?from=2026-11-08&to=2026-11-14&compare=off', 12];
         yield 'goal' => ['/sites/{site}/goals/{goal}?from=2026-11-08&to=2026-11-14', 15];
     }
 

@@ -17,6 +17,9 @@ use App\Analytics\Continuity\ContinuityLog;
 use App\Analytics\Diagnostics\SiteActivity;
 use App\Analytics\Reporting\ReportCache;
 use App\Analytics\Reporting\Reports;
+use App\Analytics\Reporting\RowTrends;
+use App\Analytics\Reporting\SectionReports;
+use App\Http\Concerns\AppliesHomeDefaults;
 use App\Http\Requests\SaveWebsiteRequest;
 use App\Licensing\Licensing;
 use App\Models\Website;
@@ -35,6 +38,8 @@ use Inertia\Response;
 
 class WebsiteController extends Controller
 {
+    use AppliesHomeDefaults;
+
     public function index(Request $request): Response
     {
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:150']]);
@@ -79,6 +84,7 @@ class WebsiteController extends Controller
     {
         Gate::authorize('view', $website);
         abort_if($website->deleting_at, 404);
+        $this->applyHomeDefaults($request);
         $period = $reports->period($request, $website);
         if ($request->input('view') === 'pages' || $request->filled('value')) {
             return redirect()->route('sites.section', ['website' => $website, 'section' => 'pages'] + $request->only(['from', 'to', 'period', 'value']));
@@ -88,6 +94,10 @@ class WebsiteController extends Controller
         if ($period['compare'] === 'previous') {
             $props['comparison'] = $reports->comparison($website, $period, $props['report']);
         }
+        if (isset($props['comparison'])) {
+            app(RowTrends::class)->seed($website, $period, $props['comparison']);
+        }
+        $props += app(SectionReports::class)->traffic($website, $period, $props['report'], $props['series'], withSources: true);
 
         return Ui::render('sites.show', $props);
     }

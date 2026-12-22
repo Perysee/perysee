@@ -13,14 +13,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\Insights\MainGoal;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\GoalReports;
+use App\Analytics\Reporting\GoalTrends;
 use App\Analytics\Reporting\Reports;
+use App\Analytics\Reporting\SectionReports;
 use App\Goals\ArchiveGoal;
 use App\Goals\CreateGoal;
 use App\Goals\GoalArchived;
 use App\Goals\GoalDefinition;
 use App\Goals\UpdateGoal;
+use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
 use App\Support\CsvSafe;
 use App\Support\Ui;
@@ -34,6 +38,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GoalController extends Controller
 {
+    use AppliesHomeDefaults;
+
     private function authorizeSite(Website $site, bool $write = false): void
     {
         Gate::authorize($write ? 'manageMeasurement' : 'view', $site);
@@ -61,7 +67,13 @@ class GoalController extends Controller
             return (array) $goal + ['type' => $current->type, 'value' => $current->value, 'match' => $current->match_mode ?? 'exact', 'threshold' => (int) $current->threshold, 'url' => route('sites.goals.show', [$website, $goal->id]), 'update_url' => route('sites.goals.update', [$website, $goal->id]), 'archive_url' => route('sites.goals.archive', [$website, $goal->id])];
         })->filter()->values();
 
-        return Ui::render('goals', ['website' => $website, 'goals' => $goals, 'limit' => CreateGoal::MAX_ACTIVE, 'period' => $reports->period($request, $website), 'createUrl' => route('sites.goals.store', $website), 'previewUrl' => route('sites.goals.preview', $website)]);
+        $this->applyPeriodDefault($request);
+        $period = $reports->period($request, $website);
+        $extra = app(SectionReports::class)->goals($website, $period, app(GoalTrends::class), $this->primary($goals));
+        // Each active goal gains its movement (additive keys); archived ones keep their shape.
+        $goals = $goals->map(fn (array $goal): array => isset($extra['trends'][$goal['id']]) ? $goal + $extra['trends'][$goal['id']] : $goal);
+
+        return Ui::render('goals', ['website' => $website, 'goals' => $goals, 'worth' => $extra['worth'], 'limit' => CreateGoal::MAX_ACTIVE, 'period' => $period, 'createUrl' => route('sites.goals.store', $website), 'previewUrl' => route('sites.goals.preview', $website)]);
     }
 
     public function store(Request $request, Website $website, CreateGoal $create): RedirectResponse
@@ -112,6 +124,7 @@ class GoalController extends Controller
         $definition = $this->definition($website, $goal);
         $request->validate(['version' => ['sometimes', 'integer', 'min:1']]);
         $version = DB::table('goal_versions')->where('goal_id', $goal)->where('version', $request->integer('version', $definition->current_version))->firstOrFail();
+        $this->applyPeriodDefault($request);
         $period = $reports->period($request, $website);
 
         return [$definition, $version, $period, $goals->report($website, $goal, $version->version, $period)];
@@ -122,7 +135,30 @@ class GoalController extends Controller
         [$definition, $version, $period, $report] = $this->load($request, $website, $goal, $reports, $goals);
         $query = $request->only(['period', 'from', 'to', 'filters', 'version']);
 
-        return Ui::render('goal.report', ['website' => $website, 'period' => $period, 'goal' => (array) $definition, 'definition' => (array) $version, 'report' => $report, 'versions' => DB::table('goal_versions')->where('goal_id', $goal)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'updateUrl' => route('sites.goals.update', [$website, $goal]), 'previewUrl' => route('sites.goals.preview', $website), 'archiveUrl' => route('sites.goals.archive', [$website, $goal]), 'exportUrl' => route('sites.goals.export', ['website' => $website, 'goal' => $goal] + $query), 'apiUrl' => route('sites.goals.api', ['website' => $website, 'goal' => $goal] + $query), 'schedulerStopped' => app(InstanceHealth::class)->schedulerStopped()]);
+        return Ui::render('goal.report', ['website' => $website, 'period' => $period, 'goal' => (array) $definition, 'definition' => (array) $version, 'report' => $report, 'trend' => app(GoalTrends::class)->forReport($website, $goal, (int) $version->version, $period, $report), 'worth' => $this->worth($website, $goal, (int) $version->version, $period, $definition, $report), 'versions' => DB::table('goal_versions')->where('goal_id', $goal)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'updateUrl' => route('sites.goals.update', [$website, $goal]), 'previewUrl' => route('sites.goals.preview', $website), 'archiveUrl' => route('sites.goals.archive', [$website, $goal]), 'exportUrl' => route('sites.goals.export', ['website' => $website, 'goal' => $goal] + $query), 'apiUrl' => route('sites.goals.api', ['website' => $website, 'goal' => $goal] + $query), 'schedulerStopped' => app(InstanceHealth::class)->schedulerStopped()]);
+    }
+
+    /**
+     * The first active goal by name, as the home and the campaigns read it, from the list already loaded.
+     *
+     * @return array{id: int, name: string}|null
+     */
+    private function primary($goals): ?array
+    {
+        $goal = $goals->first(fn (array $goal): bool => $goal['archived_at'] === null);
+
+        return $goal ? ['id' => (int) $goal['id'], 'name' => $goal['name']] : null;
+    }
+
+    /** The goal screen's insight, for the goal the screen opens on: its rate and its conversions day by day (null otherwise). */
+    private function worth(Website $website, int $goal, int $version, array $period, object $definition, array $report): ?array
+    {
+        if ($report['mode'] !== 'sessions' || $report['totals']['rate'] === null) {
+            return null;
+        }
+        $entry = ['conversions' => $report['totals']['conversions'], 'sessions' => $report['totals']['sessions'], 'rate' => $report['totals']['rate'], 'series' => $report['series'], 'name' => $definition->name, 'url' => route('sites.goals.show', [$website, $goal], false)];
+
+        return (new MainGoal)($website, $period, $entry);
     }
 
     public function api(Request $request, Website $website, int $goal, Reports $reports, GoalReports $goals): JsonResponse

@@ -1,10 +1,10 @@
 # Perysee
 
-**See what matters.** Statistiques web auto-hébergées : PHP 8.3+ / Laravel 13 / Vue 3, MariaDB 10.11, 11.4 ou 11.8.
+**See what matters.** Self-hosted web analytics: PHP 8.3+ / Laravel 13 / Vue 3, MariaDB 10.11, 11.4 or 11.8.
 
-Site : [perysee.com](https://perysee.com). Documentation : [docs.perysee.com](https://docs.perysee.com).
+Website: [perysee.com](https://perysee.com). Documentation: [docs.perysee.com](https://docs.perysee.com).
 
-Ce dossier est la racine du dépôt public [Perysee/perysee](https://github.com/Perysee/perysee). La landing et la documentation du produit sont dans `../perysee-web/`.
+This folder is the root of the public repository [Perysee/perysee](https://github.com/Perysee/perysee). The landing page and the product documentation live in `../perysee-web/`.
 
 ## Installation
 
@@ -12,39 +12,39 @@ Ce dossier est la racine du dépôt public [Perysee/perysee](https://github.com/
 curl -fsSL https://get.perysee.com | bash
 ```
 
-L'installateur demande le mode (`--mode cpanel`, `docker` ou `manual` pour l'imposer), vérifie chaque fichier contre `SHA256SUMS` et ne remplace jamais une installation existante. Une version précise s'installe par son adresse : `https://get.perysee.com/releases/vX.Y.Z/install.sh`.
+The installer asks for the mode (`--mode cpanel`, `docker` or `manual` to force one), checks every file against `SHA256SUMS` and never replaces an existing installation. A specific version installs from its own address: `https://get.perysee.com/releases/vX.Y.Z/install.sh`.
 
-| Mode | Ce que fait l'installateur | Prérequis |
+| Mode | What the installer does | Requirements |
 | --- | --- | --- |
-| `cpanel` | Avec la commande locale `uapi`, crée le sous-domaine (racine `public/`), la base et son utilisateur, choisit le PHP 8.3+ le plus récent et programme le cron. N'ajoute que du nouveau et annule ce qu'il a créé en cas d'échec. | SSH sur le compte cPanel |
-| `docker` | Construit l'image depuis la release vérifiée, puis lance l'application, son scheduler et MariaDB. Mise à jour : `--mode docker --upgrade --target <dossier>`. | Docker avec `compose`, `openssl`, un reverse proxy HTTPS devant `127.0.0.1:8080` |
-| `manual` | Pose les fichiers ; le domaine, PHP web, la base et le cron restent à configurer. | PHP CLI 8.3+, une base MariaDB vide |
+| `cpanel` | With the local `uapi` command, creates the subdomain (root `public/`), the database and its user, picks the newest PHP 8.3+ and schedules the cron. Only adds new things, and undoes what it created if a step fails. | SSH on the cPanel account |
+| `docker` | Builds the image from the verified release, then starts the application, its scheduler and MariaDB. Upgrade: `--mode docker --upgrade --target <folder>`. | Docker with `compose`, `openssl`, an HTTPS reverse proxy in front of `127.0.0.1:8080` |
+| `manual` | Puts the files in place; the domain, web PHP, database and cron are left to you. | PHP CLI 8.3+, an empty MariaDB database |
 
-L'administrateur est créé avec un mot de passe saisi (invite masquée) ou généré et affiché une fois. Il n'est jamais passé en argument. `--finish` choisit la suite :
+The administrator is created with a password you type (hidden prompt) or a generated one, shown once. It is never passed as an argument. `--finish` chooses what comes next:
 
-- `browser` (défaut en mode manuel) : un lien privé `https://domaine/install#secret=…` ouvre l'assistant déjà déverrouillé ;
-- `terminal` : `php artisan perysee:install` termine tout (`PERYSEE_DB_PASSWORD` et `PERYSEE_ADMIN_PASSWORD` peuvent venir de l'environnement) ;
-- `none` : seuls les fichiers sont posés.
+- `browser` (default in manual mode): a private link `https://domain/install#secret=…` opens the wizard already unlocked;
+- `terminal`: `php artisan perysee:install` does the rest (`PERYSEE_DB_PASSWORD` and `PERYSEE_ADMIN_PASSWORD` can come from the environment);
+- `none`: only the files are put in place.
 
-**Sans terminal** : télécharger `https://get.perysee.com/perysee.zip`, extraire `perysee/` hors de la racine web, faire pointer le domaine sur `perysee/public/` et ouvrir `/install`. Le secret est dans `storage/app/private/installation/secret`.
+**Without a terminal**: download `https://get.perysee.com/perysee.zip`, extract `perysee/` outside the web root, point the domain at `perysee/public/` and open `/install`. The secret is in `storage/app/private/installation/secret`.
 
-**Hébergement** : HTTPS, racine du domaine sur `public/`, dossier de l'application, `storage/` et `bootstrap/cache/` inscriptibles (jamais `0777`), et le cron `* * * * * cd DOSSIER && php artisan schedule:run`. Ni Node, ni Composer, ni Redis, ni worker permanent.
+**Hosting**: HTTPS, the domain root on `public/`, the application folder, `storage/` and `bootstrap/cache/` writable (never `0777`), and the cron `* * * * * cd FOLDER && php artisan schedule:run`. No Node, no Composer, no Redis, no permanent worker.
 
-## Fonctionnalités
+## Features
 
-- Sites avec domaines autorisés, exclusions et fuseau ; membres `owner`, `analyst`, `viewer` ou `client` (ADR 017).
-- Équipe : invitation par e-mail avec un rôle, valable 7 jours. Sans courrier configuré, le lien s'affiche une fois pour le propriétaire ; changement de rôle, retrait et départ, avec toujours un propriétaire.
-- Liens de partage publics en lecture seule (`/s/{token}`) : sections au choix, mot de passe et expiration facultatifs, révocation. Le jeton n'est stocké que sous forme d'empreinte.
-- Objectifs : jusqu'à cinq par site (événement nommé ou page, seuil par session), conversions attribuées au premier contact, versions successives. Un objectif défini après coup n'est compté que sur les événements bruts conservés (90 jours par défaut).
-- Comparaison avec la période précédente : le pourcentage n'apparaît que lorsqu'il est fiable, sinon la raison est affichée.
-- Lueur, le collecteur : pages vues sans identifiant ou sessions, consentement configurable, événements nommés.
-- Rapports : pages, sessions, sources (dont IA), campagnes, appareils, pays, filtres croisés, funnels et parcours Sankey, exports CSV.
-- Page de santé, rétention réglable et mise à jour assistée avec sauvegarde et retour arrière ; mises à jour automatiques la nuit (correctifs par défaut) et administrateurs prévenus des nouvelles versions du Core et des modules.
-- [Modules](#modules) : White label, Annotations, Example.
+- Sites with allowed domains, exclusions and a time zone; members `owner`, `analyst`, `viewer` or `client` (ADR 017).
+- Team: invitation by e-mail with a role, valid for 7 days. Without mail configured, the link is shown once to the owner; role changes, removal and leaving, always with one owner left.
+- Public read-only share links (`/s/{token}`): sections of your choice, optional password and expiry, revocation. The token is stored only as a fingerprint.
+- Goals: up to five per site (named event or page, per-session threshold), conversions attributed to the first touch, successive versions. A goal defined afterwards only counts the raw events still kept (90 days by default).
+- Comparison with the previous period: the percentage only appears when it is reliable, otherwise the reason is shown.
+- Lueur, the collector: identifier-free pageviews or sessions, configurable consent, named events, and, when turned on for a site, form tracking and internal search tracking.
+- Reports: pages, sessions, sources (AI included), campaigns, devices, countries, crossed filters, funnels and Sankey journeys, CSV exports.
+- Health page, adjustable retention and an assisted update with backup and rollback; automatic updates at night (fixes by default) and administrators told about new versions of the Core and of the modules.
+- [Modules](#modules): the Core runs them, and the catalog lists the official ones (White label, Annotations, Alerts, Forms, Site search and more).
 
-## Développement local
+## Local development
 
-Prérequis : PHP 8.3+, Composer 2, Node 24.21.0 / npm 11 et Apple container pour MariaDB.
+Requirements: PHP 8.3+, Composer 2, Node 24.21.0 / npm 11 and Apple container for MariaDB.
 
 ```sh
 composer install
@@ -55,9 +55,9 @@ npm run build
 php artisan serve
 ```
 
-Ouvrir [localhost:8000/install](http://localhost:8000/install). Le détail (MariaDB locale, données de démonstration, mise à jour, installateur) est dans [DEVELOPMENT.md](DEVELOPMENT.md).
+Open [localhost:8000/install](http://localhost:8000/install). The details (local MariaDB, demonstration data, update, installer) are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## Vérifications
+## Checks
 
 ```sh
 composer test
@@ -65,7 +65,7 @@ npm run test:distribution
 npm run build
 ```
 
-La suite rapide utilise SQLite. Avec MariaDB (`perysee_test`, base dédiée, la CI couvre 10.11, 11.4 et 11.8) :
+The fast suite uses SQLite. With MariaDB (`perysee_test`, a dedicated database; CI covers 10.11, 11.4 and 11.8):
 
 ```sh
 bash scripts/mariadb.sh test-db
@@ -73,21 +73,21 @@ php scripts/configure-testing.php
 composer test:mariadb
 ```
 
-## Récupération
+## Recovery
 
-Sauvegarder `.env`, la base et les fichiers privés de l'installation. Ne jamais supprimer le verrou pour réinstaller ni régénérer `APP_KEY`.
+Back up `.env`, the database and the private files of the installation. Never delete the lock to reinstall and never regenerate `APP_KEY`.
 
-Réinitialiser le mot de passe d'un administrateur **existant**, depuis un terminal de confiance :
+Reset the password of an **existing** administrator, from a trusted terminal:
 
 ```sh
 php artisan perysee:recover-admin admin@example.com
 ```
 
-La commande ne crée aucun compte et ne donne aucun droit supplémentaire ; les sessions précédentes doivent se reconnecter.
+The command creates no account and grants no extra right; earlier sessions have to sign in again.
 
 ## Modules
 
-Un module est un dossier (`module.json`, `src/`, `routes.php`, `database/migrations/`, `dist/module.js`) placé dans `storage/app/modules`. Activer l'installe ; désactiver conserve ses données.
+A module is a folder (`module.json`, `src/`, `routes.php`, `database/migrations/`, `dist/module.js`) placed in `storage/app/modules`. Enabling it installs it; disabling it keeps its data.
 
 ```sh
 php artisan perysee:modules list
@@ -96,35 +96,35 @@ php artisan perysee:modules disable annotations
 php artisan perysee:make-module pdf-export --name="PDF export"
 ```
 
-Si un module empêche l'instance de démarrer, `PERYSEE_MODULES=false` dans `.env` la lance sans modules. Le guide d'écriture et le catalogue sont dans la documentation (*Modules*).
+If a module keeps the instance from starting, `PERYSEE_MODULES=false` in `.env` starts it without modules. The guide to writing one and the catalog are in the documentation (*Modules*).
 
-## Licence des modules payants
+## License of the paid modules
 
-Les modules payants (Annotations, White label) se chargent sur une instance reliée à un compte Perysee dont l'offre les inclut. La clé d'activation se crée dans le compte, puis se colle dans **Paramètres → Licence** :
+The paid modules (for example Annotations, Forms and White label) load on an instance linked to a Perysee account whose plan includes them. Create the activation key in the account, then paste it in **Settings → License**:
 
 ```sh
-php artisan perysee:license activate   # demande la clé sans l'afficher
+php artisan perysee:license activate   # asks for the key without showing it
 php artisan perysee:license status
 php artisan perysee:license refresh
 php artisan perysee:license deactivate
 ```
 
-Les offres comptent les sites, additionnés sur toutes les instances du compte. Au-delà, 14 jours de grâce, puis les instances en trop, la dernière reliée d'abord, repassent aux fonctions gratuites. La collecte et les données n'en dépendent jamais.
+Plans count sites, added up across every instance of the account. Beyond the limit there are 14 days of grace, then the extra instances, the most recently linked first, go back to the free features. Collection and data never depend on it.
 
-## Connexions sortantes
+## Outgoing connections
 
-L'instance ne contacte l'extérieur que pour ces trois usages, chacun désactivable :
+The instance only contacts the outside for these three purposes, each of which can be turned off:
 
-| Usage | Destination | Ce qui est envoyé | Désactiver |
+| Purpose | Destination | What is sent | Turn off |
 | --- | --- | --- | --- |
-| Recherche de mise à jour, une fois par jour | API GitHub (`Perysee/perysee`) | La version, dans l'agent utilisateur | `PERYSEE_UPDATE_CHECK=false` |
-| Catalogue de modules, une fois par jour | `api.perysee.com` | La version, dans l'agent utilisateur | `PERYSEE_MODULE_CATALOG=false` |
-| Licence, une fois par jour et à l'ajout ou à la suppression d'un site | `api.perysee.com` | L'identifiant d'instance, `APP_URL`, la version et le nombre de sites ; jamais leur nom ni leur audience | Ne pas activer de licence, ou la désactiver |
+| Update check, once a day | GitHub API (`Perysee/perysee`) | The version, in the user agent | `PERYSEE_UPDATE_CHECK=false` |
+| Module catalog, once a day | `api.perysee.com` | The version, in the user agent | `PERYSEE_MODULE_CATALOG=false` |
+| License, once a day and when a site is added or removed | `api.perysee.com` | The instance identifier, `APP_URL`, the version and the number of sites; never their names or their audience | Do not activate a license, or deactivate it |
 
 ## Documentation
 
-La documentation est sur [docs.perysee.com](https://docs.perysee.com) : [installation sur un hébergement mutualisé](https://docs.perysee.com/getting-started/shared-hosting), [Lueur et consentement](https://docs.perysee.com/tracking/installation), [confidentialité](https://docs.perysee.com/tracking/privacy). Ses sources sont dans `perysee-web/apps/docs/` (`npm run dev:docs` depuis `perysee-web/`).
+The documentation is at [docs.perysee.com](https://docs.perysee.com): [installing on shared hosting](https://docs.perysee.com/getting-started/shared-hosting), [Lueur and consent](https://docs.perysee.com/tracking/installation), [privacy](https://docs.perysee.com/tracking/privacy). Its sources are in `perysee-web/apps/docs/` (`npm run dev:docs` from `perysee-web/`).
 
-## Licence
+## License
 
-**GNU AGPL v3.0 uniquement**, avec l'exception de modules de Perysee ([LICENSE](LICENSE), [MODULE-EXCEPTION.md](MODULE-EXCEPTION.md), [LICENSING.md](LICENSING.md)). Le nom et le logo ne sont pas concédés ([TRADEMARKS.md](TRADEMARKS.md)). Contributions : [CONTRIBUTING.md](CONTRIBUTING.md) et [CLA.md](CLA.md).
+**GNU AGPL v3.0 only**, with the Perysee module exception ([LICENSE](LICENSE), [MODULE-EXCEPTION.md](MODULE-EXCEPTION.md), [LICENSING.md](LICENSING.md)). The name and the logo are not licensed ([TRADEMARKS.md](TRADEMARKS.md)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [CLA.md](CLA.md).

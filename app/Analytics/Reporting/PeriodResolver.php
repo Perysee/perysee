@@ -23,22 +23,23 @@ class PeriodResolver
     public function period(Request $request, Website $site): array
     {
         $input = $request->validate([
-            'period' => ['sometimes', 'in:today,7d,30d'],
+            'period' => ['sometimes', 'in:today,7d,30d,12m'],
             'from' => ['nullable', 'required_with:to', 'date_format:Y-m-d'],
             'to' => ['nullable', 'required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
             'dimension' => ['sometimes', 'in:path,entry_path,exit_path,source,campaign,device,event,country,browser,device_brand'],
             'source_group' => ['sometimes', 'in:all,ai'], 'provider' => ['nullable', 'in:chatgpt,claude,perplexity,gemini,copilot,grok'],
             'value' => ['nullable', 'string', 'max:512'], 'granularity' => ['sometimes', 'in:day,hour'],
-            'compare' => ['sometimes', 'in:previous'],
+            'compare' => ['sometimes', 'in:previous,off'],
         ]);
         $today = now($site->timezone)->startOfDay();
         $days = match ($input['period'] ?? '7d') {
-            'today' => 0, '30d' => 29, default => 6
+            // `today` is the current local calendar day, read by hour; `12m` is 365 local days ending today, one bucket per day.
+            'today' => 0, '30d' => 29, '12m' => 364, default => 6
         };
         $from = $input['from'] ?? $today->copy()->subDays($days)->toDateString();
         $to = $input['to'] ?? $today->toDateString();
 
-        return array_merge($this->fromRange($site, $from, $to, $input['granularity'] ?? null), ['filters' => app(Filters::class)->parse($request), 'source_group' => $input['source_group'] ?? 'all', 'provider' => $input['provider'] ?? null, 'compare' => $input['compare'] ?? null]);
+        return array_merge($this->fromRange($site, $from, $to, $input['granularity'] ?? null), ['filters' => app(Filters::class)->parse($request), 'source_group' => $input['source_group'] ?? 'all', 'provider' => $input['provider'] ?? null, 'compare' => ($input['compare'] ?? null) === 'previous' ? 'previous' : null]);
     }
 
     /**

@@ -4,6 +4,27 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-22
+
+> Une nouvelle interface : une barre latérale, une seule feuille et des courbes qui montent par marches.
+
+### Changements
+
+- Les objectifs, les tunnels et les parcours s’ouvrent sur les 30 derniers jours comme les autres rapports ; le champ de recherche de la palette, les avatars de l’équipe, les libellés du flux de sessions et les pages des propriétés d’événement et de la vérification d’installation sont harmonisés avec la nouvelle interface.
+- La barre du haut laisse place à une barre latérale avec les rapports d’un site, le sélecteur de site, la recherche et le compte, et les pages s’ouvrent dans une seule feuille. Les thèmes clair et sombre partagent les couleurs du site web. La bascule de thème se trouve à côté de l’icône des réglages, en bas de la barre latérale.
+- Le tunnel montre ses étapes en escalier, avec les sessions perdues à chaque étape hachurées, son taux de conversion jour par jour et ses résultats par source et par appareil. Un parcours dessine son flux en rubans proportionnels et liste les chemins les plus fréquents ; les deux ont une carte « À savoir ».
+- Les graphiques, la carte, les barres et la carte « À savoir » suivent la couleur d’accent d’une instance en marque blanche au lieu de rester bleus.
+- Les pages, les appareils, les sessions et l’activité récente utilisent le même cadre de rapport, les mêmes onglets et les mêmes classements que les autres rapports.
+- Les réglages se lisent en groupes titrés avec leurs champs à côté ; la page du compte et le guide d’installation suivent, et le guide s’ouvre seul, sans la barre latérale.
+- Un site sans première visite montre comment installer le script et ce qui reste à faire ; l’accueil filtré montre sa part de toutes les vues, les pages lues et la provenance géographique. Un rapport qui tarde à charger affiche un squelette grisé, et les filtres se placent dans une bande teintée avec un lien « Tout effacer ». Survoler une page de l’accueil propose de filtrer dessus.
+
+### Ajouts
+
+- Les rapports montrent la variation par rapport à la période précédente sur chaque ligne des pages, sources, pays, campagnes et événements, avec une petite courbe par jour là où l’écran a la place pour une. Une nouvelle période de 12 mois lit 365 jours, une marche par jour.
+- Les sources sont regroupées en canaux (recherche, assistants IA, direct, réseaux sociaux, sites référents, e-mail), avec une part, une variation et une courbe chacun, et un classement des sources qui ont gagné le plus de vues.
+- Le trafic montre les pages par session, l’écart avec le même jour avant, les vues par jour de la semaine et par heure de la journée (quand l’historique horaire couvre la période).
+- Les pays sont regroupés par continent, avec les pages lues et les sources d’un pays. Les campagnes montrent leurs sources, leur medium, leurs sessions et les conversions du premier objectif, et les objectifs montrent leur variation et leur taux. Chaque écran peut porter une phrase utile, tirée de vos propres chiffres par des règles fixes.
+
 ## [0.26.0] - 2026-12-17
 
 > Les modules peuvent rejoindre les menus de rapports d’un site au lieu d’ajouter des onglets à la barre du haut.
