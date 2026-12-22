@@ -2706,3 +2706,34 @@ a.fn-row:focus-visible {
     width: auto !important;
     border-radius: 8px;
 }
+
+/* A lone action in a card keeps its own width instead of stretching across it. */
+.sheet [data-slot="body"] > a[data-slot="base"],
+.sheet [data-slot="body"] > button[data-slot="base"] {
+    align-self: flex-start;
+    width: fit-content;
+}
+
+/* Monospace is for code only: figures, labels and paths read in the sans of the mockups, figures tabular. */
+.sheet .font-mono:not(pre):not(code):not(pre *):not(code *):not(.snippet) {
+    font-family: inherit !important;
+    font-variant-numeric: tabular-nums;
+}
+.sheet table th.font-mono,
+.sheet table thead th {
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+.sheet :where(span, small, td, th, p, div, a, button, label, li, dd, dt, h1, h2, h3, strong, em, b):not(pre *):not(code *):not(.snippet *):not(.code-block *):not(kbd) {
+    font-family: var(--font-sans);
+}
+.sheet :where(td, th, small, span, dd) {
+    font-variant-numeric: tabular-nums;
+}
+
+.sheet .brand-panel,
+.sheet .report-panel,
+.sheet .brand-overlay.brand-flush {
+    box-shadow: none;
+}

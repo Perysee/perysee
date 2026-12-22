@@ -63,7 +63,7 @@ const previous = computed(() => (props.comparison?.series?.length ? props.compar
                 <div v-if="previous" class="sc-legend"><div class="cl-item"><i class="cl-line" />This period</div><div class="cl-item"><i class="cl-line is-ghost" />Previous</div></div>
             </template>
         </SectionTitle>
-        <StepChart v-if="!waiting && series.length" :dates="dates" :values="values" :previous="previous" :unit="units[metric][0]" :singular="units[metric][1]" :label="title" />
+        <StepChart v-if="!waiting && series.length" :dates="dates" :values="values" :previous="previous" :unit="units[metric][0]" :singular="units[metric][1]" :label="title" :height="300" />
         <SiteState v-else :site="site" :summary="report" />
     </section>
 </template>
