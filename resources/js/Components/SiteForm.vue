@@ -11,6 +11,10 @@
 <script setup>
 import { ref, computed } from "vue";
 import { useForm, usePage } from "@inertiajs/vue3";
+import SettingsSection from "./ui/SettingsSection.vue";
+
+const FORMS_HELP = "Events form_start, form_submit, form_error and form_abandon, with the name of the form and of the field, never what is typed. A form marked data-perysee-ignore, a password field and a search form are left alone.";
+const SEARCH_HELP = "The address parameters that carry the term your visitors search for, such as q,s (event site_search). Leave empty to turn it off. A term can hold personal data: it is lowered, cut to 48 characters and filtered before it is kept.";
 const props = defineProps(["website", "timezones", "currencies", "siteLinks", "canUpdate"]);
 const page = usePage(),
     deleting = ref(false);
@@ -41,202 +45,42 @@ const submit = () =>
 </script>
 <template>
     <div class="page-heading">
-        <div>
-            <h1>{{ editing ? "Site settings" : "Add site" }}</h1>
-            <p class="text-sm text-muted">
-                {{ editing ? "Your website, measurement and privacy settings." : "Step 1 of 3: your website. Then install Lueur and check the first visit." }}
-            </p>
+        <h1>{{ editing ? "Settings" : "Add site" }}</h1>
+        <p>{{ editing ? website.domain : "Step 1 of 3: your website. Then install Lueur and check the first visit." }}</p>
+        <div class="ph-actions">
+            <UButton v-if="editing && siteLinks?.onboarding" :to="siteLinks.onboarding" icon="i-tabler-route" color="neutral" variant="ghost" label="Installation guide" />
+            <UButton :to="editing ? siteLinks.show : page.props.links['sites.index']" label="Cancel" color="neutral" variant="outline" />
+            <UButton type="submit" form="site-form" :loading="form.processing" :label="editing ? 'Save changes' : 'Create site'" />
         </div>
-        <UButton
-            v-if="editing && siteLinks?.onboarding"
-            :to="siteLinks.onboarding"
-            icon="i-tabler-route"
-            color="neutral"
-            variant="outline"
-            label="Reopen the installation guide"
-        />
-        <UButton
-            :to="editing ? siteLinks.show : page.props.links['sites.index']"
-            icon="i-tabler-arrow-left"
-            color="neutral"
-            variant="ghost"
-            label="Back"
-        />
     </div>
-    <UCard
-        ><UForm :state="form" class="space-y-6" @submit="submit"
-            ><div class="form-grid">
-                <UFormField
-                    label="Site name"
-                    name="name"
-                    :error="form.errors.name"
-                    required
-                    ><UInput
-                        v-model="form.name"
-                        maxlength="150"
-                        class="w-full"
-                        autofocus /></UFormField
-                ><UFormField
-                    label="Primary domain"
-                    name="domain"
-                    :error="form.errors.domain"
-                    help="Domain only, without https:// or a path."
-                    required
-                    ><UInput
-                        v-model="form.domain"
-                        placeholder="example.com"
-                        maxlength="253"
-                        class="w-full"
-                /></UFormField>
-            </div>
-            <div class="form-grid">
-                <UFormField
-                    label="Additional allowed domains"
-                    name="allowed_domains"
-                    :error="form.errors.allowed_domains"
-                    help="One domain per line, up to 20. The primary domain is included automatically."
-                    ><UTextarea
-                        v-model="form.allowed_domains"
-                        :rows="4"
-                        class="w-full" /></UFormField
-                ><UFormField
-                    label="Excluded paths"
-                    name="excluded_paths"
-                    :error="form.errors.excluded_paths"
-                    help="One per line. A final * matches a prefix: /admin/*."
-                    ><UTextarea
-                        v-model="form.excluded_paths"
-                        :rows="4"
-                        class="w-full"
-                /></UFormField>
-            </div>
-            <UFormField
-                label="Reporting timezone"
-                name="timezone"
-                :error="form.errors.timezone"
-                :description="
-                    website.first_collected_at
-                        ? 'Reporting timezone is locked after the first collection.'
-                        : 'Defines reporting days. Stored dates remain UTC.'
-                "
-                required
-                ><USelectMenu
-                    v-model="form.timezone"
-                    :items="timezones"
-                    :disabled="!!website.first_collected_at"
-                    class="w-full"
-                    aria-label="Reporting timezone" /></UFormField
-            ><UFormField
-                label="Currency of event values"
-                name="currency"
-                :error="form.errors.currency"
-                description="Label shown next to the value of conversions. Perysee never converts between currencies."
-                ><USelectMenu
-                    v-model="form.currency"
-                    :items="currencies"
-                    placeholder="Not set"
-                    clear
-                    class="w-full"
-                    aria-label="Currency of event values" /></UFormField
-            ><USeparator /><UFormField
-                label="Measurement"
-                name="tracking_mode"
-                :error="form.errors.tracking_mode"
-                description="Sessions expire after 30 minutes of inactivity, at most 24 hours. They are not unique people."
-                ><USelect
-                    v-model="form.tracking_mode"
-                    :items="[
-                        {
-                            value: 'pageviews',
-                            label: 'Pageviews · no identifier',
-                        },
-                        {
-                            value: 'sessions',
-                            label: 'Pageviews and sessions · first-party cookie',
-                        },
-                    ]"
-                    class="w-full"
-                    aria-label="Measurement" /></UFormField
-            ><UFormField
-                label="Consent policy"
-                name="consent_required"
-                :error="form.errors.consent_required"
-                ><USwitch
-                    v-model="form.consent_required"
-                    label="Wait for consent before measurement"
-                    description="Recommended. No cookies does not automatically mean no consent." /></UFormField
-            ><UAlert
-                v-if="!form.consent_required"
-                color="warning"
-                variant="subtle"
-                icon="i-tabler-shield-lock"
-                title="Publisher assessment"
-                description="You are choosing automatic measurement. Assess your audience, purposes and applicable rules. Country lookup does not decide whether consent is required." />
-            <fieldset class="space-y-3">
-                <legend class="text-sm font-medium text-default">
-                    Automatic tracking
-                </legend>
-                <p class="text-sm text-muted">
-                    Sent as custom events. Off by default: turn on what you
-                    need.
-                </p>
-                <!-- One field per switch: a shared field would give the three switches the same id and name. -->
-                <UFormField name="track_outbound" :error="form.errors.track_outbound"
-                    ><USwitch
-                        v-model="form.track_outbound"
-                        label="Outbound links"
-                        description="Event outbound with the domain of the link, never its address." /></UFormField
-                ><UFormField name="track_downloads" :error="form.errors.track_downloads"
-                    ><USwitch
-                        v-model="form.track_downloads"
-                        label="Downloads"
-                        description="Event download for PDF, ZIP, Office, CSV, MP3, MP4, DMG and EXE links, with the extension and the file name." /></UFormField
-                ><UFormField name="track_404" :error="form.errors.track_404"
-                    ><USwitch
-                        v-model="form.track_404"
-                        label="Pages not found"
-                        description='Event not_found with the path, on pages that declare &lt;meta name="perysee:status" content="404"&gt;.' /></UFormField
-                ><UFormField name="track_forms" :error="form.errors.track_forms"
-                    ><USwitch
-                        v-model="form.track_forms"
-                        label="Forms"
-                        description="Events form_start, form_submit, form_error and form_abandon, with the name of the form and of the field, never what is typed. A form marked data-perysee-ignore, a password field and a search form are left alone." /></UFormField
-                ><UFormField
-                    name="search_params"
-                    label="Internal search"
-                    :error="form.errors.search_params"
-                    description="The address parameters that carry the term your visitors search for, such as q,s (event site_search). Leave empty to turn it off. A term can hold personal data: it is lowered, cut to 48 characters and filtered before it is kept."
-                    ><UInput v-model="form.search_params" maxlength="160" placeholder="q,s" class="w-full" /></UFormField
-                ><UFormField
-                    v-if="form.search_params"
-                    name="search_empty"
-                    label="Search without result"
-                    :error="form.errors.search_empty"
-                    description="A CSS selector of an element your search page shows only when nothing was found, such as .no-results."
-                    ><UInput v-model="form.search_empty" maxlength="120" placeholder=".no-results" class="w-full" /></UFormField>
+    <UForm id="site-form" :state="form" @submit="submit">
+        <SettingsSection title="Site" description="How it appears in Perysee.">
+            <UFormField label="Site name" name="name" :error="form.errors.name" required><UInput v-model="form.name" maxlength="150" class="w-full" autofocus /></UFormField>
+            <UFormField label="Primary domain" name="domain" :error="form.errors.domain" help="Domain only, without https:// or a path." required><UInput v-model="form.domain" placeholder="example.com" maxlength="253" class="w-full" /></UFormField>
+            <UFormField label="Additional allowed domains" name="allowed_domains" :error="form.errors.allowed_domains" help="One domain per line, up to 20. The primary domain is included automatically."><UTextarea v-model="form.allowed_domains" :rows="4" class="w-full" /></UFormField>
+            <UFormField label="Reporting timezone" name="timezone" :error="form.errors.timezone" :description="website.first_collected_at ? 'Reporting timezone is locked after the first collection.' : 'Defines reporting days. Stored dates remain UTC.'" required><USelectMenu v-model="form.timezone" :items="timezones" :disabled="!!website.first_collected_at" class="w-full" aria-label="Reporting timezone" /></UFormField>
+            <UFormField label="Currency of event values" name="currency" :error="form.errors.currency" description="Label shown next to the value of conversions. Perysee never converts between currencies."><USelectMenu v-model="form.currency" :items="currencies" placeholder="Not set" clear class="w-full" aria-label="Currency of event values" /></UFormField>
+        </SettingsSection>
+        <SettingsSection title="What is measured" description="Update your tracking snippet after changing measurement settings.">
+            <UFormField label="Measurement" name="tracking_mode" :error="form.errors.tracking_mode" description="Sessions expire after 30 minutes of inactivity, at most 24 hours. They are not unique people."><USelect v-model="form.tracking_mode" :items="[{ value: 'pageviews', label: 'Pageviews · no identifier' }, { value: 'sessions', label: 'Pageviews and sessions · first-party cookie' }]" class="w-full" aria-label="Measurement" /></UFormField>
+            <fieldset class="set-switches">
+                <legend>Automatic tracking</legend>
+                <p>Sent as custom events. Off by default: turn on what you need.</p>
+                <UFormField name="track_outbound" :error="form.errors.track_outbound"><USwitch v-model="form.track_outbound" label="Outbound links" description="Event outbound with the domain of the link, never its address." /></UFormField>
+                <UFormField name="track_downloads" :error="form.errors.track_downloads"><USwitch v-model="form.track_downloads" label="Downloads" description="Event download for PDF, ZIP, Office, CSV, MP3, MP4, DMG and EXE links, with the extension and the file name." /></UFormField>
+                <UFormField name="track_404" :error="form.errors.track_404"><USwitch v-model="form.track_404" label="Pages not found" description='Event not_found with the path, on pages that declare &lt;meta name="perysee:status" content="404"&gt;.' /></UFormField>
+                <UFormField name="track_forms" :error="form.errors.track_forms"><USwitch v-model="form.track_forms" label="Forms" :description="FORMS_HELP" /></UFormField>
             </fieldset>
-            <p class="data-note">
-                Update your tracking snippet after changing measurement
-                settings.
-            </p>
-            <UAlert
-                v-if="Object.keys(form.errors).some((key) => key.includes('.'))"
-                color="error"
-                variant="subtle"
-                :description="Object.values(form.errors).join(' ')" />
-            <div class="flex gap-3">
-                <UButton
-                    type="submit"
-                    :loading="form.processing"
-                    :label="editing ? 'Save changes' : 'Create site'"
-                    icon="i-tabler-check"
-                /><UButton
-                    :to="page.props.links['sites.index']"
-                    label="Cancel"
-                    variant="ghost"
-                    color="neutral"
-                /></div></UForm
-    ></UCard>
+            <UFormField name="search_params" label="Internal search" :error="form.errors.search_params" :description="SEARCH_HELP"><UInput v-model="form.search_params" maxlength="160" placeholder="q,s" class="w-full" /></UFormField>
+            <UFormField v-if="form.search_params" name="search_empty" label="Search without result" :error="form.errors.search_empty" description="A CSS selector of an element your search page shows only when nothing was found, such as .no-results."><UInput v-model="form.search_empty" maxlength="120" placeholder=".no-results" class="w-full" /></UFormField>
+        </SettingsSection>
+        <SettingsSection title="Privacy" description="Match this with your consent setup.">
+            <UFormField name="consent_required" :error="form.errors.consent_required"><USwitch v-model="form.consent_required" label="Require consent" description="Wait for consent before measurement. Recommended: no cookies does not automatically mean no consent." /></UFormField>
+            <UAlert v-if="!form.consent_required" color="warning" variant="subtle" icon="i-tabler-shield-lock" title="Publisher assessment" description="You are choosing automatic measurement. Assess your audience, purposes and applicable rules. Country lookup does not decide whether consent is required." />
+            <UFormField label="Excluded paths" name="excluded_paths" :error="form.errors.excluded_paths" help="One per line. A final * matches a prefix: /admin/*."><UTextarea v-model="form.excluded_paths" :rows="4" class="w-full" /></UFormField>
+        </SettingsSection>
+        <UAlert v-if="Object.keys(form.errors).some((key) => key.includes('.'))" color="error" variant="subtle" :description="Object.values(form.errors).join(' ')" class="m-6" />
+    </UForm>
     <UCard v-if="editing && canUpdate" class="mt-6"
         ><div class="flex flex-wrap justify-between gap-4 items-center">
             <div>

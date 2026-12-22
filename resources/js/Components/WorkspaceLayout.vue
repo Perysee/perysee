@@ -425,6 +425,10 @@ onBeforeUnmount(() => {
                 Your data. Your infrastructure.
             </p>
         </div>
+        <div v-else-if="p.screen === 'sites.onboarding'" class="focus-shell">
+            <BrandLogo class="focus-logo" />
+            <main id="main" class="onb-card"><slot /></main>
+        </div>
         <div v-else class="app" :class="{ 'is-drawer': drawer }">
             <div v-if="drawer" class="scrim" aria-hidden="true" @click="drawer = false" />
             <AppSidebar
