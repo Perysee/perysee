@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Changements
+
+- La vue publique partagée adopte la nouvelle interface : une feuille avec le site, la période et le choix clair ou sombre, les chiffres, la courbe en escalier et les rapports en onglets, le premier étant ouvert d’emblée.
+
 ## [0.27.0] - 2026-12-22
 
 > Une nouvelle interface : une barre latérale, une seule feuille et des courbes qui montent par marches.

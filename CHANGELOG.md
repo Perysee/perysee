@@ -4,6 +4,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Changed
+
+- The shared public view uses the new interface: one sheet with the site, the period and the light or dark switch, the figures, the stepped chart and the reports in tabs, the first of them open from the start.
+
 ## [0.27.0] - 2026-12-22
 
 > A new interface: a sidebar, one sheet, and charts that climb by steps.

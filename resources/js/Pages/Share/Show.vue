@@ -13,7 +13,9 @@
 // props listed below, which the server builds from the share link alone. Anything else is ignored.
 import { computed, onMounted } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
-import TrafficChart from "../../Components/TrafficChart.vue";
+import StepChart from "../../Components/ui/StepChart.vue";
+import SectionTitle from "../../Components/ui/SectionTitle.vue";
+import StatStrip from "../../Components/ui/StatStrip.vue";
 import BreakdownTable from "../../Components/BreakdownTable.vue";
 import DateRange from "../../Components/DateRange.vue";
 import ColorModeButton from "../../Components/ColorModeButton.vue";
@@ -35,12 +37,15 @@ const page = usePage();
 // The brand of the shared site, if a module gives it one: name of the tab, accent and icon.
 onMounted(() => applyBrand(page.props.branding, page.props.assets.favicon));
 const format = (value) => (value === null ? "—" : new Intl.NumberFormat("en").format(value));
-const totals = computed(() => [
-    { key: "pageviews", label: "Pageviews" },
-    { key: "sessions", label: "Sessions started" },
-    { key: "custom_events", label: "Custom events" },
+const strip = computed(() => [
+    { key: "pageviews", label: "Pageviews", value: format(props.report.totals.pageviews), active: true },
+    { key: "sessions", label: "Sessions started", value: format(props.report.totals.sessions) },
+    { key: "custom_events", label: "Custom events", value: format(props.report.totals.custom_events) },
 ]);
-const labels = { path: "Pages", source: "Sources", campaign: "Campaigns", device: "Devices", device_brand: "Brands", browser: "Browsers", country: "Countries", event: "Events" };
+const labels = { entry_path: "Entry pages", exit_path: "Exit pages", path: "Pages", source: "Sources", campaign: "Campaigns", device: "Devices", device_brand: "Brands", browser: "Browsers", country: "Countries", event: "Events" };
+const metric = computed(() => (props.report ? "pageviews" : props.dimension === "event" ? "custom_events" : "pageviews"));
+const chartDates = computed(() => chartSeries.value.map((point) => point.date ?? point.label));
+const chartValues = computed(() => chartSeries.value.map((point) => point[metric.value] ?? null));
 const chartSeries = computed(() => (props.dimensionReport && !props.report ? props.dimensionReport.series : props.series));
 const choose = (dimension) =>
     router.get(queryUrl(page.props.currentUrl, { from: props.period.from, to: props.period.to, dimension }), {}, { preserveScroll: true });
@@ -53,52 +58,31 @@ const freshness = computed(() =>
 <template>
     <UApp>
         <div class="share-shell min-h-screen text-default">
-            <div class="bg-default">
-                <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-sm text-muted">
-                    <span class="flex min-w-0 items-center gap-4"
-                        ><BrandLogo :link="false" /><span class="flex items-center gap-2"
-                            ><UIcon name="i-tabler-eye" aria-hidden="true" />Shared view, read-only</span
-                        ></span
-                    >
-                    <ColorModeButton />
-                </div>
-            </div>
-            <div class="bg-default">
-                <header class="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-4 px-4 py-6">
-                    <div class="min-w-0">
-                        <h1 class="break-words">{{ site.name }}</h1>
-                        <p class="text-sm text-muted break-all">{{ site.domain }}</p>
-                        <p v-if="freshness" class="text-sm text-muted">Last consolidated {{ freshness }} ({{ site.timezone }})</p>
+            <div class="sheet share-sheet">
+                <header class="sheet-head share-head">
+                    <BrandLogo :link="false" />
+                    <div class="titles">
+                        <h1>{{ site.name }}</h1>
+                        <p class="sub">{{ site.domain }}</p>
                     </div>
-                    <DateRange :period="period" :today="today" :timezone="site.timezone" band />
+                    <div class="actions">
+                        <span class="share-badge"><UIcon name="i-tabler-eye" aria-hidden="true" />Shared view, read-only</span>
+                        <DateRange :period="period" :today="today" :timezone="site.timezone" band />
+                        <ColorModeButton />
+                    </div>
                 </header>
-            </div>
-            <main class="mx-auto max-w-5xl space-y-6 px-4 py-6">
-                <section v-if="report" class="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Totals">
-                    <UCard v-for="item in totals" :key="item.key">
-                        <p class="text-sm text-muted">{{ item.label }}</p>
-                        <p class="text-2xl font-semibold">{{ format(report.totals[item.key]) }}</p>
-                    </UCard>
+                <StatStrip v-if="report" :items="strip" />
+                <section v-if="chartSeries.length" class="sect" :class="{ 'is-last': !dimensionOptions.length }" aria-label="Traffic per day">
+                    <SectionTitle :title="`${metric === 'custom_events' ? 'Events' : 'Pageviews'} per day`" :meta="freshness ? `consolidated ${freshness} (${site.timezone})` : ''" />
+                    <StepChart :dates="chartDates" :values="chartValues" :unit="metric === 'custom_events' ? 'events' : 'views'" :singular="metric === 'custom_events' ? 'event' : 'view'" label="Traffic per day" />
                 </section>
-                <UCard v-if="chartSeries.length">
-                    <TrafficChart :series="chartSeries" :metric="report ? 'pageviews' : dimension === 'event' ? 'custom_events' : 'pageviews'" />
-                </UCard>
-                <nav v-if="dimensionOptions.length" class="flex flex-wrap gap-2" aria-label="Reports">
-                    <UButton
-                        v-for="option in dimensionOptions"
-                        :key="option"
-                        :label="labels[option] || option"
-                        size="sm"
-                        color="neutral"
-                        :variant="dimension === option ? 'soft' : 'ghost'"
-                        :aria-pressed="dimension === option"
-                        @click="choose(option)"
-                    />
-                </nav>
-                <UCard v-if="dimensionReport">
-                    <BreakdownTable :rows="dimensionReport.data" :total="dimensionReport.total" :type="dimension" />
-                </UCard>
-            </main>
+                <section v-if="dimensionOptions.length" class="sect is-last" aria-label="Reports">
+                    <div class="tabs" role="group" aria-label="Reports">
+                        <button v-for="option in dimensionOptions" :key="option" type="button" :class="{ 'is-on': dimension === option }" :aria-pressed="dimension === option" @click="choose(option)">{{ labels[option] || option }}</button>
+                    </div>
+                    <BreakdownTable v-if="dimensionReport" :rows="dimensionReport.data" :total="dimensionReport.total" :type="dimension" />
+                </section>
+            </div>
         </div>
     </UApp>
 </template>
