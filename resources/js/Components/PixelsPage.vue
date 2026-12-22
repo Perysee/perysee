@@ -112,7 +112,7 @@ async function revoke(pixel) {
 }
 </script>
 <template>
-    <h2 v-if="embedded" class="mb-3 mt-8 text-base font-semibold">Pixels</h2>
+    <h2 v-if="embedded" class="embedded-title">Pixels</h2>
     <div v-else class="page-heading">
         <div>
             <h1>{{ workspace ? "E-mail pixels" : "Pixels" }}</h1>

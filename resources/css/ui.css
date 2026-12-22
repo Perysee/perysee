@@ -2587,3 +2587,144 @@ a.fn-row:focus-visible {
     flex: 1 1 320px;
     line-height: 1.45;
 }
+
+/* Buttons and fields of the pages built on Nuxt UI: the buttons of the mockups (8 px radius, hairline border,
+   the main action solid and semibold). Fields keep an accessible border but take the 8 px radius. */
+.sheet button[data-slot="base"]:not([role="checkbox"]):not([role="radio"]):not([role="switch"]),
+.sheet a[data-slot="base"] {
+    border-radius: 8px;
+}
+.sheet button[data-slot="base"].ring-accented:not([role="checkbox"]):not([role="radio"]):not([role="switch"]),
+.sheet a[data-slot="base"].ring-accented {
+    --tw-ring-color: var(--line);
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 500;
+}
+.sheet button[data-slot="base"].ring-accented:not([role="checkbox"]):not([role="radio"]):not([role="switch"]):hover:not(:disabled),
+.sheet a[data-slot="base"].ring-accented:hover {
+    background: var(--soft);
+}
+.sheet button[data-slot="base"].brand-solid,
+.sheet a[data-slot="base"].brand-solid {
+    font-weight: 600;
+}
+.sheet button[data-slot="base"][class*="ring-error"] {
+    --tw-ring-color: color-mix(in srgb, var(--down) 40%, var(--line));
+    color: var(--down);
+}
+.sheet button[data-slot="base"].text-xs,
+.sheet a[data-slot="base"].text-xs {
+    font-size: 13px;
+    padding: 6px 12px;
+}
+.sheet input[data-slot="base"]:not([type="radio"]):not([type="checkbox"]),
+.sheet select[data-slot="base"],
+.sheet textarea[data-slot="base"] {
+    border-radius: 8px;
+    background: var(--panel);
+}
+
+/* One line between two blocks, never two: the section above already closes with its own. */
+.settings-rows > li:last-child {
+    border-bottom: 0;
+}
+.settings-danger {
+    margin-top: 0 !important;
+    border-top: 0 !important;
+    padding-block: 20px;
+}
+.settings-section:last-child,
+.settings-page > .settings-section:has(+ .settings-danger) {
+    border-bottom: 1px solid var(--line);
+}
+.sect + .sect {
+    margin-top: 0;
+}
+
+/* Cards of the pages built on Nuxt UI become sections of the sheet: no tint, no shadow, one line below,
+   the title with its stair glyph. */
+.sheet [data-slot="root"].brand-panel {
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    overflow: visible;
+    border-bottom: 1px solid var(--line);
+    --tw-divide-y-reverse: 0;
+}
+.sheet [data-slot="root"].brand-panel > * {
+    border-color: transparent !important;
+}
+.sheet [data-slot="root"].brand-panel > [data-slot="header"] {
+    padding: 24px 24px 0;
+}
+.sheet [data-slot="root"].brand-panel > [data-slot="header"] h2,
+.sheet [data-slot="root"].brand-panel > [data-slot="header"] h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+.sheet [data-slot="root"].brand-panel > [data-slot="header"] h2::before,
+.sheet [data-slot="root"].brand-panel > [data-slot="header"] h3::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: var(--brand-accent, var(--blue));
+    clip-path: path("M0 0H6V4H10V10H7V7H3V10H0Z");
+}
+.sheet [data-slot="root"].brand-panel > [data-slot="body"] {
+    padding: 16px 24px 24px;
+}
+.sheet [data-slot="root"].brand-panel > [data-slot="footer"] {
+    padding: 0 24px 20px;
+}
+
+.sheet .report-panel {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+}
+.sheet .report-panel > .panel-heading {
+    min-height: 0;
+    padding: 24px 24px 0;
+    border: 0;
+}
+.sheet .panel-heading h2 {
+    font-size: 14px;
+}
+.sheet .panel-heading h2::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: var(--brand-accent, var(--blue));
+    clip-path: path("M0 0H6V4H10V10H7V7H3V10H0Z");
+}
+.sheet .report-panel > .panel-body {
+    padding: 16px 24px 24px;
+}
+
+.embedded-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 28px 24px 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+.embedded-title::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: var(--brand-accent, var(--blue));
+    clip-path: path("M0 0H6V4H10V10H7V7H3V10H0Z");
+}
+.sheet [data-slot="root"]:has(> [data-slot="wrapper"]):is([class*="bg-warning"], [class*="bg-elevated"], [class*="bg-info"], [class*="bg-error"], [class*="bg-success"], [class*="bg-neutral"], [class*="bg-primary"]) {
+    margin: 16px 24px !important;
+    width: auto !important;
+    border-radius: 8px;
+}
