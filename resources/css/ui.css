@@ -2337,3 +2337,73 @@ a.fn-row:focus-visible {
         padding-right: 20px;
     }
 }
+
+/* The palette on the shared look: a dim overlay, a plain list led by dots, the row in use tinted. */
+[data-slot="overlay"]:has(+ .palette-modal),
+.palette-overlay {
+    background: rgb(29 29 31 / 0.45);
+}
+.palette-modal {
+    border-radius: 16px;
+    box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.3);
+}
+.palette-input > input {
+    height: 64px;
+    font-size: 18px;
+    caret-color: var(--blue);
+}
+.palette-label {
+    font-family: inherit !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    color: var(--dim) !important;
+    padding: 14px 14px 6px !important;
+}
+.palette-label::first-letter {
+    text-transform: uppercase;
+}
+.palette-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 44px !important;
+    border-radius: 8px !important;
+    font-size: 16px !important;
+}
+.palette-item .palette-icon {
+    display: none;
+}
+.palette-item::after {
+    content: "";
+    order: -1;
+    flex: none;
+    align-self: center;
+    width: 7px;
+    height: 7px;
+    margin: 0 4px;
+    border-radius: 50%;
+    background: var(--ghost);
+}
+[role="dialog"] [role="option"][data-highlighted] {
+    background: var(--tint) !important;
+}
+[role="dialog"] [role="option"][data-highlighted]::after {
+    background: var(--blue);
+}
+.palette-description {
+    display: none;
+}
+.palette-suffix {
+    font-family: inherit !important;
+    font-size: 14px !important;
+    color: var(--dim) !important;
+}
+.palette-footer {
+    border-top: 1px solid var(--line);
+    background: var(--soft) !important;
+}
+.palette-keys kbd {
+    font-family: inherit !important;
+    border-bottom-width: 1px !important;
+}
