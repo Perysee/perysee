@@ -55,7 +55,7 @@ test("with a red brand, none of the navy values of the dark theme reaches the pa
         .flatMap((v) => String(v).match(/#[0-9A-F]{6}/gi) ?? [])
         .map((hex) => hex.toUpperCase())
         .filter((hex) => { const [r, g, b] = rgb(hex, {}); return b - r > 12; });
-    assert.ok(navy.includes("#080E18") && navy.includes("#1E2C42"), "the navy list is read from the theme");
+    assert.ok(navy.includes("#070B14") && navy.includes("#1C263A"), "the navy list is read from the theme");
     for (const hex of navy) assert.ok(!dark.includes(hex), `${hex} is still in the dark override`);
     const palette = Object.values(theme.palettes.brand.shades).map((h) => h.toUpperCase());
     for (const hex of palette.filter((h) => h !== "#0066CC")) assert.ok(!accentCss(BRANDS.red).toUpperCase().includes(hex), `${hex} of the blue palette`);
