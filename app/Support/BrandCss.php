@@ -90,6 +90,10 @@ final class BrandCss
             ['--brand-map-3', $palette[400]],
             ['--brand-map-4', $action],
             ['--brand-map-5', $palette[900]],
+            // The "Worth knowing" card is a night panel tinted by the brand.
+            ['--brand-note', self::mix($accent, '#0A0B0D', 12)],
+            ['--brand-note-line', self::mix($accent, '#0A0B0D', 22)],
+            ['--brand-note-dim', self::mix($accent, '#A0A4AB', 18)],
         );
 
         $halve = self::luminance($accent) > 0.6;
@@ -118,6 +122,9 @@ final class BrandCss
             ['--brand-map-3', self::mix($accent, $surfaces['--ui-bg-muted'], 62)],
             ['--brand-map-4', $primary],
             ['--brand-map-5', self::mix($accent, self::WHITE, 22)],
+            ['--brand-note', self::mix($accent, '#0A0B0D', $halve ? intdiv(12, 2) : 12)],
+            ['--brand-note-line', self::mix($accent, '#0A0B0D', $halve ? intdiv(22, 2) : 22)],
+            ['--brand-note-dim', self::mix($accent, '#A0A4AB', 18)],
             ['--brand-ghost', self::mix($accent, '#4B4F57', 14)],
             ['--brand-soft', $surfaces['--ui-bg-muted']],
             ['--brand-field', $surfaces['--ui-bg-accented']],

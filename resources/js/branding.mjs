@@ -127,6 +127,10 @@ export function accentCss(accent) {
         ["--brand-map-3", palette[400]],
         ["--brand-map-4", action],
         ["--brand-map-5", palette[900]],
+        // The "Worth knowing" card is a night panel tinted by the brand.
+        ["--brand-note", mix(accent, "#0A0B0D", 12)],
+        ["--brand-note-line", mix(accent, "#0A0B0D", 22)],
+        ["--brand-note-dim", mix(accent, "#A0A4AB", 18)],
     ];
 
     const surfaces = Object.fromEntries(DARK_LEVELS.map(([key, neutral, percent]) => [key, mix(accent, neutral, dose(percent))]));
@@ -153,6 +157,9 @@ export function accentCss(accent) {
         ["--brand-map-3", mix(accent, surfaces["--ui-bg-muted"], 62)],
         ["--brand-map-4", primary],
         ["--brand-map-5", mix(accent, WHITE, 22)],
+        ["--brand-note", mix(accent, "#0A0B0D", dose(12))],
+        ["--brand-note-line", mix(accent, "#0A0B0D", dose(22))],
+        ["--brand-note-dim", mix(accent, "#A0A4AB", 18)],
         ["--brand-ghost", mix(accent, "#4B4F57", 14)],
         ["--brand-soft", surfaces["--ui-bg-muted"]],
         ["--brand-field", surfaces["--ui-bg-accented"]],
