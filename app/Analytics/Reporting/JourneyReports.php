@@ -155,7 +155,9 @@ class JourneyReports
                         $result['coverage'] = ['status' => $partial || $excluded ? 'partial' : 'available', 'excluded_sessions' => $excluded, 'raw_retention_days' => $days, 'message' => 'Based on retained session events. Truncated sessions are excluded; past purged sequences cannot be reconstructed.'];
                         $notes = [];
                         if ($excluded) {
-                            $notes[] = __(':count sessions were left out: they are longer than :cap events or began before the retained events.', ['count' => number_format($excluded), 'cap' => number_format(10000)]);
+                            $notes[] = $excluded === 1
+                                ? __('1 session was left out: it is longer than :cap events or began before the retained events.', ['cap' => number_format(10000)])
+                                : __(':count sessions were left out: they are longer than :cap events or began before the retained events.', ['count' => number_format($excluded), 'cap' => number_format(10000)]);
                         }
                         if ($partial) {
                             $notes[] = __('The period reaches back before the retained raw events (:days days), so earlier sessions are missing.', ['days' => $days]);

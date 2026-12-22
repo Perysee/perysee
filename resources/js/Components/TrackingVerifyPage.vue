@@ -112,6 +112,7 @@ async function runTest() {
         </div>
     </div>
 
+    <div class="legacy-body">
     <div class="grid sm:grid-cols-3 gap-4">
         <UCard>
             <p class="text-xs text-muted">Last event received</p>
@@ -158,6 +159,7 @@ async function runTest() {
             </UAlert>
         </div>
     </section>
+    </div>
 
     <UCard class="mt-6">
         <template #header>

@@ -239,7 +239,7 @@ class FunnelBreakdownsTest extends TestCase
         for ($i = 0; $i < 20 && $service->tick(5); $i++) {
         }
         $data = $service->publicStatus(DB::table('journey_reports')->find($job->id))['data'];
-        $this->assertStringContainsString('1 sessions were left out', $data['coverage']['notes'][0]);
+        $this->assertStringContainsString('1 session was left out', $data['coverage']['notes'][0]);
         $this->assertNull($data['daily']['average']);
     }
 

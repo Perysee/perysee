@@ -2785,3 +2785,27 @@ button[data-slot="base"][role="combobox"]:focus-visible {
     font-size: 13px;
     line-height: 1.5;
 }
+
+/* The palette search keeps its own metrics: the generic text field rule must not squeeze it. */
+.palette-input > input[data-slot="base"] {
+    height: 64px;
+    padding: 0 48px 0 52px !important;
+    font-size: 18px !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+.palette-input > input[data-slot="base"]:focus-visible {
+    box-shadow: none;
+}
+
+/* The caret of a select sits on the right: keep the text clear of it. */
+select[data-slot="base"],
+button[data-slot="base"][role="combobox"] {
+    padding-right: 34px;
+}
+
+/* Pages still built from loose blocks sit inside the sheet with the same padding as a section. */
+.sheet .legacy-body {
+    padding: 20px 24px 24px;
+}

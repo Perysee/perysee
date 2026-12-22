@@ -22,6 +22,7 @@ use App\Funnels\FunnelArchived;
 use App\Funnels\FunnelDefinition;
 use App\Funnels\UpdateFunnel;
 use App\Goals\GoalDefinition;
+use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
 use App\Support\Ui;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FunnelController extends Controller
 {
+    use AppliesHomeDefaults;
+
     private function authorizeSite(Website $site, bool $write = false): void
     {
         Gate::authorize($write ? 'manageMeasurement' : 'view', $site);
@@ -51,7 +54,7 @@ class FunnelController extends Controller
         $this->authorizeSite($website);
         $funnels = DB::table('funnels')->where('website_id', $website->id)->orderBy('name')->get()->map(fn ($funnel) => (array) $funnel + ['url' => route('sites.funnels.show', [$website, $funnel->id]), 'update_url' => route('sites.funnels.update', [$website, $funnel->id]), 'archive_url' => route('sites.funnels.archive', [$website, $funnel->id])]);
 
-        return Ui::render('funnels', ['website' => $website, 'funnels' => $funnels, 'period' => $reports->period($request, $website), 'createUrl' => route('sites.funnels.store', $website), 'prefill' => $this->prefill($request)]);
+        return Ui::render('funnels', ['website' => $website, 'funnels' => $funnels, 'period' => $this->periodWithDefault($request, $reports, $website), 'createUrl' => route('sites.funnels.store', $website), 'prefill' => $this->prefill($request)]);
     }
 
     public function store(Request $request, Website $website, CreateFunnel $create): RedirectResponse
@@ -90,6 +93,7 @@ class FunnelController extends Controller
         $definition = $this->definition($website, $funnel);
         $request->validate(['version' => ['sometimes', 'integer', 'min:1']]);
         $version = DB::table('funnel_versions')->where('funnel_id', $funnel)->where('version', $request->integer('version', $definition->current_version))->firstOrFail();
+        $this->applyPeriodDefault($request);
         $period = $reports->period($request, $website);
         $steps = json_decode($version->steps, true, flags: JSON_THROW_ON_ERROR);
         $job = $website->tracking_mode === 'sessions' ? $jobs->request($website, ['kind' => 'funnel', 'funnel_id' => $funnel, 'version' => $version->version, 'steps' => $steps, ...$this->payload($period)]) : null;
@@ -107,6 +111,7 @@ class FunnelController extends Controller
         } else {
             validator($start, ['value' => ['regex:'.GoalDefinition::EVENT_NAME]])->validate();
         }
+        $this->applyPeriodDefault($request);
         $period = $reports->period($request, $website);
         $job = $website->tracking_mode === 'sessions' ? $jobs->request($website, ['kind' => 'journey', 'start' => $start, ...$this->payload($period)]) : null;
 
@@ -188,5 +193,12 @@ class FunnelController extends Controller
             }
             fclose($stream);
         }, 'perysee-journey-'.$report.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store, private']);
+    }
+
+    private function periodWithDefault(Request $request, Reports $reports, Website $website): array
+    {
+        $this->applyPeriodDefault($request);
+
+        return $reports->period($request, $website);
     }
 }

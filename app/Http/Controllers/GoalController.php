@@ -24,6 +24,7 @@ use App\Goals\CreateGoal;
 use App\Goals\GoalArchived;
 use App\Goals\GoalDefinition;
 use App\Goals\UpdateGoal;
+use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
 use App\Support\CsvSafe;
 use App\Support\Ui;
@@ -37,6 +38,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GoalController extends Controller
 {
+    use AppliesHomeDefaults;
+
     private function authorizeSite(Website $site, bool $write = false): void
     {
         Gate::authorize($write ? 'manageMeasurement' : 'view', $site);
@@ -64,6 +67,7 @@ class GoalController extends Controller
             return (array) $goal + ['type' => $current->type, 'value' => $current->value, 'match' => $current->match_mode ?? 'exact', 'threshold' => (int) $current->threshold, 'url' => route('sites.goals.show', [$website, $goal->id]), 'update_url' => route('sites.goals.update', [$website, $goal->id]), 'archive_url' => route('sites.goals.archive', [$website, $goal->id])];
         })->filter()->values();
 
+        $this->applyPeriodDefault($request);
         $period = $reports->period($request, $website);
         $extra = app(SectionReports::class)->goals($website, $period, app(GoalTrends::class), $this->primary($goals));
         // Each active goal gains its movement (additive keys); archived ones keep their shape.
@@ -120,6 +124,7 @@ class GoalController extends Controller
         $definition = $this->definition($website, $goal);
         $request->validate(['version' => ['sometimes', 'integer', 'min:1']]);
         $version = DB::table('goal_versions')->where('goal_id', $goal)->where('version', $request->integer('version', $definition->current_version))->firstOrFail();
+        $this->applyPeriodDefault($request);
         $period = $reports->period($request, $website);
 
         return [$definition, $version, $period, $goals->report($website, $goal, $version->version, $period)];
