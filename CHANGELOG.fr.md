@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-22
+
 > Une nouvelle interface : une barre latérale, une seule feuille et des courbes qui montent par marches.
 
 ### Changements
