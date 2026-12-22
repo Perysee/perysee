@@ -4,6 +4,12 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Une nouvelle interface : une barre latérale, une seule feuille et des courbes qui montent par marches.
+
+### Changements
+
+- La barre du haut laisse place à une barre latérale avec les rapports d’un site, le sélecteur de site, la recherche et le compte, et les pages s’ouvrent dans une seule feuille. Les thèmes clair et sombre partagent les couleurs du site web. La bascule de thème se trouve à côté de l’icône des réglages, en bas de la barre latérale.
+
 ## [0.26.0] - 2026-12-17
 
 > Les modules peuvent rejoindre les menus de rapports d’un site au lieu d’ajouter des onglets à la barre du haut.

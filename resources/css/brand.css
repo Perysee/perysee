@@ -92,6 +92,7 @@ color-scheme:light;
 --brand-radius-sheet:12px;
 --brand-radius-bar:5px;
 --brand-radius-field:6px;
+--brand-field:#DEDEE2;
 }
 .dark {
 --ui-primary:#3D8FE0;
@@ -158,6 +159,7 @@ color-scheme:dark;
 --brand-radius-sheet:12px;
 --brand-radius-bar:5px;
 --brand-radius-field:6px;
+--brand-field:#2A3652;
 }
 .text-primary { color:var(--ui-text); }
 .text-secondary { color:var(--ui-text); }

@@ -1,0 +1,430 @@
+/* The Perysee interface: sidebar, one sheet, hairlines. Values come from the design mockups; colours from brand.css. */
+:root {
+    --shell: var(--ui-bg-workspace);
+    --panel: var(--ui-bg-panel);
+    --ink: var(--ui-text);
+    --mut: var(--ui-text-muted);
+    --dim: var(--ui-text-dimmed);
+    --line: var(--ui-border);
+    --soft: var(--ui-bg-muted);
+    --blue: var(--ui-primary);
+    --sky: var(--brand-sky);
+    --tint: var(--brand-bar);
+    --navy: var(--brand-navy);
+    --ghost: var(--brand-ghost);
+    --up: var(--brand-up);
+    --down: var(--brand-down);
+    --field: var(--brand-field);
+}
+html,
+body {
+    background: var(--shell);
+}
+.app {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    min-height: 100vh;
+    background: var(--shell);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+}
+.app :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+.skip-link {
+    position: absolute;
+    left: 12px;
+    top: -48px;
+    z-index: 100;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+}
+.skip-link:focus {
+    top: 12px;
+}
+
+/* Sidebar */
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    box-sizing: border-box;
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.sidebar .perysee-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 10px 6px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    text-decoration: none;
+}
+.sidebar .perysee-brand img {
+    height: 18px;
+    width: auto;
+}
+.sb-site {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--panel);
+    border: 0;
+    border-radius: 6px;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+}
+.sb-site .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--up);
+    flex: none;
+}
+.sb-site .dot.is-waiting {
+    background: var(--ghost);
+}
+.sb-site .dot.is-silent {
+    background: var(--down);
+}
+.sb-site .name {
+    font-weight: 500;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sb-site .caret {
+    margin-left: auto;
+    color: var(--dim);
+    flex: none;
+}
+.sb-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 7px 8px 7px 10px;
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    border: 1px solid var(--field);
+    border-radius: 6px;
+    font: inherit;
+    color: var(--dim);
+    text-align: left;
+}
+.sb-search:hover {
+    background: var(--panel);
+}
+.sb-search kbd,
+.kbd {
+    margin-left: auto;
+    font: 500 11px var(--font-sans);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--dim);
+}
+.sb-label {
+    font-size: 11px;
+    color: var(--dim);
+    padding: 16px 10px 6px;
+    margin: 0;
+    font-weight: 400;
+}
+.sb-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--mut);
+    font-weight: 500;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: transparent;
+}
+.sb-link:hover {
+    background: color-mix(in srgb, var(--panel) 60%, transparent);
+    color: var(--ink);
+}
+.sb-link.is-active {
+    color: var(--ink);
+    font-weight: 600;
+    background: var(--panel);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.dark .sb-link.is-active {
+    box-shadow: none;
+}
+.sb-link .mark {
+    margin-left: auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: transparent;
+    flex: none;
+}
+.sb-link .mark.is-live {
+    background: var(--up);
+}
+.sb-link.is-active .mark {
+    background: var(--blue);
+}
+.sb-notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--panel);
+    border: 1px solid var(--line);
+}
+.sb-notice i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--down);
+}
+.sb-notice.is-update i {
+    background: var(--blue);
+}
+.sb-foot {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border-top: 1px solid var(--line);
+    padding: 10px 0 0;
+    position: sticky;
+    bottom: 0;
+    background: var(--shell);
+}
+.sb-user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+}
+.sb-user:hover,
+.sb-icon:hover {
+    background: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+.sb-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mut);
+    flex: none;
+}
+.sb-user .who {
+    min-width: 0;
+    line-height: 1.25;
+}
+.sb-user .who strong,
+.sb-user .who small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sb-user .who strong {
+    font-weight: 600;
+}
+.sb-user .who small {
+    font-size: 11px;
+    color: var(--dim);
+}
+.sb-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: var(--mut);
+    flex: none;
+    border: 0;
+    background: transparent;
+}
+
+/* The sheet */
+.sheet {
+    margin: 8px 8px 8px 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: calc(100vh - 16px);
+}
+.sheet.is-navigating {
+    opacity: 0.65;
+    transition: opacity 0.15s 0.1s;
+}
+.sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px 10px 28px;
+    border-bottom: 1px solid var(--line);
+    min-height: 51px;
+    box-sizing: border-box;
+}
+.sheet-head h1 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: normal;
+}
+.sheet-head .sub {
+    color: var(--dim);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sheet-head .actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.sheet-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    flex: 1;
+}
+.sheet-body.is-single {
+    grid-template-columns: minmax(0, 1fr);
+}
+.col-main {
+    min-width: 0;
+    border-right: 1px solid var(--line);
+}
+.sheet-body.is-single .col-main {
+    border-right: 0;
+}
+.col-side {
+    min-width: 0;
+}
+.sheet-bar {
+    display: none;
+}
+
+/* Small screens: the side column goes under the main one; below 768 px the sidebar is a drawer. */
+@media (max-width: 1100px) {
+    .sheet-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .col-main {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+    }
+}
+@media (max-width: 768px) {
+    .app {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .sidebar {
+        position: fixed;
+        z-index: 60;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 240px;
+        background: var(--shell);
+        border-right: 1px solid var(--line);
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform 0.18s, visibility 0s 0.18s;
+    }
+    .app.is-drawer .sidebar {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.18s;
+    }
+    .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgb(7 11 20 / 0.45);
+    }
+    .sheet {
+        margin: 0;
+        border-radius: 0;
+        border-width: 0;
+    }
+    .sheet-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        background: var(--shell);
+    }
+    .sheet-bar .perysee-brand {
+        font-size: 15px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        color: var(--ink);
+    }
+    .sheet-head {
+        flex-wrap: wrap;
+        padding: 10px 16px;
+    }
+    .sheet-head .actions {
+        margin-left: 0;
+        flex-wrap: wrap;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sidebar,
+    .sheet.is-navigating {
+        transition: none;
+    }
+}
+.sb-actions:empty{display:none}.sb-actions{margin-top:6px;display:flex;flex-direction:column}

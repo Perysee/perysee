@@ -4,6 +4,12 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> A new interface: a sidebar, one sheet, and charts that climb by steps.
+
+### Changed
+
+- The top bar gives way to a sidebar with the reports of a site, the site switcher, the search and the account, and the pages open in one sheet. The light and dark themes share the colours of the website. The theme switch sits next to the settings icon at the bottom of the sidebar.
+
 ## [0.26.0] - 2026-12-17
 
 > Modules can join the report menus of a site instead of adding tabs to the top bar.

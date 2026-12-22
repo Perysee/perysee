@@ -122,7 +122,8 @@
         "--brand-note-dim": "#9BA5B4",
         "--brand-radius-sheet": "12px",
         "--brand-radius-bar": "5px",
-        "--brand-radius-field": "6px"
+        "--brand-radius-field": "6px",
+        "--brand-field": "#DEDEE2"
       },
       "dark": {
         "--ui-primary": "#3D8FE0",
@@ -188,7 +189,8 @@
         "--brand-note-dim": "#9BA5B4",
         "--brand-radius-sheet": "12px",
         "--brand-radius-bar": "5px",
-        "--brand-radius-field": "6px"
+        "--brand-radius-field": "6px",
+        "--brand-field": "#2A3652"
       }
     }
   },
