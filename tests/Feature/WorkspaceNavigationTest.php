@@ -54,7 +54,7 @@ class WorkspaceNavigationTest extends TestCase
     public function test_site_context_separates_overview_tracking_and_future_pages(): void
     {
         $user = User::factory()->create();
-        $site = Website::factory()->create();
+        $site = Website::factory()->create(['first_collected_at' => now()]);
         $site->members()->attach($user, ['role' => 'owner']);
         $this->actingAs($user)->get('/sites/'.$site->id)->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.home')->where('website.id', $site->id)->missing('snippet'));
         $this->get('/sites/'.$site->id.'/tracking')->assertOk()->assertInertia(fn (Assert $page) => $page->where('screen', 'sites.tracking')->where('snippet', fn (string $snippet) => str_contains($snippet, 'data-site="'.$site->public_id.'"')));
