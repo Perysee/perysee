@@ -37,6 +37,11 @@ const lazyScreen = (loader) =>
             }
         },
     });
+const TrafficPage = lazyScreen(() => import("../Components/TrafficPage.vue"));
+const SourcesPage = lazyScreen(() => import("../Components/SourcesPage.vue"));
+const CountriesPage = lazyScreen(() => import("../Components/CountriesPage.vue"));
+const CampaignsPage = lazyScreen(() => import("../Components/CampaignsPage.vue"));
+const EventsPage = lazyScreen(() => import("../Components/EventsPage.vue"));
 const ReportPage = lazyScreen(() => import("../Components/ReportPage.vue"));
 const SiteDirectory = lazyScreen(() => import("../Components/SiteDirectory.vue"));
 const DashboardPage = lazyScreen(() => import("../Components/DashboardPage.vue"));
@@ -115,7 +120,8 @@ watch(
     <template v-else>
         <PageLoadError v-if="screenError" :error="screenError" :title="isChunkLoadError(screenError) ? undefined : 'This page could not be shown'" />
         <template v-else-if="p.screen === 'sites.show'"
-            ><ReportPage
+            ><TrafficPage v-if="!p.section || p.section === 'overview'" :key="p.website.id + ':overview'" v-bind="p" /><SourcesPage v-else-if="p.section === 'sources'" :key="p.website.id + ':sources'" v-bind="p" /><CountriesPage v-else-if="p.section === 'countries'" :key="p.website.id + ':countries'" v-bind="p" /><CampaignsPage v-else-if="p.section === 'campaigns'" :key="p.website.id + ':campaigns'" v-bind="p" /><EventsPage v-else-if="p.section === 'events'" :key="p.website.id + ':events'" v-bind="p" /><ReportPage
+                v-else
                 :key="p.website.id + ':' + (p.section || 'overview')"
                 v-bind="p"
             /><ModuleSlot name="site.report.after" v-bind="p"

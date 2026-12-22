@@ -12,12 +12,12 @@
 import { computed } from "vue";
 import { stackMax, stackedStepAreas, stepArea, stepPath, endDot } from "../../charts/steps.mjs";
 import { niceScale } from "../../home/chart.mjs";
+import { worthColors } from "../../charts/worth.mjs";
 
 // The small chart inside the "Worth knowing" card. The card is dark in both themes, so its colours are its own.
 const props = defineProps({ chart: { type: Object, required: true } });
 const W = 300;
 const H = 96;
-const LAYERS = ["#8CBAE8", "#4791DA", "#0066CC", "#004993"];
 const counts = (series) => series.data.map((point) => point.count ?? 0);
 const all = computed(() => props.chart.series.map(counts));
 const label = computed(() => props.chart.series.map((series) => series.label).join(", "));
@@ -38,7 +38,9 @@ const stacked = computed(() => {
     // The first series is drawn at the foot, the darkest; the lighter ones climb above it.
     const paths = stackedStepAreas(layers, box(max));
 
-    return paths.map((d, index) => ({ d, fill: LAYERS[Math.max(0, LAYERS.length - 1 - index) % LAYERS.length] }));
+    const colors = worthColors(props.chart);
+
+    return paths.map((d, index) => ({ d, fill: colors[index] }));
 });
 const bars = computed(() => {
     if (type.value !== "bars") return null;

@@ -33,3 +33,18 @@ test("a country the map does not know has no anchor", () => {
     assert.ok(anchorOf("FR"));
     assert.equal(anchorOf("ZZ"), null);
 });
+
+test("callouts stay on the map, apart from each other and from the other points", async () => {
+    const { placeLabels } = await import("../../resources/js/charts/dot-map.mjs");
+    const items = ["FR", "US", "DE", "GB", "CA"].map((code) => ({ code, anchor: anchorOf(code) }));
+    const placed = placeLabels(items);
+
+    assert.equal(placed.length, 5);
+    for (const [index, label] of placed.entries()) {
+        assert.ok(label.rect.x >= 0 && label.rect.y >= 0 && label.rect.x + label.rect.w <= 1200 && label.rect.y + label.rect.h <= 470, `${label.code} inside the map`);
+        for (const other of placed.slice(index + 1)) {
+            const apart = label.rect.x + label.rect.w <= other.rect.x || other.rect.x + other.rect.w <= label.rect.x || label.rect.y + label.rect.h <= other.rect.y || other.rect.y + other.rect.h <= label.rect.y;
+            assert.ok(apart, `${label.code} and ${other.code} do not overlap`);
+        }
+    }
+});

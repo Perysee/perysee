@@ -74,3 +74,19 @@ test("a sparkline is a step line with the dot of the present", async () => {
     assert.match(out, /<path class="line"/);
     assert.match(out, /<circle class="dot"/);
 });
+
+test("the gap draws a column a day, blue above zero and red below, and names the scale", async () => {
+    const out = await html("GapBars", { days: [{ date: "2026-11-01", gap: 10 }, { date: "2026-11-02", gap: -5 }, { date: "2026-11-03", gap: 0 }] });
+    assert.equal((out.match(/is-up/g) ?? []).length, 2);
+    assert.equal((out.match(/is-down/g) ?? []).length, 1);
+    assert.match(out, /\+10/);
+    assert.match(out, /-10/);
+});
+
+test("a small step area names its highest step and labels the axis", async () => {
+    const out = await html("StepArea", { title: "By weekday", values: [5, 10, 3], labels: ["Mon", "Tue", "Wed"] });
+    assert.match(out, /sa-peak[^>]*>10</);
+    assert.match(out, />Tue</);
+    assert.match(out, /highest at Tue with 10/);
+    assert.match(out, /id="sa-by-weekday"/);
+});
