@@ -23,7 +23,8 @@ import SettingsLayout from "./SettingsLayout.vue";
 import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import NavFlag from "./NavFlag.vue";
-import SectionMenu from "./SectionMenu.vue";
+import AppSidebar from "./ui/AppSidebar.vue";
+import { paletteShortcut, sidebarGroups } from "../shell-nav.mjs";
 import { menuUi } from "../menu-ui.mjs";
 import { reportItems, siteReportItems } from "../palette.mjs";
 import { applyColorMode } from "../color-mode.mjs";
@@ -146,17 +147,6 @@ const sectionActive = (key) =>
 const siteHome = computed(() =>
     hasSite.value ? { label: "Home", to: p.value.siteLinks.show, active: p.value.screen === "sites.home" } : null,
 );
-// The home of a site carries its period in the second row: seven or thirty days, the comparison kept as it is.
-const homePeriod = computed(() => {
-    const params = new URLSearchParams((page.url ?? "").split("?")[1] ?? "");
-    return params.get("period") || (params.has("from") ? "" : "30d");
-});
-const setHomePeriod = (period) => {
-    const params = new URLSearchParams((page.url ?? "").split("?")[1] ?? "");
-    const query = { period };
-    if (params.get("compare") === "off") query.compare = "off";
-    router.get(page.url.split("?")[0], query, { preserveScroll: true, preserveState: true });
-};
 const menus = computed(() => (hasSite.value ? siteMenus({ href: sectionHref, active: sectionActive, extras: { Traffic: moduleItems("site", "traffic"), Audience: moduleItems("site", "audience"), Behavior: moduleItems("site", "behavior"), Email: moduleItems("site", "email") } }) : []));
 const live = computed(() => (hasSite.value ? liveEntry({ href: sectionHref, active: sectionActive }) : null));
 const manage = computed(() =>
@@ -180,6 +170,22 @@ const settingsArgs = computed(() => ({
     moduleAdmin: p.value.auth?.is_admin ? moduleItems("admin") : [],
 }));
 const settingsGroups = computed(() => settingsNav(settingsArgs.value));
+const drawer = ref(false);
+const shortcut = ref("Ctrl K");
+const roleOf = (auth) => (auth?.is_admin ? "Administrator" : auth?.portal ? "Client" : "Member");
+const sidebar = computed(() => {
+    const modules = { traffic: moduleItems("site", "traffic"), audience: moduleItems("site", "audience"), behavior: moduleItems("site", "behavior"), email: moduleItems("site", "email"), reports: siteReports.value };
+    if (hasSite.value) {
+        return sidebarGroups({ home: siteHome.value, href: sectionHref, active: sectionActive, modules, menu: siteModules.value, manage: manage.value });
+    }
+
+    return [{ key: "workspace", label: "Workspace", items: workspaceLinks.value }];
+});
+const notices = computed(() => [
+    ...(p.value.auth?.is_admin && p.value.adminAttention ? [{ to: p.value.links.health, kind: "health", label: `${p.value.adminIssues} ${p.value.adminIssues === 1 ? "issue" : "issues"}`, title: "Something needs your attention" }] : []),
+    ...(updateBadge.value ? [{ to: updateBadge.value.href, kind: "update", label: "Update available", title: updateBadge.value.title }] : []),
+]);
+const sidebarSite = computed(() => (hasSite.value ? { name: p.value.website.name, domain: p.value.website.domain, state: p.value.navigation?.find((site) => site.id === p.value.website.id)?.state } : null));
 const inSettings = computed(() => !hasSite.value && settingsGroups.value.some((group) => group.items.some((item) => item.active)));
 // Outside a site the second row lists the workspace: its sites and the pages modules add to it. Settings are reached
 // from the avatar menu only.
@@ -378,6 +384,7 @@ const stops = [
 onMounted(() => {
     syncPeriod();
     syncColorMode();
+    shortcut.value = paletteShortcut(navigator.userAgentData?.platform || navigator.platform || "");
     window.addEventListener("perysee:color-mode", syncColorMode);
 });
 onBeforeUnmount(() => {
@@ -418,121 +425,37 @@ onBeforeUnmount(() => {
                 Your data. Your infrastructure.
             </p>
         </div>
-        <div v-else class="perysee-shell">
-            <header class="perysee-topbar">
-                <div class="topbar-row">
+        <div v-else-if="p.screen === 'sites.onboarding'" class="focus-shell">
+            <BrandLogo class="focus-logo" />
+            <main id="main" class="onb-card"><slot /></main>
+        </div>
+        <div v-else class="app" :class="{ 'is-drawer': drawer }">
+            <div v-if="drawer" class="scrim" aria-hidden="true" @click="drawer = false" />
+            <AppSidebar
+                :groups="sidebar"
+                :site="sidebarSite"
+                :site-items="siteMenu"
+                :workspace="workspaceName(p.auth.name)"
+                :shortcut="shortcut"
+                :user="{ name: p.auth.name, role: roleOf(p.auth) }"
+                :account-items="accountMenu"
+                :settings-href="p.auth.is_admin ? p.links.settings : p.links['password.edit']"
+                :dark="dark"
+                :notices="notices"
+                @search="paletteOpen = true; drawer = false"
+                @theme="toggleColorMode"
+                @navigate="drawer = false"
+            >
+                <!-- Modules add actions here (an assistant): they receive the site on screen, or null. -->
+                <ModuleSlot name="app.topbar.actions" :site="hasSite ? p.website : null" :modules="p.modules" :can="p.can" :auth="p.auth" />
+            </AppSidebar>
+            <main id="main" class="sheet" :class="{ 'is-navigating': busy }" :aria-busy="busy">
+                <div class="sheet-bar">
+                    <UButton color="neutral" variant="ghost" icon="i-tabler-menu-2" aria-label="Open the menu" :aria-expanded="drawer" @click="drawer = true" />
                     <BrandLogo />
-                    <span class="topbar-slash" aria-hidden="true">/</span>
-                    <UDropdownMenu
-                        v-if="hasSite"
-                        :items="siteMenu"
-                        :content="{ align: 'start', sideOffset: 6 }"
-                        :ui="menuUi"
-                    >
-                        <button type="button" class="site-switch" :aria-label="`Switch site, current: ${p.website.name}`">
-                            <span class="site-av" aria-hidden="true">{{ p.website.name.charAt(0).toUpperCase() }}</span>
-                            <span class="site-switch-text"
-                                ><strong>{{ p.website.name }}</strong
-                                ><small>{{ p.website.domain }}</small></span
-                            >
-                            <UIcon name="i-tabler-chevron-down" class="site-caret" aria-hidden="true" />
-                        </button>
-                        <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
-                    </UDropdownMenu>
-                    <span v-else class="workspace-name">{{ workspaceName(p.auth.name) }}</span>
-                    <span class="topbar-spacer" />
-                    <!-- Modules add actions here (an assistant): they receive the site on screen, or null. -->
-                    <ModuleSlot
-                        name="app.topbar.actions"
-                        :site="hasSite ? p.website : null"
-                        :modules="p.modules"
-                        :can="p.can"
-                        :auth="p.auth"
-                    />
-                    <button
-                        type="button"
-                        class="topbar-search"
-                        aria-haspopup="dialog"
-                        aria-keyshortcuts="Meta+K Control+K"
-                        @click="paletteOpen = true"
-                    >
-                        <UIcon name="i-tabler-search" class="topbar-search-icon" aria-hidden="true" />
-                        <span class="topbar-search-text">Search or jump to</span>
-                        <kbd class="topbar-kbd">⌘K</kbd>
-                    </button>
-                    <Link v-if="p.auth.is_admin && p.adminAttention" :href="p.links.health" class="health-badge">
-                        <i aria-hidden="true" /><span>{{ p.adminIssues }} {{ p.adminIssues === 1 ? "issue" : "issues" }}</span>
-                    </Link>
-                    <Link v-if="updateBadge" :href="updateBadge.href" class="health-badge update-badge" :title="updateBadge.title">
-                        <UIcon name="i-tabler-arrow-big-up-lines" aria-hidden="true" /><span>Update available</span>
-                    </Link>
-                    <UDropdownMenu :items="accountMenu" :content="{ align: 'end', sideOffset: 6 }" :ui="menuUi">
-                        <button type="button" class="account-avatar" aria-label="Account menu">
-                            {{ initialsOf(p.auth.name) }}
-                        </button>
-                    </UDropdownMenu>
                 </div>
-                <nav class="perysee-sections" aria-label="Main navigation">
-                    <template v-if="hasSite">
-                        <Link
-                            :href="siteHome.to"
-                            class="section-link"
-                            :class="{ 'is-active': siteHome.active }"
-                            :aria-current="siteHome.active ? 'page' : undefined"
-                            ><span>{{ siteHome.label }}</span></Link
-                        >
-                        <SectionMenu v-for="menu in menus" :key="menu.key" :label="menu.label" :items="menu.items" :active="menu.active" />
-                        <Link
-                            :href="live.to"
-                            class="section-link"
-                            :class="{ 'is-active': live.active }"
-                            :aria-current="live.active ? 'page' : undefined"
-                            ><span>{{ live.label }}</span
-                            ><i class="live-dot" aria-hidden="true"
-                        /></Link>
-                        <Link
-                            v-for="item in siteReports"
-                            :key="item.to"
-                            :href="item.to"
-                            class="section-link"
-                            :class="{ 'is-active': item.active }"
-                            :aria-current="item.active ? 'page' : undefined"
-                            ><span>{{ item.label }}</span></Link
-                        >
-                        <span class="topbar-spacer" />
-                        <SectionMenu v-if="siteModules.length" label="Modules" :items="siteModules" align="end" />
-                        <SectionMenu v-if="manage.length" label="Manage" :items="manage" :active="manage.some((item) => item.active)" align="end" />
-                        <div v-if="p.screen === 'sites.home'" class="period-seg" role="group" aria-label="Period">
-                            <button
-                                v-for="preset in [
-                                    { key: '7d', label: '7 days' },
-                                    { key: '30d', label: '30 days' },
-                                ]"
-                                :key="preset.key"
-                                type="button"
-                                :aria-pressed="homePeriod === preset.key"
-                                @click="setHomePeriod(preset.key)"
-                            >{{ preset.label }}</button>
-                        </div>
-                    </template>
-                    <template v-else>
-                        <Link
-                            v-for="item in workspaceLinks"
-                            :key="item.to"
-                            :href="item.to"
-                            class="section-link"
-                            :class="{ 'is-active': item.active }"
-                            :aria-current="item.active ? 'page' : undefined"
-                            ><span>{{ item.label }}</span></Link
-                        >
-                    </template>
-                </nav>
-            </header>
-            <main id="main" class="perysee-scroll" :class="{ 'is-navigating': busy }" :aria-busy="busy">
-                <div class="perysee-content" :class="{ 'is-home': p.screen === 'sites.home' }">
-                    <SettingsLayout v-if="inSettings" :groups="settingsGroups"><slot /></SettingsLayout>
-                    <slot v-else />
-                </div>
+                <SettingsLayout v-if="inSettings" :groups="settingsGroups"><slot /></SettingsLayout>
+                <slot v-else />
             </main>
         </div>
     </UApp>

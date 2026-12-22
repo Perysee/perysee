@@ -4,6 +4,24 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> A new interface: a sidebar, one sheet, and charts that climb by steps.
+
+### Changed
+
+- The top bar gives way to a sidebar with the reports of a site, the site switcher, the search and the account, and the pages open in one sheet. The light and dark themes share the colours of the website. The theme switch sits next to the settings icon at the bottom of the sidebar.
+- The funnel shows its steps as a staircase with the sessions lost at each step hatched, its conversion rate day by day, and how it does by source and by device. A journey draws its flow as proportional ribbons and lists the most common paths; both come with a "Worth knowing" card.
+- The charts, the map, the bars and the “Worth knowing” card follow the accent of a white-labelled instance instead of staying blue.
+- Pages, devices, sessions and recent activity use the same report frame, tabs and rankings as the other reports.
+- The settings read as titled groups with their fields beside them, the account page and the installation guide follow, and the guide opens on its own, without the sidebar.
+- A site without a first view shows how to install the script and what remains to do; a filtered home shows its share of all views, the pages they read and where they are. A report that takes time to load shows a grey skeleton, and the filters sit in a tinted band with a "Clear all" link. Hovering a page of the home offers to filter on it.
+
+### Added
+
+- Reports show the change against the previous period on each row of pages, sources, countries, campaigns and events, with a small curve per day where the screen has room for one. A new 12-month period reads 365 days, one step per day.
+- Sources are grouped into channels (search, AI assistants, direct, social, referral, email), with a share, a change and a curve each, and a ranking of the sources that gained the most views.
+- Traffic shows pages per session, the gap with the same day before, the views by weekday and by hour of the day (when the hourly history covers the period).
+- Countries are grouped by continent, with the pages read and the sources of a country. Campaigns show their sources, medium, sessions and conversions of the first goal, and goals show their change and their rate. Each screen can carry one short sentence worth knowing, drawn from your own figures by fixed rules.
+
 ## [0.26.0] - 2026-12-17
 
 > Modules can join the report menus of a site instead of adding tabs to the top bar.

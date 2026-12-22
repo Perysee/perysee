@@ -14,12 +14,13 @@ export default { layout: WorkspaceLayout };
 </script>
 <script setup>
 import { computed, defineAsyncComponent, onErrorCaptured, ref, watch } from "vue";
-import { usePage } from "@inertiajs/vue3";
+import { router, usePage } from "@inertiajs/vue3";
 import { moduleHost } from "../module-runtime.js";
 import { applyBrand } from "../branding.mjs";
 import ModuleSlot from "../Components/ModuleSlot.vue";
 import PageLoadError from "../Components/PageLoadError.vue";
 import EmptyState from "../Components/EmptyState.vue";
+import ScreenSkeleton from "../Components/ui/ScreenSkeleton.vue";
 import { isChunkLoadError, reloadOnce, reportScreenError, retryDelay } from "../page-errors.mjs";
 // A screen whose file could not be fetched is asked again twice (a phone that lost the network a moment), then the
 // page reloads once (the files of an update); otherwise it shows an error, never a blank page.
@@ -37,6 +38,14 @@ const lazyScreen = (loader) =>
             }
         },
     });
+const TrafficPage = lazyScreen(() => import("../Components/TrafficPage.vue"));
+const SourcesPage = lazyScreen(() => import("../Components/SourcesPage.vue"));
+const CountriesPage = lazyScreen(() => import("../Components/CountriesPage.vue"));
+const CampaignsPage = lazyScreen(() => import("../Components/CampaignsPage.vue"));
+const EventsPage = lazyScreen(() => import("../Components/EventsPage.vue"));
+const DimensionPage = lazyScreen(() => import("../Components/DimensionPage.vue"));
+const SessionsPage = lazyScreen(() => import("../Components/SessionsPage.vue"));
+const RealtimePage = lazyScreen(() => import("../Components/RealtimePage.vue"));
 const ReportPage = lazyScreen(() => import("../Components/ReportPage.vue"));
 const SiteDirectory = lazyScreen(() => import("../Components/SiteDirectory.vue"));
 const DashboardPage = lazyScreen(() => import("../Components/DashboardPage.vue"));
@@ -65,10 +74,11 @@ const PixelsPage = lazyScreen(() => import("../Components/PixelsPage.vue"));
 const EmailsPage = lazyScreen(() => import("../Components/EmailsPage.vue"));
 const EmailLinksPage = lazyScreen(() => import("../Components/EmailLinksPage.vue"));
 const ApiTokensPage = lazyScreen(() => import("../Components/ApiTokensPage.vue"));
+const FunnelReportPage = lazyScreen(() => import("../Components/FunnelReportPage.vue"));
+const JourneysPage = lazyScreen(() => import("../Components/JourneysPage.vue"));
 const FunnelsPage =lazyScreen(() => import("../Components/FunnelsPage.vue"));
-const JourneyPage = lazyScreen(() => import("../Components/JourneyPage.vue"));
 const GoalsPage = lazyScreen(() => import("../Components/GoalsPage.vue"));
-const GoalReport = lazyScreen(() => import("../Components/GoalReport.vue"));
+const GoalReport = lazyScreen(() => import("../Components/GoalReportPage.vue"));
 const EventPropertiesPage = lazyScreen(() => import("../Components/EventPropertiesPage.vue"));
 const page = usePage();
 const p = computed(() => page.props);
@@ -104,6 +114,24 @@ watch(
     () => page.url,
     () => (screenError.value = null),
 );
+// A visit that takes longer than a moment shows the skeleton of the report; a quick one never flashes it.
+const waiting = ref(false);
+const target = ref("");
+let waitTimer = null;
+const stopWaiting = () => {
+    clearTimeout(waitTimer);
+    waiting.value = false;
+};
+if (typeof window !== "undefined") {
+    router.on("start", (event) => {
+        if (event.detail.visit.method !== "get" || event.detail.visit.only?.length) return;
+        clearTimeout(waitTimer);
+        target.value = new URL(event.detail.visit.url).pathname.replace(/\/+$/, "").split("/").slice(3, 4)[0] ?? "";
+        waitTimer = setTimeout(() => (waiting.value = true), 300);
+    });
+    router.on("finish", stopWaiting);
+}
+const skeletonTitle = computed(() => ({ "": "Home", overview: "Traffic" })[target.value] ?? target.value[0].toUpperCase() + target.value.slice(1));
 </script>
 <template>
     <template v-if="!p.auth || p.screen === 'install'">
@@ -114,8 +142,10 @@ watch(
     </template>
     <template v-else>
         <PageLoadError v-if="screenError" :error="screenError" :title="isChunkLoadError(screenError) ? undefined : 'This page could not be shown'" />
+        <ScreenSkeleton v-else-if="waiting && p.period && p.siteLinks" :title="skeletonTitle" :period="p.period" :today="p.today" :site-links="p.siteLinks" />
         <template v-else-if="p.screen === 'sites.show'"
-            ><ReportPage
+            ><TrafficPage v-if="!p.section || p.section === 'overview'" :key="p.website.id + ':overview'" v-bind="p" /><SourcesPage v-else-if="p.section === 'sources'" :key="p.website.id + ':sources'" v-bind="p" /><CountriesPage v-else-if="p.section === 'countries'" :key="p.website.id + ':countries'" v-bind="p" /><CampaignsPage v-else-if="p.section === 'campaigns'" :key="p.website.id + ':campaigns'" v-bind="p" /><EventsPage v-else-if="p.section === 'events'" :key="p.website.id + ':events'" v-bind="p" /><DimensionPage v-else-if="['pages', 'devices'].includes(p.section)" :key="p.website.id + ':' + p.section" v-bind="p" /><SessionsPage v-else-if="p.section === 'sessions'" :key="p.website.id + ':sessions'" v-bind="p" /><RealtimePage v-else-if="p.section === 'realtime'" :key="p.website.id + ':realtime'" v-bind="p" /><ReportPage
+                v-else
                 :key="p.website.id + ':' + (p.section || 'overview')"
                 v-bind="p"
             /><ModuleSlot name="site.report.after" v-bind="p"
@@ -143,7 +173,8 @@ watch(
         <TeamPage v-else-if="p.screen === 'sites.team'" v-bind="p" />
         <InvitationPage v-else-if="p.screen === 'invitation'" v-bind="p" />
         <FunnelsPage v-else-if="p.screen === 'funnels'" v-bind="p" />
-        <JourneyPage v-else-if="['funnel.report','journeys'].includes(p.screen)" :key="p.funnel?.id || 'journeys'" v-bind="p" />
+        <FunnelReportPage v-else-if="p.screen === 'funnel.report'" :key="p.funnel?.id" v-bind="p" />
+        <JourneysPage v-else-if="p.screen === 'journeys'" key="journeys" v-bind="p" />
         <GoalsPage v-else-if="p.screen === 'goals'" v-bind="p" />
         <GoalReport v-else-if="p.screen === 'goal.report'" :key="p.goal?.id" v-bind="p" />
         <EventPropertiesPage v-else-if="p.screen === 'event.properties'" v-bind="p" />

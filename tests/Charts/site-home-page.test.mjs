@@ -42,13 +42,16 @@ const base = () => ({
     report: { totals: { pageviews: 5000, sessions: 2000, custom_events: 30 }, freshness: { pending: false }, availability: { sessions: "available" } },
     series,
     comparison: { totals: { pageviews: 4000, sessions: 2000, custom_events: 10 }, series, reliability: { pageviews: { percent_allowed: true, reason: null }, sessions: { percent_allowed: true, reason: null }, custom_events: { percent_allowed: true, reason: null } } },
-    sources: [{ value: "google.com", label: "google.com", count: 2000, category: "other" }, { value: "chatgpt", label: "ChatGPT", count: 500, category: "ai", provider: "chatgpt" }],
+    channels: [
+        { key: "search", label: "Search", count: 2000, share: 80, previous: 1000, change: 100, series: [{ date: "2026-11-01", count: 400 }, { date: "2026-11-02", count: 500 }] },
+        { key: "ai", label: "AI assistants", count: 500, share: 20, previous: 0, change: null, series: [{ date: "2026-11-01", count: 100 }, { date: "2026-11-02", count: 100 }] },
+    ],
+    topPages: [{ value: "/", count: 100, previous: 80, change: 25 }, { value: "/pricing", count: 50, previous: 50, change: 0 }],
+    pagesPerSession: { value: 2.13, previous: 2.0, change: 7, percent_allowed: true, reason: null },
+    worth: null,
     countries: [{ value: "FR", count: 3000 }, { value: "DE", count: 500 }],
     countryCount: 2,
-    now: { events: 12, pageviews: 10, minutes: Array.from({ length: 30 }, (_, minute) => minute % 5), feed: [{ age: 0, label: "/pricing", source: "direct" }, { age: 3, label: "/compare", source: "github" }] },
-    goal: { id: 4, name: "Core downloaded", url: "/sites/1/goals/4", hits: 40, conversions: 38, rate: 1.9 },
     funnels: { count: 2, first: { name: "Discover to download", url: "/sites/1/funnels/4", conversion_rate: 24.3, steps: [{ label: "/pricing", count: 100 }, { label: "/signup", count: 50 }, { label: "signup", count: 24 }] } },
-    changed: { value: "newsletter", label: "Newsletter", direction: "up", delta: 120, percent: 200, is_new: false, current: 180, previous: 60 },
 });
 
 async function render(extra = {}) {
@@ -61,115 +64,77 @@ async function render(extra = {}) {
     return renderToString(app);
 }
 
-test("the home leads with the figure of the period and says how it moved against the one before", async () => {
+test("the strip leads with the figures of the period, pageviews marked and pressed first", async () => {
     const html = await render();
 
-    assert.match(html, /class="sh-big">5,000</);
-    assert.match(html, /<b class="is-up">(?:(?!<\/b>).)*25 %<\/b>\s*vs previous period(?:<!--\[-->)? · 4,000/s);
-    assert.doesNotMatch(html, /<h1/, "the site is named by the bar, the page has no title of its own");
+    assert.match(html, /<h1>Home<\/h1>/);
+    assert.match(html, /Nov 1 to Nov 5, vs previous 5 days/);
+    assert.match(html, /is-active[^>]*aria-pressed="true"[^>]*>(?:(?!<\/button>).)*Pageviews(?:(?!<\/button>).)*5,000(?:(?!<\/button>).)*\+25\u00a0%/s);
+    assert.match(html, /Pages \/ session(?:(?!<\/button>|<\/div>).)*2\.13(?:(?!<\/div>).)*\+7/s);
+    assert.match(html, /<h2>Pageviews per day<\/h2>/);
 });
 
-test("the label of the hero says what and for how long, and leads to the overview", async () => {
-    assert.match(await render(), /<a[^>]*href="\/sites\/1\/overview\?[^"]*"[^>]*>Pageviews · last 5 days<\/a>/);
-});
-
-test("the three metrics are buttons that switch the chart, pageviews pressed first", async () => {
+test("the period switch offers 24H, 7D, 30D and 12M and the filter reads + Filter", async () => {
     const html = await render();
 
-    assert.match(html, /class="sh-met"[^>]*aria-pressed="true"[^>]*><small>Pageviews</);
-    assert.equal((html.match(/class="sh-met"/g) ?? []).length, 3);
-    assert.match(html, /<small>Events<\/small>/);
+    for (const label of ["24H", "7D", "30D", "12M"]) assert.match(html, new RegExp(`>${label}<`));
+    assert.match(html, /\+ Filter/);
 });
 
-test("every tile is a link to its full report", async () => {
+test("the map tints the countries and the sources are channels with their share", async () => {
     const html = await render();
 
-    for (const href of ["/sites/1/overview", "/sites/1/realtime", "/sites/1/countries", "/sites/1/sources", "/sites/1/funnels/4", "/sites/1/goals/4"]) {
-        assert.match(html, new RegExp(`<a[^>]*href="${href}(\\?[^"]*)?"`), `a tile links to ${href}`);
-    }
+    assert.match(html, /15|2 countries/);
+    assert.match(html, /<h2>Where they are<\/h2>/);
+    assert.match(html, /Fewer/);
+    assert.match(html, /Search/);
+    assert.match(html, /80\u00a0%/);
+    assert.match(html, /AI assistants/);
 });
 
-test("the right now tile counts the pageviews of the last half hour, draws a bar per minute and lists the latest lines", async () => {
+test("the pages are ranked with their change", async () => {
     const html = await render();
 
-    assert.match(html, /class="sh-now">10</);
-    assert.equal((html.match(/class="sh-bar"/g) ?? []).length, 30);
-    assert.match(html, /<li class="is-new"><span>now<\/span><span>\/pricing<\/span><span>direct<\/span><\/li>/);
-    assert.match(html, /<span>3 min<\/span><span>\/compare<\/span><span>github<\/span>/);
+    assert.match(html, /<h2>Pages<\/h2>/);
+    assert.match(html, /\/pricing/);
+    assert.match(html, /\+25\u00a0%/);
 });
 
-test("the map draws the land in dots and a bubble per country, with the largest shares listed under it", async () => {
+test("the funnel shows its conversion and its steps, or says it is not calculated", async () => {
     const html = await render();
+    assert.match(html, /<h2>Discover to download<\/h2>/);
+    assert.match(html, /24\.3\u00a0%<\/b> convert/);
+    assert.match(html, /\/signup/);
 
-    assert.match(html, /<path d="M[^"]*" class="sh-land"/);
-    assert.equal((html.match(/class="sh-bubble"/g) ?? []).length, 2);
-    assert.match(html, /<b>60 %<\/b><span>France<\/span>/);
-    assert.match(html, /2 countries/);
+    const waiting = await render({ funnels: { count: 1, first: { name: "Discover to download", url: "/sites/1/funnels/4", conversion_rate: null, steps: [] } } });
+    assert.match(waiting, /Not calculated for this period/);
 });
 
-test("sources are shown by group, with their share and the total attributed pageviews", async () => {
-    const html = await render();
+test("worth knowing appears only when the server found something to say", async () => {
+    assert.doesNotMatch(await render(), /Worth knowing/);
+    const html = await render({ worth: { key: "growing-source", title: "google.com drives the growth", body: "427 more views.", chart: { type: "steps", series: [{ key: "current", label: "This period", data: [{ date: "a", count: 1 }, { date: "b", count: 3 }] }], legend: [{ key: "current", label: "This period" }] }, action: { label: "Filter on google.com", url: "/sites/1/overview?x=1" } } });
 
-    assert.match(html, /Search<b>80 %<\/b>/);
-    assert.match(html, /AI assistants<b>20 %<\/b>/);
-    assert.match(html, /<em>2,500<\/em>/);
+    assert.match(html, /Worth knowing/);
+    assert.match(html, /google\.com drives the growth/);
+    assert.match(html, /href="\/sites\/1\/overview\?x=1"/);
 });
 
-test("the funnel tile shows the conversion and one bar per step", async () => {
-    const html = await render();
+test("without a comparison the figures carry no percentage and no previous line", async () => {
+    const html = await render({ comparison: undefined, period: { from: "2026-11-01", to: "2026-11-05", compare: null }, topPages: [{ value: "/", count: 100, previous: null, change: null }], pagesPerSession: { value: 2.13, previous: null, change: null, percent_allowed: false, reason: "no_comparison" }, channels: [] });
 
-    assert.match(html, /class="sh-fbig">24\.3 %<small>converted/);
-    const steps = html.match(/<div class="sh-steps">.*?<\/section>/s)[0];
-    assert.equal((steps.match(/<i style="height:\d+px;"><\/i>/g) ?? []).length, 3);
-    assert.match(steps, /<span>\/pricing<\/span>/);
-});
-
-test("a funnel that is not calculated for the period says so instead of guessing", async () => {
-    const html = await render({ funnels: { count: 1, first: { name: "Trial", url: "/sites/1/funnels/4", conversion_rate: null, steps: [] } } });
-
-    assert.match(html, /Not calculated/);
-    assert.doesNotMatch(html, /converted/);
-});
-
-test("the goal ring is filled by the rate of the goal", async () => {
-    const html = await render();
-
-    assert.match(html, /<b>1\.9%<\/b>/);
-    assert.match(html, /stroke-dasharray="5\.3 276\.5"/);
-    assert.match(html, /<h3>Core downloaded<\/h3>/);
-});
-
-test("the sentence of what changed names the value and the move, or the tile says why it has none", async () => {
-    assert.match(await render(), /<b>Newsletter<\/b>\s*brought 120 more pageviews, up 200 %\./);
-    assert.match(await render({ changed: null }), /No source moved enough/);
-    assert.match(await render({ changed: null, comparison: undefined, period: { from: "2026-11-01", to: "2026-11-05", compare: null } }), /Turn on Compare/);
-});
-
-test("a site without a goal invites to define one, and without a funnel to build one", async () => {
-    const html = await render({ goal: null, funnels: { count: 0, first: null } });
-
-    assert.match(html, /Set a goal/);
-    assert.match(html, /Build a funnel/);
-    assert.doesNotMatch(html, /Core downloaded|Discover to download/);
-});
-
-test("without a comparison the figures carry no percentage", async () => {
-    const html = await render({ comparison: undefined, period: { from: "2026-11-01", to: "2026-11-05", compare: null } });
-
-    assert.doesNotMatch(html, /vs previous|25 %<\/b>/);
+    assert.doesNotMatch(html, /vs previous|\+25\u00a0%<\/span>|Previous<\/div>/);
 });
 
 test("a site that never received an event says so instead of drawing an empty chart", async () => {
-    const html = await render({ website: { ...base().website, first_collected_at: null, is_demo: false }, report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: false }, availability: { sessions: "available" } }, series: [], sources: [], countries: [], countryCount: 0, comparison: undefined, now: { events: 0, pageviews: 0, minutes: Array(30).fill(0), feed: [] } });
+    const html = await render({ website: { ...base().website, first_collected_at: null, is_demo: false }, report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: false }, availability: { sessions: "available" } }, series: [], channels: [], topPages: [], countries: [], countryCount: 0, comparison: undefined });
 
     assert.match(html, /Waiting for the first event/);
     assert.match(html, /\/sites\/1\/tracking/);
-    assert.match(html, /Nothing in the last 30 minutes/);
 });
 
 test("a client, who has no tracking setup to open, reads the waiting and silent states without a button", async () => {
     const clientLinks = { ...siteLinks, tracking: null, verify: null };
-    const empty = { report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: false }, availability: { sessions: "available" } }, series: [], sources: [], countries: [], countryCount: 0, comparison: undefined, now: { events: 0, pageviews: 0, minutes: Array(30).fill(0), feed: [] } };
+    const empty = { report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: false }, availability: { sessions: "available" } }, series: [], channels: [], topPages: [], countries: [], countryCount: 0, comparison: undefined };
 
     const waiting = await render({ ...empty, siteLinks: clientLinks, website: { ...base().website, first_collected_at: null } });
     assert.match(waiting, /Waiting for the first event/);
@@ -181,28 +146,9 @@ test("a client, who has no tracking setup to open, reads the waiting and silent 
     assert.doesNotMatch(silent, /Installation check/);
 });
 
-test("a site whose first visits wait for the consolidation says so instead of a bare zero", async () => {
-    const html = await render({ report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: true }, availability: { sessions: "available" } }, comparison: undefined });
+test("a measurement without sessions says so in the strip instead of a zero", async () => {
+    const html = await render({ report: { totals: { pageviews: 5000, sessions: null, custom_events: 30 }, freshness: { pending: false }, availability: { sessions: "unavailable" } }, pagesPerSession: { value: null, percent_allowed: false, reason: "unavailable" } });
 
-    assert.match(html, /data-first-figures[^>]*>Visits received\. They are counted at the next consolidation/);
-    const settled = await render({ report: { totals: { pageviews: 0, sessions: 0, custom_events: 0 }, freshness: { pending: false }, availability: { sessions: "available" } }, comparison: undefined });
-    assert.doesNotMatch(settled, /data-first-figures/);
-});
-
-test("the tiles offer to ask about them only when an active module answers questions", async () => {
-    const { askState } = await server.ssrLoadModule("/resources/js/ask.mjs");
-    assert.doesNotMatch(await render(), /Ask about/);
-
-    askState.module = "assistant";
-    askState.handler = () => true;
-    try {
-        assert.doesNotMatch(await render({ modules: { active: [] } }), /Ask about/, "the module is off for this site");
-        const html = await render({ modules: { active: ["assistant"] } });
-        for (const card of ["traffic", "countries", "sources", "funnel", "goal"]) {
-            assert.match(html, new RegExp(`aria-label="Ask about the ${card}`));
-        }
-    } finally {
-        askState.module = null;
-        askState.handler = null;
-    }
+    assert.match(html, /Unavailable on this site/);
+    assert.doesNotMatch(html, /Sessions<i/);
 });

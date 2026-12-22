@@ -27,7 +27,8 @@ class DimensionReports
      */
     public const SESSION_DIMENSIONS = ['entry_path', 'exit_path'];
 
-    private function dimensionExpression(string $type): string
+    /** @internal shared with RowTrends */
+    public function dimensionExpression(string $type): string
     {
         if ($type !== 'source') {
             return 'dimension_value';
@@ -41,7 +42,8 @@ class DimensionReports
         return $expression.' ELSE dimension_value END';
     }
 
-    private function dimensionQuery(Website $site, array $period, string $type, ?string $value): Builder
+    /** @internal shared with RowTrends */
+    public function dimensionQuery(Website $site, array $period, string $type, ?string $value): Builder
     {
         $query = DB::table('stats_dimension_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$period['from'], $period['to']])->where('dimension_type', $type);
         if (! empty($period['filters']) && in_array($type, self::SESSION_DIMENSIONS, true)) {

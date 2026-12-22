@@ -77,7 +77,7 @@ test("the menu hides API access from anyone who cannot manage tokens", async () 
     const html = await render(props({ canManageApiTokens: false }));
     const bar = html.slice(0, html.indexOf("<main"));
 
-    assert.ok(bar.includes("perysee-sections"));
+    assert.ok(bar.includes(`class="sidebar"`));
     assert.doesNotMatch(bar, /API access/);
     assert.doesNotMatch(html, /href="[^"]*api-tokens"/);
 });

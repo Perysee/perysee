@@ -13,6 +13,8 @@
 
 namespace App\Analytics\Reporting;
 
+use App\Analytics\Insights\FunnelWorth;
+use App\Analytics\Insights\JourneyWorth;
 use App\Analytics\InstanceHealth;
 use App\Models\Website;
 use Illuminate\Support\Carbon;
@@ -73,6 +75,17 @@ class JourneyReports
         return null;
     }
 
+    /** The "Worth knowing" card stored with a finished report, or null (not finished, too little data, older report). */
+    public function worth(?object $report): ?array
+    {
+        if (! $report || ! $report->result) {
+            return null;
+        }
+        $result = json_decode($report->result, true, flags: JSON_THROW_ON_ERROR);
+
+        return $result['worth'] ?? null;
+    }
+
     public function publicStatus(object $report): array
     {
         return ['id' => $report->id, 'status' => $report->status, 'scanned_events' => $report->scanned, 'excluded_sessions' => $report->excluded, 'updated_at' => $report->updated_at, 'error' => $report->error, 'data' => $report->result ? json_decode($report->result, true, flags: JSON_THROW_ON_ERROR) : null];
@@ -98,6 +111,8 @@ class JourneyReports
                     return true;
                 }
                 $payload = json_decode($report->payload, true, flags: JSON_THROW_ON_ERROR);
+                // The site's time zone is read at calculation time (days of the daily series); it is not part of the request.
+                $payload['timezone'] = $site->timezone ?: 'UTC';
                 $updates = ['updated_at' => now('UTC')];
                 if ($report->status === 'scanning') {
                     $start = Carbon::parse($payload['from'], 'UTC')->subDay();
@@ -138,13 +153,36 @@ class JourneyReports
                         $days = (int) app(InstanceHealth::class)->get('raw_retention_days', config('perysee.raw_retention_days', 90));
                         $partial = Carbon::parse($payload['from'], 'UTC')->subDay()->lt(now('UTC')->subDays($days));
                         $result['coverage'] = ['status' => $partial || $excluded ? 'partial' : 'available', 'excluded_sessions' => $excluded, 'raw_retention_days' => $days, 'message' => 'Based on retained session events. Truncated sessions are excluded; past purged sequences cannot be reconstructed.'];
+                        $notes = [];
+                        if ($excluded) {
+                            $notes[] = __(':count sessions were left out: they are longer than :cap events or began before the retained events.', ['count' => number_format($excluded), 'cap' => number_format(10000)]);
+                        }
+                        if ($partial) {
+                            $notes[] = __('The period reaches back before the retained raw events (:days days), so earlier sessions are missing.', ['days' => $days]);
+                        }
+                        if (($result['limit_sessions'] ?? 0) > 0) {
+                            $notes[] = __(':count sessions go beyond eight actions and are shown as "Depth limit".', ['count' => number_format($result['limit_sessions'])]);
+                        }
+                        $result['coverage']['notes'] = $notes;
                         if ($partial || $excluded) {
                             $result['conversion_rate'] = null;
                             foreach ($result['steps'] as &$step) {
                                 $step['rate'] = null;
                             }
                             unset($step);
+                            if ($payload['kind'] === 'funnel') {
+                                $result['daily']['average'] = null;
+                                foreach (['daily' => 'series', 'by_channel' => null, 'by_device' => null] as $group => $inner) {
+                                    $rows = $inner ? $result[$group][$inner] : $result[$group];
+                                    foreach ($rows as &$row) {
+                                        $row['rate'] = null;
+                                    }
+                                    unset($row);
+                                    $inner ? $result[$group][$inner] = $rows : $result[$group] = $rows;
+                                }
+                            }
                         }
+                        $result['worth'] = $payload['kind'] === 'funnel' ? app(FunnelWorth::class)->for($site, $payload, $result) : app(JourneyWorth::class)->for($site, $payload, (int) $result['entries'], $state['paths'] ?? []);
                         $updates['result'] = json_encode($result, JSON_THROW_ON_ERROR);
                         $updates['status'] = 'ready';
                         $updates['state'] = null;

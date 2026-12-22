@@ -98,7 +98,7 @@ class ComparisonReportTest extends TestCase
         $this->day($site, '2026-10-13', 4);
         $range = '?from=2026-10-18&to=2026-10-24';
 
-        $this->get('/sites/'.$site->id.'/overview'.$range)->assertOk()->assertInertia(fn (Assert $page) => $page->missing('comparison'));
+        $this->get('/sites/'.$site->id.'/overview'.$range.'&compare=off')->assertOk()->assertInertia(fn (Assert $page) => $page->missing('comparison'));
         $this->get('/sites/'.$site->id.'/overview'.$range.'&compare=previous')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('comparison.period.from', '2026-10-11')
             ->where('comparison.period.to', '2026-10-17')
@@ -374,11 +374,11 @@ class ComparisonReportTest extends TestCase
         $url = '/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24';
         $this->get($url)->assertOk();
 
-        $off = count($this->queriesDuring(fn () => $this->get($url)->assertOk()));
+        $off = count($this->queriesDuring(fn () => $this->get($url.'&compare=off')->assertOk()));
         $on = count($this->queriesDuring(fn () => $this->get($url.'&compare=previous')->assertOk()));
         $this->assertLessThanOrEqual(4, $on - $off, 'Comparing added '.($on - $off).' queries.');
 
-        $hourlyOff = count($this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'/overview?from=2026-10-20&to=2026-10-20')->assertOk()));
+        $hourlyOff = count($this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'/overview?from=2026-10-20&to=2026-10-20&compare=off')->assertOk()));
         $hourlyOn = count($this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'/overview?from=2026-10-20&to=2026-10-20&compare=previous')->assertOk()));
         $this->assertLessThanOrEqual(4, $hourlyOn - $hourlyOff, 'Comparing one day added '.($hourlyOn - $hourlyOff).' queries.');
     }
@@ -391,7 +391,7 @@ class ComparisonReportTest extends TestCase
             $mock->shouldNotReceive('previousPeriod');
         });
 
-        $queries = $this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24')->assertOk());
+        $queries = $this->queriesDuring(fn () => $this->get('/sites/'.$site->id.'/overview?from=2026-10-18&to=2026-10-24&compare=off')->assertOk());
 
         foreach ($queries as $query) {
             $this->assertNotContains('2026-10-11', $query['bindings'], 'A query read the previous period: '.$query['sql']);

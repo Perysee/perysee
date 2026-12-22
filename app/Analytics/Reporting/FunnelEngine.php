@@ -13,12 +13,22 @@
 
 namespace App\Analytics\Reporting;
 
+use App\Analytics\Insights\FunnelChannelResolver;
+use App\Analytics\Insights\FunnelChannels;
 use App\Goals\PathMatcher;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
 class FunnelEngine
 {
+    /** Device types of the breakdown; anything else is counted as unknown. */
+    public const DEVICES = ['desktop', 'mobile', 'tablet', 'unknown'];
+
+    /** Paths kept in the result of a journey report, most common first. */
+    public const TOP_PATHS = 8;
+
+    private ?FunnelChannelResolver $channels = null;
+
     public function consume(array &$state, array $events, array $payload): void
     {
         if ($events === []) {
@@ -59,10 +69,12 @@ class FunnelEngine
                     $index++;
                 }
             }
-            if ($index < count($payload['steps'])) {
+            $completed = $index >= count($payload['steps']);
+            if (! $completed) {
                 $key = $closed ? 'abandoned' : 'pending';
                 $state[$key][$index - 1] = ($state[$key][$index - 1] ?? 0) + 1;
             }
+            $this->tally($state, $first, $payload, $completed, ! $completed && ! $closed);
         } else {
             $actions = array_slice(array_values(array_filter(array_slice($events, $entry), fn ($event) => Carbon::parse($event['received_at'], 'UTC')->lte($deadline))), 0, 9);
             $path = array_map(fn ($event) => $event['event_type'] === 1 ? $event['path'] : 'Event: '.$event['event_name'], array_slice($actions, 0, 8));
@@ -72,6 +84,28 @@ class FunnelEngine
             if (count($state['paths']) > 25000) {
                 throw new RuntimeException('Too many distinct paths. Choose a shorter period or narrower segment.');
             }
+        }
+    }
+
+    /**
+     * Counts the entry of a session by its entry day (site time zone), channel and device type, in the same pass
+     * as the steps. Each cell is [entries, conversions, pending].
+     */
+    private function tally(array &$state, array $first, array $payload, bool $completed, bool $pending): void
+    {
+        $zone = $payload['timezone'] ?? 'UTC';
+        $day = Carbon::parse($first['received_at'], 'UTC')->setTimezone($zone)->toDateString();
+        $values = app(Filters::class)->values((object) ($first + ['dimensions_available' => false, 'geo_available' => false, 'source_value' => null, 'referrer_host' => null, 'device_type' => null, 'device_brand' => null, 'browser_name' => null, 'country_code' => null, 'utm_campaign' => null, 'utm_source' => null, 'utm_medium' => null, 'event_name' => null]));
+        $cells = [['daily', $day]];
+        if ($values['source'] !== null) {
+            $this->channels ??= FunnelChannels::resolver();
+            $cells[] = ['channels', $this->channels->channelOf((string) $values['source'])];
+        }
+        $device = in_array($values['device'], self::DEVICES, true) ? $values['device'] : 'unknown';
+        $cells[] = ['devices', $device];
+        foreach ($cells as [$group, $key]) {
+            $cell = $state[$group][$key] ?? [0, 0, 0];
+            $state[$group][$key] = [$cell[0] + 1, $cell[1] + ($completed ? 1 : 0), $cell[2] + ($pending ? 1 : 0)];
         }
     }
 
@@ -106,7 +140,17 @@ class FunnelEngine
             $conversions = $state['counts'][count($payload['steps']) - 1] ?? 0;
             $pending = array_sum($state['pending'] ?? []);
 
-            return ['entries' => $entries, 'conversions' => $conversions, 'pending' => $pending, 'conversion_rate' => $entries > $pending ? round(100 * $conversions / ($entries - $pending), 2) : null, 'steps' => $steps, 'nodes' => $nodes, 'links' => $links];
+            $lost = [];
+            foreach ($steps as $i => $step) {
+                $lost[] = ['label' => $step['label'], 'lost' => $step['abandoned']];
+            }
+            $rate = $entries > $pending ? round(100 * $conversions / ($entries - $pending), 2) : null;
+
+            return ['entries' => $entries, 'conversions' => $conversions, 'pending' => $pending, 'conversion_rate' => $rate, 'steps' => $steps, 'nodes' => $nodes, 'links' => $links,
+                'entered' => $entries, 'completed' => $conversions, 'lost_per_step' => $lost,
+                'daily' => ['average' => $rate, 'series' => $this->dailySeries($state['daily'] ?? [], $payload)],
+                'by_channel' => $this->breakdown($state['channels'] ?? [], FunnelChannelResolver::CHANNELS, fn (string $key): string => __($key)),
+                'by_device' => $this->breakdown($state['devices'] ?? [], self::DEVICES, fn (string $key): string => __(ucfirst($key)))];
         }
         $paths = [];
         foreach ($state['paths'] ?? [] as $path => $count) {
@@ -149,6 +193,77 @@ class FunnelEngine
         };
         $visit($paths, 'root', 1);
 
-        return ['entries' => $entries, 'steps' => [], 'nodes' => $nodes, 'links' => $links];
+        return ['entries' => $entries, 'steps' => [], 'nodes' => $nodes, 'links' => $links, 'paths' => $this->topPaths($paths, $entries), 'limit_sessions' => array_sum(array_map(fn (array $row): int => end($row['path']) === ':limit' ? $row['count'] : 0, $paths))];
+    }
+
+    private function rate(int $entries, int $conversions, int $pending): ?float
+    {
+        return $entries > $pending ? round(100 * $conversions / ($entries - $pending), 2) : null;
+    }
+
+    /**
+     * One point per local day of the period, in order, also for days without entry. A day is the day the session entered the funnel.
+     *
+     * @param  array<string, array{int, int, int}>  $days
+     * @return list<array{date: string, entries: int, conversions: int, rate: float|null}>
+     */
+    private function dailySeries(array $days, array $payload): array
+    {
+        $zone = $payload['timezone'] ?? 'UTC';
+        $day = Carbon::parse($payload['from'], 'UTC')->setTimezone($zone)->startOfDay();
+        $end = Carbon::parse($payload['to'], 'UTC')->setTimezone($zone);
+        $series = [];
+        for ($i = 0; $day->lt($end) && $i < 1100; $i++, $day->addDay()) {
+            [$entries, $conversions, $pending] = $days[$day->toDateString()] ?? [0, 0, 0];
+            $series[] = ['date' => $day->toDateString(), 'entries' => $entries, 'conversions' => $conversions, 'rate' => $this->rate($entries, $conversions, $pending)];
+        }
+
+        return $series;
+    }
+
+    /**
+     * @param  array<string, array{int, int, int}>  $cells
+     * @param  list<string>  $order
+     * @return list<array{key: string, label: string, entries: int, conversions: int, rate: float|null}>
+     */
+    private function breakdown(array $cells, array $order, callable $label): array
+    {
+        $rows = [];
+        foreach ($order as $key) {
+            if (! isset($cells[$key]) || $cells[$key][0] === 0) {
+                continue;
+            }
+            [$entries, $conversions, $pending] = $cells[$key];
+            $rows[] = ['key' => $key, 'label' => $label($key), 'entries' => $entries, 'conversions' => $conversions, 'rate' => $this->rate($entries, $conversions, $pending)];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The most common full paths, longest path first among equals. A path ends with the action it stops at: the
+     * end is "left" (the session stopped), "in_progress" (still open) or "limit" (more than eight actions).
+     *
+     * @param  list<array{path: list<string>, count: int}>  $paths
+     * @return list<array{labels: list<string>, steps: list<array{type: string, value: string}>, end: string, count: int, share: float}>
+     */
+    private function topPaths(array $paths, int $entries): array
+    {
+        usort($paths, fn (array $a, array $b): int => [$b['count'], count($b['path'])] <=> [$a['count'], count($a['path'])]);
+        $top = [];
+        foreach (array_slice($paths, 0, self::TOP_PATHS) as $row) {
+            $marker = (string) array_pop($row['path']);
+            $steps = array_map(fn (string $action): array => str_starts_with($action, 'Event: ') ? ['type' => 'event', 'value' => substr($action, 7)] : ['type' => 'path', 'value' => $action], $row['path']);
+            $labels = array_map(fn (array $step): string => $step['value'], $steps);
+            $end = match ($marker) {
+                ':exit' => 'left', ':pending' => 'in_progress', default => 'limit'
+            };
+            $labels[] = match ($end) {
+                'left' => __('Left'), 'in_progress' => __('In progress'), default => __('Depth limit')
+            };
+            $top[] = ['labels' => $labels, 'steps' => $steps, 'end' => $end, 'count' => $row['count'], 'share' => $entries ? round(100 * $row['count'] / $entries, 1) : 0.0];
+        }
+
+        return $top;
     }
 }
