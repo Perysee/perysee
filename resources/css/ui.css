@@ -915,6 +915,7 @@ a.rank-row:focus-visible {
 /* Funnel steps */
 .funnel-steps {
     display: block;
+    max-width: 340px;
 }
 .fs-label {
     font-size: 11px;
@@ -2506,4 +2507,16 @@ a.fn-row:focus-visible {
 .report-head > .report-filters {
     order: 3;
     flex-basis: 100%;
+}
+
+@media (max-width: 640px) {
+    .strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .strip-cell {
+        border-bottom: 1px solid var(--line);
+    }
+    .strip-figure {
+        font-size: 26px;
+    }
 }
