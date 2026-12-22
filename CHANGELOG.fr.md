@@ -8,6 +8,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Changements
 
+- Les objectifs, les tunnels et les parcours s’ouvrent sur les 30 derniers jours comme les autres rapports ; le champ de recherche de la palette, les avatars de l’équipe, les libellés du flux de sessions et les pages des propriétés d’événement et de la vérification d’installation sont harmonisés avec la nouvelle interface.
 - La barre du haut laisse place à une barre latérale avec les rapports d’un site, le sélecteur de site, la recherche et le compte, et les pages s’ouvrent dans une seule feuille. Les thèmes clair et sombre partagent les couleurs du site web. La bascule de thème se trouve à côté de l’icône des réglages, en bas de la barre latérale.
 - Le tunnel montre ses étapes en escalier, avec les sessions perdues à chaque étape hachurées, son taux de conversion jour par jour et ses résultats par source et par appareil. Un parcours dessine son flux en rubans proportionnels et liste les chemins les plus fréquents ; les deux ont une carte « À savoir ».
 - Les graphiques, la carte, les barres et la carte « À savoir » suivent la couleur d’accent d’une instance en marque blanche au lieu de rester bleus.

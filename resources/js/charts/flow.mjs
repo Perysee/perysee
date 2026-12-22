@@ -10,6 +10,8 @@
  */
 
 const BAR = 14;
+// Height of a label (name and figures), below which two nodes of a column would write over each other.
+const LABEL_HEIGHT = 38;
 const GAP = 12;
 const ORDER = { step: 0, exit: 1, abandoned: 1, pending: 2 };
 
@@ -41,7 +43,8 @@ export function flowLayout(report, { width, height }) {
             node.h = Math.max(2, node.value * unit);
             node.y = y;
             node.share = Math.round((node.value / total) * 100);
-            y += node.h + GAP;
+            // A thin node still has to leave room for its two lines of label.
+            y += Math.max(node.h, LABEL_HEIGHT) + GAP;
         }
     }
 

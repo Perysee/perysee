@@ -12,6 +12,7 @@
 import { confirmAction } from "../confirm.mjs";
 import { computed, ref } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
+import { initials } from "../site-avatar.mjs";
 const props = defineProps([
     "website",
     "siteLinks",
@@ -98,7 +99,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
         <ul class="settings-rows">
             <li v-for="member in members" :key="member.id">
                 <div class="flex min-w-0 items-center gap-3">
-                    <UAvatar :alt="member.name" size="md" />
+                    <UAvatar :alt="member.name" :text="initials(member.name)" size="md" />
                     <div class="min-w-0">
                         <p class="text-sm font-medium truncate">{{ member.name }}<span v-if="member.you" class="text-muted font-normal"> (you)</span></p>
                         <p class="text-xs text-muted truncate">{{ member.email }}</p>

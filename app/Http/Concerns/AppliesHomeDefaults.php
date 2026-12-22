@@ -29,4 +29,12 @@ trait AppliesHomeDefaults
             $request->query->remove('compare');
         }
     }
+
+    /** Behaviour reports (goals, funnels, journeys) open on thirty days too, without any comparison. */
+    private function applyPeriodDefault(Request $request): void
+    {
+        if (! $request->hasAny(['period', 'from', 'to'])) {
+            $request->query->set('period', '30d');
+        }
+    }
 }
