@@ -15,6 +15,7 @@ export const LAYERS = ["#8CBAE8", "#4791DA", "#0066CC", "#004993"];
 /** The colour of each series of a card chart, in the order of its legend. */
 export function worthColors(chart) {
     const count = chart?.series?.length ?? 0;
+    if (chart?.type === "split") return chart.series.map((series) => ({ kept: "#0066CC", a: "#0066CC", b: "#4791DA", lost: "#3A465C" })[series.key] ?? "#4791DA");
     if (chart?.type === "steps") return ["#4791DA", "#5B6678"].slice(0, count);
     if (chart?.type === "stacked") return Array.from({ length: count }, (_, index) => LAYERS[Math.max(0, LAYERS.length - 1 - index)]);
 

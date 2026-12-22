@@ -9,6 +9,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 ### Changements
 
 - La barre du haut laisse place à une barre latérale avec les rapports d’un site, le sélecteur de site, la recherche et le compte, et les pages s’ouvrent dans une seule feuille. Les thèmes clair et sombre partagent les couleurs du site web. La bascule de thème se trouve à côté de l’icône des réglages, en bas de la barre latérale.
+- Le tunnel montre ses étapes en escalier, avec les sessions perdues à chaque étape hachurées, son taux de conversion jour par jour et ses résultats par source et par appareil. Un parcours dessine son flux en rubans proportionnels et liste les chemins les plus fréquents ; les deux ont une carte « À savoir ».
 
 ### Ajouts
 

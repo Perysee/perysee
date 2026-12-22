@@ -30,11 +30,13 @@ const props = defineProps({
     // The dimension of the CSV export: the table of a section, or the daily series when left out.
     exportDimension: { type: String, default: null },
     exportable: { type: Boolean, default: true },
+    // Added after the period in the subtitle, e.g. the steps of a funnel.
+    detail: { type: String, default: "" },
 });
 const page = usePage();
 const active = computed(() => presetOf(props.period, props.today));
 const comparing = computed(() => props.period.compare === "previous");
-const summary = computed(() => periodSummary(props.period, comparing.value));
+const summary = computed(() => periodSummary(props.period, comparing.value) + (props.detail ? `, ${props.detail}` : ""));
 const exportUrl = computed(() => (props.exportable && props.siteLinks.export ? queryUrl(props.siteLinks.export, { ...reportFilters(page.url), from: props.period.from, to: props.period.to, ...(props.exportDimension ? { dimension: props.exportDimension } : {}) }) : null));
 function pick(key) {
     const current = reportFilters(page.url);

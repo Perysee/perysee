@@ -1462,6 +1462,9 @@ a.goal-row:focus-visible {
     opacity: 0.5;
     cursor: not-allowed;
 }
+.dark .btn-solid {
+    color: #070b14;
+}
 .btn-solid:focus-visible {
     outline: 2px solid var(--blue);
     outline-offset: 2px;
@@ -1478,4 +1481,321 @@ a.goal-row:focus-visible {
     .goal-row svg {
         display: none;
     }
+}
+
+/* Funnel, rates, dot plot, flow */
+.funnel-big {
+    margin: 0;
+}
+.fb-plot {
+    position: relative;
+}
+.fb-plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.fb-line {
+    stroke: var(--blue);
+    stroke-width: 2;
+}
+.fb-hatch {
+    position: absolute;
+    background: repeating-linear-gradient(135deg, transparent 0 4px, var(--ghost) 4px 5px);
+    opacity: 0.7;
+}
+.fb-dot {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    margin: -5px 0 0 -10px;
+    box-sizing: content-box;
+    border: 2.5px solid var(--panel);
+    border-radius: 50%;
+    background: var(--blue);
+}
+.fb-note {
+    position: absolute;
+    margin: 18px 17px 0 0;
+    transform: translateX(-100%);
+    text-align: left;
+    line-height: 1.4;
+    font-size: 14px;
+    white-space: nowrap;
+}
+.fb-note b {
+    display: block;
+    font-weight: 500;
+}
+.fb-note span {
+    display: block;
+    color: var(--down);
+}
+.fb-steps {
+    position: relative;
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    height: 56px;
+}
+.fb-steps li {
+    position: absolute;
+    top: 0;
+}
+.fb-steps small {
+    display: block;
+    color: var(--dim);
+    font-size: 13px;
+}
+.fb-steps b {
+    display: block;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+.rate-steps {
+    margin: 0;
+}
+.rs-plot {
+    position: relative;
+    padding-right: 52px;
+}
+.rs-plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.rs-grid {
+    stroke: var(--line);
+    stroke-width: 1;
+}
+.rs-average {
+    stroke: var(--dim);
+    stroke-width: 1;
+}
+.rs-line {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 2;
+}
+.rs-tick {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: var(--dim);
+}
+.rs-axis {
+    display: flex;
+    justify-content: space-between;
+    padding-right: 52px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--dim);
+}
+.dotplot {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.dotplot li {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 14px;
+    height: 36px;
+}
+.dp-name small {
+    margin-left: 6px;
+    color: var(--dim);
+    font-size: 13px;
+}
+.dp-track {
+    position: relative;
+    height: 20px;
+}
+.dp-track::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--line);
+}
+.dp-mark {
+    position: absolute;
+    left: 50%;
+    top: 2px;
+    bottom: 2px;
+    width: 1px;
+    background: var(--dim);
+}
+.dp-dot {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    background: var(--ghost);
+}
+.dp-dot.is-up {
+    background: var(--blue);
+}
+.dp-dot.is-down {
+    background: var(--down);
+}
+.dotplot b {
+    text-align: right;
+    font-weight: 600;
+}
+
+.wsplit {
+    display: flex;
+    height: 44px;
+    margin: 18px 0 14px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.wsplit span {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 12px;
+    color: #fff;
+    font-size: 15px;
+}
+.wsplit span:last-child {
+    justify-content: flex-end;
+}
+.wsplit .is-lost {
+    background: repeating-linear-gradient(135deg, #1b2740 0 2px, #0d1627 2px 6px);
+}
+
+.notice {
+    margin: 16px 24px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--soft);
+    color: var(--text2);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.notice a {
+    margin-left: 6px;
+    color: var(--blue);
+}
+.notice.is-error {
+    border-color: var(--down);
+    color: var(--down);
+}
+.updated {
+    margin: 0;
+    padding: 14px 24px 22px;
+    color: var(--dim);
+    font-size: 13px;
+}
+.fn-version {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: var(--dim);
+}
+.fn-version select {
+    margin-left: 8px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+}
+.fn-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.jy-start {
+    display: flex;
+    gap: 12px;
+}
+.jy-start select,
+.jy-start input {
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+}
+.jy-start input {
+    flex: 1;
+    min-width: 0;
+}
+.jy-start .btn-solid {
+    height: 44px;
+    padding: 0 22px;
+}
+.flow {
+    position: relative;
+    margin-top: 8px;
+}
+.flow svg {
+    position: absolute;
+    left: 0;
+    top: 40px;
+    width: 100%;
+    overflow: visible;
+}
+.flow-on {
+    fill: var(--tint);
+}
+.flow-out {
+    fill: var(--soft);
+}
+.flow-col {
+    position: absolute;
+    top: 0;
+    font-size: 13px;
+    color: var(--dim);
+}
+.flow-node {
+    position: absolute;
+}
+.flow-node i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    background: var(--blue);
+}
+.flow-node.is-event i {
+    background: #00305e;
+}
+.flow-node.is-left i,
+.flow-node.is-pending i {
+    background: var(--ghost);
+}
+.flow-node span {
+    position: absolute;
+    left: 16px;
+    top: 4px;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+.flow-node b {
+    display: block;
+    font-weight: 600;
+    font-size: 15px;
+}
+.flow-node small {
+    display: block;
+    color: var(--dim);
+    font-size: 13px;
 }

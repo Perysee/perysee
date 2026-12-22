@@ -70,6 +70,8 @@ const PixelsPage = lazyScreen(() => import("../Components/PixelsPage.vue"));
 const EmailsPage = lazyScreen(() => import("../Components/EmailsPage.vue"));
 const EmailLinksPage = lazyScreen(() => import("../Components/EmailLinksPage.vue"));
 const ApiTokensPage = lazyScreen(() => import("../Components/ApiTokensPage.vue"));
+const FunnelReportPage = lazyScreen(() => import("../Components/FunnelReportPage.vue"));
+const JourneysPage = lazyScreen(() => import("../Components/JourneysPage.vue"));
 const FunnelsPage =lazyScreen(() => import("../Components/FunnelsPage.vue"));
 const JourneyPage = lazyScreen(() => import("../Components/JourneyPage.vue"));
 const GoalsPage = lazyScreen(() => import("../Components/GoalsPage.vue"));
@@ -149,7 +151,8 @@ watch(
         <TeamPage v-else-if="p.screen === 'sites.team'" v-bind="p" />
         <InvitationPage v-else-if="p.screen === 'invitation'" v-bind="p" />
         <FunnelsPage v-else-if="p.screen === 'funnels'" v-bind="p" />
-        <JourneyPage v-else-if="['funnel.report','journeys'].includes(p.screen)" :key="p.funnel?.id || 'journeys'" v-bind="p" />
+        <FunnelReportPage v-else-if="p.screen === 'funnel.report'" :key="p.funnel?.id" v-bind="p" />
+        <JourneysPage v-else-if="p.screen === 'journeys'" key="journeys" v-bind="p" />
         <GoalsPage v-else-if="p.screen === 'goals'" v-bind="p" />
         <GoalReport v-else-if="p.screen === 'goal.report'" :key="p.goal?.id" v-bind="p" />
         <EventPropertiesPage v-else-if="p.screen === 'event.properties'" v-bind="p" />
