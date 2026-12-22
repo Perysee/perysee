@@ -2588,27 +2588,8 @@ a.fn-row:focus-visible {
     line-height: 1.45;
 }
 
-/* Buttons and fields of the pages built on Nuxt UI: the buttons of the mockups (8 px radius, hairline border,
-   the main action solid and semibold). Fields keep an accessible border but take the 8 px radius. */
-.sheet button[data-slot="base"]:not([role="checkbox"]):not([role="radio"]):not([role="switch"]),
-.sheet a[data-slot="base"] {
-    border-radius: 8px;
-}
-.sheet button[data-slot="base"].ring-accented:not([role="checkbox"]):not([role="radio"]):not([role="switch"]),
-.sheet a[data-slot="base"].ring-accented {
-    --tw-ring-color: var(--line);
-    background: var(--panel);
-    color: var(--text);
-    font-weight: 500;
-}
-.sheet button[data-slot="base"].ring-accented:not([role="checkbox"]):not([role="radio"]):not([role="switch"]):hover:not(:disabled),
-.sheet a[data-slot="base"].ring-accented:hover {
-    background: var(--soft);
-}
-.sheet button[data-slot="base"].brand-solid,
-.sheet a[data-slot="base"].brand-solid {
-    font-weight: 600;
-}
+/* Buttons and fields take their radius, weight and borders from the shared Nuxt UI theme (brand theme.json);
+   only the small buttons and the destructive ones are tuned here. */
 .sheet button[data-slot="base"][class*="ring-error"] {
     --tw-ring-color: color-mix(in srgb, var(--down) 40%, var(--line));
     color: var(--down);
@@ -2617,12 +2598,6 @@ a.fn-row:focus-visible {
 .sheet a[data-slot="base"].text-xs {
     font-size: 13px;
     padding: 6px 12px;
-}
-.sheet input[data-slot="base"]:not([type="radio"]):not([type="checkbox"]),
-.sheet select[data-slot="base"],
-.sheet textarea[data-slot="base"] {
-    border-radius: 8px;
-    background: var(--panel);
 }
 
 /* One line between two blocks, never two: the section above already closes with its own. */

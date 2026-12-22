@@ -212,14 +212,22 @@
             "error"
           ],
           "variant": "solid",
-          "class": "brand-solid"
+          "class": "brand-solid font-semibold"
         },
         {
           "color": "neutral",
           "variant": "outline",
-          "class": "brand-control"
+          "class": "brand-control ring-default bg-default hover:bg-muted font-medium"
+        },
+        {
+          "color": "error",
+          "variant": "outline",
+          "class": "font-medium"
         }
-      ]
+      ],
+      "slots": {
+        "base": "rounded-lg"
+      }
     },
     "badge": {
       "variants": {
@@ -275,24 +283,29 @@
     },
     "select": {
       "slots": {
-        "base": "brand-control",
+        "base": "brand-control rounded-lg",
         "content": "brand-overlay ring-0"
       }
     },
     "input": {
       "slots": {
-        "base": "brand-control"
+        "base": "brand-control rounded-lg"
       }
     },
     "textarea": {
       "slots": {
-        "base": "brand-control"
+        "base": "brand-control rounded-lg"
       }
     },
     "table": {
       "slots": {
         "root": "brand-table",
         "thead": "border-default"
+      }
+    },
+    "alert": {
+      "slots": {
+        "root": "rounded-lg"
       }
     }
   }
