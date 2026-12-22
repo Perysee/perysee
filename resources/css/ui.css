@@ -2809,3 +2809,71 @@ button[data-slot="base"][role="combobox"] {
 .sheet .legacy-body {
     padding: 20px 24px 24px;
 }
+
+/* The public shared view: the same sheet as the application, centred on the workspace tone. */
+.share-head {
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    padding: 14px 20px 14px 28px;
+}
+.share-head .titles {
+    flex: 1 1 200px;
+}
+.share-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--dim);
+}
+.share-shell .share-sheet {
+    max-width: 1100px;
+    margin: 16px auto 24px;
+    width: calc(100% - 32px);
+    min-height: 0;
+}
+.share-shell .share-sheet h1 {
+    font-size: 20px;
+    line-height: 28px;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+}
+.share-shell .share-sheet h1::after {
+    content: none;
+}
+.share-shell .share-sheet .sect .tabs {
+    margin: 0 0 12px;
+    max-width: 100%;
+    overflow-x: auto;
+}
+.share-shell .share-sheet .sect .breakdown-table,
+.share-shell .share-sheet .sect table {
+    margin-top: 4px;
+}
+@media (max-width: 767px) {
+    .share-shell .share-sheet {
+        width: calc(100% - 16px);
+        margin: 8px auto 16px;
+    }
+    .share-head {
+        padding: 12px 16px;
+    }
+    .share-shell .share-sheet .strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    .share-shell .share-sheet .strip-cell,
+    .share-shell .share-sheet .strip-cell:first-child {
+        padding: 12px 10px;
+    }
+    .share-shell .share-sheet .strip-value {
+        font-size: 20px;
+    }
+    .share-shell .share-sheet .sect .tabs button {
+        white-space: nowrap;
+    }
+    .share-shell .share-sheet .sect,
+    .share-shell .share-sheet .strip-cell:first-child {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+}

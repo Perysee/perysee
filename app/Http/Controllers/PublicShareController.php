@@ -119,7 +119,7 @@ class PublicShareController extends Controller
         $allowed = $link->dimensions();
         $dimension = $request->query('dimension');
         if ($dimension === null) {
-            return $link->allows('overview') ? null : ($allowed[0] ?? null);
+            return $allowed[0] ?? null;
         }
         abort_unless(is_string($dimension) && in_array($dimension, $allowed, true), 404);
 
