@@ -10,7 +10,8 @@
 -->
 <script setup>
 import { computed, ref } from "vue";
-import { Link } from "@inertiajs/vue3";
+import { Link, usePage } from "@inertiajs/vue3";
+import { filterHref } from "../report-links.mjs";
 import ReportFrame from "./ui/ReportFrame.vue";
 import SectionTitle from "./ui/SectionTitle.vue";
 import DotMap from "./ui/DotMap.vue";
@@ -20,12 +21,22 @@ import RankList from "./ui/RankList.vue";
 import WorthKnowing from "./ui/WorthKnowing.vue";
 import WorthChart from "./ui/WorthChart.vue";
 import HeadlineChart from "./ui/HeadlineChart.vue";
-import { ratio } from "../format.mjs";
+import GettingStarted from "./ui/GettingStarted.vue";
+import Delta from "./ui/Delta.vue";
+import { count, ratio } from "../format.mjs";
 import { worthLegend } from "../charts/worth.mjs";
 import { queryUrl } from "../interface-query.mjs";
 
-const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "countries", "countryCount", "funnels", "topPages", "channels", "pagesPerSession", "worth", "moduleMarkers"]);
+const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "countries", "countryCount", "funnels", "topPages", "channels", "pagesPerSession", "worth", "moduleMarkers", "gettingStarted", "snippet", "filtered"]);
+const page = usePage();
 const to = (url) => queryUrl(url, { from: props.period.from, to: props.period.to });
+const subject = computed(() => {
+    const filters = props.period.filters ?? {};
+    const keys = Object.keys(filters);
+
+    return keys.length === 1 && keys[0] === "source" && filters.source.length === 1 ? `from ${filters.source[0]}` : "for this filter";
+});
+const filteredCountries = computed(() => (props.filtered?.countries ?? []).map((row) => ({ label: countryName(row.value), value: row.count, change: row.change ?? null })));
 const funnel = computed(() => props.funnels?.first);
 const funnelSteps = computed(() => (funnel.value?.steps ?? []).slice(0, 4));
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
@@ -38,10 +49,35 @@ const countryName = (code) => {
 };
 const mapRows = computed(() => props.countries.filter((row) => /^[A-Z]{2}$/.test(row.value)));
 const worthAction = computed(() => (props.worth?.action ? { label: props.worth.action.label, href: props.worth.action.url } : null));
-const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: row.value, value: row.count, change: row.change, href: to(props.siteLinks.pages ?? props.siteLinks.overview) })));
+const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: row.value, value: row.count, change: row.change, action: "Filter", href: filterHref(page.props.currentUrl ?? page.url, page.url, props.period, "path", row.value) })));
 </script>
 <template>
-    <ReportFrame title="Home" :period="period" :today="today" :site-links="siteLinks">
+    <ReportFrame v-if="gettingStarted && snippet" title="Home" :period="period" :today="today" :site-links="siteLinks" detail="no data yet" :exportable="false">
+        <template #main><GettingStarted part="main" :snippet="snippet" :steps="gettingStarted" :series="series" /></template>
+        <template #side><GettingStarted part="side" :snippet="snippet" :steps="gettingStarted" /></template>
+    </ReportFrame>
+    <ReportFrame v-else-if="filtered" title="Home" :period="period" :today="today" :site-links="siteLinks">
+        <template #main>
+            <HeadlineChart :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" :all-views="filtered.allViews" :subject="subject" />
+            <section class="sect is-last" aria-label="Pages they read">
+                <SectionTitle title="Pages they read" />
+                <table v-if="topPages.length" class="dtable">
+                    <thead><tr><th scope="col">Page</th><th scope="col" class="is-num">Views</th><th scope="col" class="is-num">Change</th></tr></thead>
+                    <tbody>
+                        <tr v-for="row in topPages" :key="row.value"><th scope="row">{{ row.value }}</th><td class="is-num"><b>{{ count(row.count) }}</b></td><td class="is-num"><Delta :value="row.change ?? null" /></td></tr>
+                    </tbody>
+                </table>
+                <p v-else class="rank-empty">No page measured for this filter.</p>
+            </section>
+        </template>
+        <template #side>
+            <section class="sect is-first" aria-label="Where they are">
+                <SectionTitle title="Where they are" meta="views" />
+                <RankList :rows="filteredCountries" />
+            </section>
+        </template>
+    </ReportFrame>
+    <ReportFrame v-else title="Home" :period="period" :today="today" :site-links="siteLinks">
         <template #main>
             <HeadlineChart :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" />
             <section class="sect is-last" aria-label="Countries">
@@ -71,7 +107,7 @@ const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: r
                 <p class="rank-empty">Not calculated for this period. <Link :href="to(funnel.url)">Open the funnel</Link> to calculate it.</p>
             </section>
             <section class="sect" aria-label="Pages">
-                <SectionTitle title="Pages" meta="views" />
+                <SectionTitle title="Pages" meta="hover a row to filter" />
                 <RankList :rows="pages" />
             </section>
         </template>

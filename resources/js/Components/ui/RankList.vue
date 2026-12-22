@@ -40,6 +40,7 @@ const width = (row) => `${Math.max(2, ((row[props.valueKey] ?? 0) / top.value) *
                 <Sparkline v-if="sparks && row.series" class="rank-spark" :values="row.series" :max="shared" tone="ghost" />
                 <b class="rank-value">{{ shown(row) }}</b>
                 <span class="rank-change"><Delta :value="row.change ?? null" /></span>
+                <span v-if="row.action" class="rank-action" aria-hidden="true">{{ row.action }}</span>
             </component>
         </li>
     </ol>

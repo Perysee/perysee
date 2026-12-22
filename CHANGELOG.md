@@ -10,6 +10,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 - The top bar gives way to a sidebar with the reports of a site, the site switcher, the search and the account, and the pages open in one sheet. The light and dark themes share the colours of the website. The theme switch sits next to the settings icon at the bottom of the sidebar.
 - The funnel shows its steps as a staircase with the sessions lost at each step hatched, its conversion rate day by day, and how it does by source and by device. A journey draws its flow as proportional ribbons and lists the most common paths; both come with a "Worth knowing" card.
+- A site without a first view shows how to install the script and what remains to do; a filtered home shows its share of all views, the pages they read and where they are. A report that takes time to load shows a grey skeleton, and the filters sit in a tinted band with a "Clear all" link. Hovering a page of the home offers to filter on it.
 
 ### Added
 

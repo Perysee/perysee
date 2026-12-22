@@ -28,6 +28,9 @@ const props = defineProps({
     comparison: { type: Object, default: null },
     pagesPerSession: { type: Object, default: null },
     initial: { type: String, default: "pageviews" },
+    // A filtered report: all the views of the period without the filter, and what the filter is about.
+    allViews: { type: Number, default: null },
+    subject: { type: String, default: "" },
 });
 const metric = ref(props.initial);
 const names = { pageviews: "Pageviews", sessions: "Sessions", custom_events: "Events" };
@@ -37,16 +40,17 @@ const site = computed(() => ({ ...props.website, tracking_url: props.siteLinks.t
 const metrics = computed(() => Object.fromEntries(siteMetrics(props.report, props.comparison ?? null).map((item) => [item.key, item])));
 const delta = (key) => (metrics.value[key]?.variation?.percent ? changeOf(props.report.totals[key], props.comparison?.totals?.[key]) : null);
 const note = (key) => (metrics.value[key]?.unavailable ? "Unavailable on this site" : metrics.value[key]?.variation?.percent ? "" : (metrics.value[key]?.variation?.reasonText ?? ""));
+const share = computed(() => (props.allViews ? { key: "share", label: "Share of all views", value: `${Math.round((props.report.totals.pageviews / props.allViews) * 100)}\u00a0%` } : null));
 const strip = computed(() =>
     [
         { key: "pageviews", label: "Pageviews", value: count(props.report.totals.pageviews), change: delta("pageviews"), note: note("pageviews") },
         { key: "sessions", label: "Sessions", value: count(props.report.totals.sessions), change: delta("sessions"), note: note("sessions") },
         { key: "pages", label: "Pages / session", value: ratio(props.pagesPerSession?.value ?? null), change: props.pagesPerSession?.percent_allowed ? (props.pagesPerSession.change ?? null) : null },
-        { key: "custom_events", label: "Events", value: count(props.report.totals.custom_events), change: delta("custom_events"), note: note("custom_events") },
-    ].map((item) => ({ ...item, selectable: item.key !== "pages" && !metrics.value[item.key]?.unavailable, active: item.key === metric.value })),
+        share.value ?? { key: "custom_events", label: "Events", value: count(props.report.totals.custom_events), change: delta("custom_events"), note: note("custom_events") },
+    ].map((item) => ({ ...item, selectable: !['pages', 'share'].includes(item.key) && !metrics.value[item.key]?.unavailable, active: item.key === metric.value })),
 );
 const hourly = computed(() => props.period.granularity === "hour");
-const title = computed(() => `${names[metric.value]} per ${hourly.value ? "hour" : "day"}`);
+const title = computed(() => (props.subject && metric.value === "pageviews" ? `Pageviews ${props.subject}` : `${names[metric.value]} per ${hourly.value ? "hour" : "day"}`));
 const dates = computed(() => props.series.map((point) => point.label ?? point.date));
 const values = computed(() => props.series.map((point) => point[metric.value]));
 const previous = computed(() => (props.comparison?.series?.length ? props.comparison.series.map((point) => point[metric.value]) : null));

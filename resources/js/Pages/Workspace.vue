@@ -14,12 +14,13 @@ export default { layout: WorkspaceLayout };
 </script>
 <script setup>
 import { computed, defineAsyncComponent, onErrorCaptured, ref, watch } from "vue";
-import { usePage } from "@inertiajs/vue3";
+import { router, usePage } from "@inertiajs/vue3";
 import { moduleHost } from "../module-runtime.js";
 import { applyBrand } from "../branding.mjs";
 import ModuleSlot from "../Components/ModuleSlot.vue";
 import PageLoadError from "../Components/PageLoadError.vue";
 import EmptyState from "../Components/EmptyState.vue";
+import ScreenSkeleton from "../Components/ui/ScreenSkeleton.vue";
 import { isChunkLoadError, reloadOnce, reportScreenError, retryDelay } from "../page-errors.mjs";
 // A screen whose file could not be fetched is asked again twice (a phone that lost the network a moment), then the
 // page reloads once (the files of an update); otherwise it shows an error, never a blank page.
@@ -111,6 +112,24 @@ watch(
     () => page.url,
     () => (screenError.value = null),
 );
+// A visit that takes longer than a moment shows the skeleton of the report; a quick one never flashes it.
+const waiting = ref(false);
+const target = ref("");
+let waitTimer = null;
+const stopWaiting = () => {
+    clearTimeout(waitTimer);
+    waiting.value = false;
+};
+if (typeof window !== "undefined") {
+    router.on("start", (event) => {
+        if (event.detail.visit.method !== "get" || event.detail.visit.only?.length) return;
+        clearTimeout(waitTimer);
+        target.value = new URL(event.detail.visit.url).pathname.replace(/\/+$/, "").split("/").slice(3, 4)[0] ?? "";
+        waitTimer = setTimeout(() => (waiting.value = true), 300);
+    });
+    router.on("finish", stopWaiting);
+}
+const skeletonTitle = computed(() => ({ "": "Home", overview: "Traffic" })[target.value] ?? target.value[0].toUpperCase() + target.value.slice(1));
 </script>
 <template>
     <template v-if="!p.auth || p.screen === 'install'">
@@ -121,6 +140,7 @@ watch(
     </template>
     <template v-else>
         <PageLoadError v-if="screenError" :error="screenError" :title="isChunkLoadError(screenError) ? undefined : 'This page could not be shown'" />
+        <ScreenSkeleton v-else-if="waiting && p.period && p.siteLinks" :title="skeletonTitle" :period="p.period" :today="p.today" :site-links="p.siteLinks" />
         <template v-else-if="p.screen === 'sites.show'"
             ><TrafficPage v-if="!p.section || p.section === 'overview'" :key="p.website.id + ':overview'" v-bind="p" /><SourcesPage v-else-if="p.section === 'sources'" :key="p.website.id + ':sources'" v-bind="p" /><CountriesPage v-else-if="p.section === 'countries'" :key="p.website.id + ':countries'" v-bind="p" /><CampaignsPage v-else-if="p.section === 'campaigns'" :key="p.website.id + ':campaigns'" v-bind="p" /><EventsPage v-else-if="p.section === 'events'" :key="p.website.id + ':events'" v-bind="p" /><ReportPage
                 v-else
