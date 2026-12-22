@@ -57,7 +57,9 @@ const tip = computed(() => {
     if (!spot.value) return null;
     const flip = spot.value.x > box.value.width * 0.62;
 
-    return { left: flip ? null : spot.value.x + 10, right: flip ? box.value.width - spot.value.x + 10 : null, top: Math.max(8, Math.min(spot.value.y - 2, props.height - 150)) };
+    const top = `${Math.max(8, Math.min(spot.value.y - 2, props.height - 150))}px`;
+
+    return flip ? { right: `${box.value.width - spot.value.x + 10}px`, top } : { left: `${spot.value.x + 10}px`, top };
 });
 const gap = computed(() => (props.previous && props.previous[day.value] != null ? props.values[day.value] - props.previous[day.value] : null));
 

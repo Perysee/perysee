@@ -19,11 +19,23 @@ const props = defineProps({
     items: { type: Array, required: true },
     // item: { key, label, value (already written), change?, href?, note?, active? }
 });
+defineEmits(["pick"]);
 const columns = computed(() => ({ gridTemplateColumns: `repeat(${props.items.length}, minmax(0, 1fr))` }));
 </script>
 <template>
     <div class="strip" :style="columns">
-        <component :is="item.href ? Link : 'div'" v-for="item in items" :key="item.key" class="strip-cell" :class="{ 'is-active': item.active }" :href="item.href" preserve-scroll :aria-current="item.active ? 'true' : undefined">
+        <component
+            :is="item.href ? Link : item.selectable ? 'button' : 'div'"
+            v-for="item in items"
+            :key="item.key"
+            class="strip-cell"
+            :class="{ 'is-active': item.active }"
+            :href="item.href"
+            :type="item.selectable ? 'button' : undefined"
+            :aria-pressed="item.selectable ? !!item.active : undefined"
+            :aria-current="item.href && item.active ? 'true' : undefined"
+            @click="item.selectable && $emit('pick', item.key)"
+        >
             <span class="strip-label">{{ item.label }}<i v-if="item.active" aria-hidden="true" /></span>
             <span class="strip-figure">
                 <b>{{ item.value }}</b>

@@ -43,8 +43,8 @@ test("a delta always shows its sign, and nothing when the change cannot be told"
 
 test("a ranking draws a bar as long as the row is against the first, and says when it is empty", async () => {
     const out = await html("RankList", { rows: [{ label: "/", value: 100, change: 29 }, { label: "/product", value: 50 }] });
-    assert.match(out, /width:100\.0%/);
-    assert.match(out, /width:50\.0%/);
+    assert.match(out, /width:68\.0%/);
+    assert.match(out, /width:34\.0%/);
     assert.match(out, /\/product/);
     assert.match(await html("RankList", { rows: [] }), /Nothing to show/);
 });

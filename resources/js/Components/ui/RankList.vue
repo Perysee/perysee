@@ -27,7 +27,8 @@ const props = defineProps({
 const top = computed(() => Math.max(1, ...props.rows.map((row) => row[props.valueKey] ?? 0)));
 const shared = computed(() => Math.max(1, ...props.rows.flatMap((row) => row.series ?? [])));
 const shown = (row) => (props.format ? props.format(row) : count(row[props.valueKey]));
-const width = (row) => `${Math.max(2, ((row[props.valueKey] ?? 0) / top.value) * 100).toFixed(1)}%`;
+// The longest bar stops short of the figures, at 68 % of the row.
+const width = (row) => `${Math.max(2, ((row[props.valueKey] ?? 0) / top.value) * 68).toFixed(1)}%`;
 </script>
 <template>
     <ol v-if="rows.length" class="rank">

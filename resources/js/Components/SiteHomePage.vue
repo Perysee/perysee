@@ -11,36 +11,52 @@
 <script setup>
 import { computed, ref } from "vue";
 import { Link } from "@inertiajs/vue3";
-import BentoChart from "./Home/BentoChart.vue";
+import ReportFrame from "./ui/ReportFrame.vue";
+import StatStrip from "./ui/StatStrip.vue";
+import SectionTitle from "./ui/SectionTitle.vue";
+import StepChart from "./ui/StepChart.vue";
+import DotMap from "./ui/DotMap.vue";
+import ChannelList from "./ui/ChannelList.vue";
+import FunnelSteps from "./ui/FunnelSteps.vue";
+import RankList from "./ui/RankList.vue";
+import WorthKnowing from "./ui/WorthKnowing.vue";
+import WorthChart from "./ui/WorthChart.vue";
 import SiteState from "./Home/SiteState.vue";
-import { figure, isWaiting, siteMetrics } from "../home/metrics.mjs";
-import { ageLabel, bars, changedSentence, questionPeriod, rangeLabel, ringArc, sourceGroups, stepBars } from "../home/site-home.mjs";
-import AskButton from "./AskButton.vue";
-import { bubbles, landDots } from "../home/world-dots.mjs";
+import { isWaiting, siteMetrics } from "../home/metrics.mjs";
+import { changeOf, count, ratio } from "../format.mjs";
 import { queryUrl } from "../interface-query.mjs";
-import { moduleChartMarkers } from "../continuity.mjs";
-const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "sources", "countries", "countryCount", "now", "goal", "funnels", "changed", "moduleMarkers"]);
+
+const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "countries", "countryCount", "funnels", "topPages", "channels", "pagesPerSession", "worth", "moduleMarkers"]);
 const metric = ref("pageviews");
-const metrics = computed(() => siteMetrics(props.report, props.comparison ?? null));
-const lead = computed(() => metrics.value.find((item) => item.key === metric.value));
 const names = { pageviews: "Pageviews", sessions: "Sessions", custom_events: "Events" };
-// The question each tile asks a module that answers them (the assistant), with the period on screen.
-const when = computed(() => questionPeriod(props.period, props.today));
-const questions = computed(() => ({
-    traffic: `How did my ${names[metric.value].toLowerCase()} change ${when.value}, and why?`,
-    countries: `Which countries do my visitors come from ${when.value}?`,
-    sources: `Which sources brought visitors ${when.value}, and which ones changed?`,
-    funnel: props.funnels?.first ? `How does my funnel "${props.funnels.first.name}" perform ${when.value}?` : "Which funnel should I build for this site?",
-    goal: props.goal ? `How is my goal "${props.goal.name}" converting ${when.value}?` : "Which goals should I measure on this site?",
-}));
+const units = { pageviews: ["views", "view"], sessions: ["sessions", "session"], custom_events: ["events", "event"] };
 const waiting = computed(() => isWaiting(props.website));
 const site = computed(() => ({ ...props.website, tracking_url: props.siteLinks.tracking, verify_url: props.siteLinks.verify }));
-// A tile leads to its report for the same dates.
+const metrics = computed(() => Object.fromEntries(siteMetrics(props.report, props.comparison ?? null).map((item) => [item.key, item])));
+const delta = (key) => {
+    const item = metrics.value[key];
+    return item?.variation?.percent ? changeOf(props.report.totals[key], props.comparison?.totals?.[key]) : null;
+};
+const note = (key) => (metrics.value[key]?.unavailable ? "Unavailable on this site" : metrics.value[key]?.variation?.percent ? "" : (metrics.value[key]?.variation?.reasonText ?? ""));
+const strip = computed(() => [
+    { key: "pageviews", label: "Pageviews", value: count(props.report.totals.pageviews), change: delta("pageviews"), note: note("pageviews") },
+    { key: "sessions", label: "Sessions", value: count(props.report.totals.sessions), change: delta("sessions"), note: note("sessions") },
+    {
+        key: "pages",
+        label: "Pages / session",
+        value: ratio(props.pagesPerSession?.value ?? null),
+        change: props.pagesPerSession?.percent_allowed ? (props.pagesPerSession.change ?? null) : null,
+        selectable: false,
+    },
+    { key: "custom_events", label: "Events", value: count(props.report.totals.custom_events), change: delta("custom_events"), note: note("custom_events") },
+].map((item) => ({ ...item, selectable: item.key !== "pages" && !metrics.value[item.key]?.unavailable, active: item.key === metric.value })));
+const hourly = computed(() => props.period.granularity === "hour");
+const dates = computed(() => props.series.map((point) => point.label ?? point.date));
+const values = computed(() => props.series.map((point) => point[metric.value]));
+const previous = computed(() => (props.comparison?.series?.length ? props.comparison.series.map((point) => point[metric.value]) : null));
 const to = (url) => queryUrl(url, { from: props.period.from, to: props.period.to });
-const total = computed(() => props.report.totals.pageviews);
-const previousTotal = computed(() => props.comparison?.totals?.[metric.value] ?? null);
-// The first visits of a new site are received but not yet consolidated: say when they show instead of a bare zero.
-const firstFigures = computed(() => !!props.report.freshness?.pending && total.value === 0 && !previousTotal.value);
+const funnel = computed(() => props.funnels?.first);
+const funnelSteps = computed(() => (funnel.value?.steps ?? []).slice(0, 4));
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
 const countryName = (code) => {
     try {
@@ -49,152 +65,53 @@ const countryName = (code) => {
         return code;
     }
 };
-const topCountries = computed(() => props.countries.slice(0, 4).map((row) => ({ ...row, name: countryName(row.value), share: total.value ? Math.round((row.count / total.value) * 100) : 0 })));
-const dots = computed(() => bubbles(props.countries, total.value));
-const sourceTotal = computed(() => props.sources.reduce((sum, row) => sum + row.count, 0));
-const groups = computed(() => sourceGroups(props.sources, sourceTotal.value));
-const heights = computed(() => bars(props.now.minutes));
-const sentence = computed(() => changedSentence(props.changed));
-const funnel = computed(() => props.funnels.first);
-const funnelBars = computed(() => stepBars((funnel.value?.steps ?? []).slice(0, 4), 52));
-const eventLabel = (event) => event.label;
+const mapRows = computed(() => props.countries.filter((row) => /^[A-Z]{2}$/.test(row.value)));
+const worthAction = computed(() => (props.worth?.action ? { label: props.worth.action.label, href: props.worth.action.url } : null));
+const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: row.value, value: row.count, change: row.change, href: to(props.siteLinks.pages ?? props.siteLinks.overview) })));
 </script>
 <template>
-    <div class="pd sh">
-        <div class="sh-grid">
-            <section class="sh-tile sh-hero" style="--n: 0" aria-label="Traffic">
-                <div class="sh-hero-head">
-                    <div>
-                        <p class="sh-lab">
-                            <Link class="sh-link" :href="to(siteLinks.overview)">{{ names[metric] }} · {{ rangeLabel(period, today) }}</Link
-                            ><AskButton card="traffic" :question="questions.traffic" :site="website.id" :period="period" />
-                        </p>
-                        <p class="sh-big">{{ lead.value }}</p>
-                        <p v-if="lead.variation?.percent" class="sh-vs" :title="lead.variation.note">
-                            <b :class="`is-${lead.variation.direction}`"
-                                ><UIcon :name="lead.variation.direction === 'up' ? 'i-tabler-arrow-up' : 'i-tabler-arrow-down'" class="sh-arrow" aria-hidden="true" />{{ lead.variation.percent.replace(/^[+-]/, "") }}</b
-                            >
-                            vs previous period<template v-if="previousTotal !== null"> · {{ figure(previousTotal) }}</template
-                            ><span class="sr-only">{{ lead.variation.label }}</span>
-                        </p>
-                        <p v-else-if="firstFigures" class="sh-vs" data-first-figures>Visits received. They are counted at the next consolidation, within a few minutes.</p>
-                        <p v-else-if="lead.unavailable" class="sh-vs">Unavailable on this site</p>
-                        <p v-else-if="lead.variation?.reasonText" class="sh-vs">Previous: {{ lead.variation.previousText }}. {{ lead.variation.reasonText }}</p>
-                    </div>
-                    <div class="sh-mets" role="group" aria-label="Metric">
-                        <button
-                            v-for="item in metrics"
-                            :key="item.key"
-                            type="button"
-                            class="sh-met"
-                            :aria-pressed="metric === item.key"
-                            @click="metric = item.key"
-                        >
-                            <small>{{ names[item.key] }}</small>
-                            <b>{{ item.value }}</b>
-                            <span v-if="item.variation?.percent" :class="`is-${item.variation.direction}`"
-                                ><UIcon :name="item.variation.direction === 'up' ? 'i-tabler-arrow-up' : 'i-tabler-arrow-down'" class="sh-arrow" aria-hidden="true" />{{ item.variation.percent.replace(/^[+-]/, "") }}</span
-                            >
-                        </button>
-                    </div>
-                </div>
-                <BentoChart v-if="!waiting && series.length" :series="series" :previous="comparison?.series" :metric="metric" :name="names[metric]" :notes="moduleChartMarkers(series, moduleMarkers)" />
+    <ReportFrame title="Home" :period="period" :today="today" :site-links="siteLinks">
+        <template #main>
+            <StatStrip :items="strip" @pick="metric = $event" />
+            <section class="sect" aria-labelledby="chart-title">
+                <SectionTitle :title="`${names[metric]} per ${hourly ? 'hour' : 'day'}`">
+                    <template #actions>
+                        <div v-if="previous" class="sc-legend"><div class="cl-item"><i class="cl-line" />This period</div><div class="cl-item"><i class="cl-line is-ghost" />Previous</div></div>
+                    </template>
+                </SectionTitle>
+                <StepChart v-if="!waiting && series.length" :dates="dates" :values="values" :previous="previous" :unit="units[metric][0]" :singular="units[metric][1]" :label="`${names[metric]} per ${hourly ? 'hour' : 'day'}`" />
                 <SiteState v-else :site="site" :summary="report" />
             </section>
-            <section class="sh-tile sh-live" style="--n: 1" aria-label="Right now">
-                <p class="sh-lab"><span class="sh-pulse" aria-hidden="true" /><Link class="sh-link" :href="siteLinks.realtime">Right now</Link><em>last 30 min</em></p>
-                <p class="sh-now">{{ figure(now.pageviews) }}</p>
-                <p class="sh-sub">pageviews across the site</p>
-                <div class="sh-bars" aria-hidden="true">
-                    <i v-for="(height, index) in heights" :key="index" class="sh-bar" :style="{ height: `${Math.max(height, 4)}%`, '--i': index }" />
-                </div>
-                <ul class="sh-feed">
-                    <li v-for="(event, index) in now.feed" :key="index" :class="{ 'is-new': event.age < 1 }">
-                        <span>{{ ageLabel(event.age) }}</span><span>{{ eventLabel(event) }}</span><span>{{ event.source }}</span>
-                    </li>
-                    <li v-if="!now.feed.length" class="is-quiet"><span /><span>Nothing in the last 30 minutes</span></li>
-                </ul>
+            <section class="sect is-last" aria-label="Countries">
+                <SectionTitle title="Where they are">
+                    <template #meta>{{ countryCount }} {{ countryCount === 1 ? "country" : "countries" }}</template>
+                </SectionTitle>
+                <DotMap v-if="mapRows.length" :rows="mapRows" />
+                <p v-else class="rank-empty">No country measured in this period.</p>
             </section>
-            <section class="sh-tile sh-map" style="--n: 2" aria-label="Countries">
-                <p class="sh-lab">
-                    <UIcon name="i-tabler-world" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="to(siteLinks.countries)">Where they are</Link
-                    ><em>{{ countryCount }} {{ countryCount === 1 ? "country" : "countries" }}</em
-                    ><AskButton card="countries" :question="questions.countries" :site="website.id" :period="period" />
-                </p>
-                <svg viewBox="0 0 1200 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of visitors">
-                    <path :d="landDots" class="sh-land" />
-                    <template v-for="(bubble, index) in dots" :key="bubble.code">
-                        <circle class="sh-ping" :cx="bubble.x" :cy="bubble.y" :r="bubble.r" :style="{ animationDelay: `${(index * 0.37).toFixed(2)}s` }" />
-                        <circle class="sh-bubble" :cx="bubble.x" :cy="bubble.y" :r="bubble.r" :style="{ '--d': `${(index * 0.06).toFixed(2)}s` }" />
-                    </template>
-                </svg>
-                <ul v-if="topCountries.length" class="sh-ctys">
-                    <li v-for="row in topCountries" :key="row.value"><b>{{ row.share }} %</b><span>{{ row.name }}</span></li>
-                </ul>
-                <p v-else class="sh-empty">No country measured in this period.</p>
+        </template>
+        <template #side>
+            <section v-if="worth" class="sect is-first">
+                <WorthKnowing :title="worth.title" :body="worth.body" :action="worthAction" :legend="(worth.chart?.legend ?? []).map((item, index) => ({ label: item.label, color: index ? '#5B6678' : '#4791DA' }))">
+                    <WorthChart v-if="worth.chart" :chart="worth.chart" />
+                </WorthKnowing>
             </section>
-            <section class="sh-tile sh-src" style="--n: 3" aria-label="Sources">
-                <p class="sh-lab">
-                    <UIcon name="i-tabler-arrow-up-right" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="to(siteLinks.sources)">Sources</Link
-                    ><em>{{ figure(sourceTotal) }}</em
-                    ><AskButton card="sources" :question="questions.sources" :site="website.id" :period="period" />
-                </p>
-                <template v-if="groups.length">
-                    <div class="sh-stack" aria-hidden="true"><i v-for="group in groups" :key="group.label" :class="`sh-tone-${group.tone}`" :style="{ flex: group.count }" /></div>
-                    <ul>
-                        <li v-for="group in groups.slice(0, 4)" :key="group.label"><i :class="`sh-tone-${group.tone}`" />{{ group.label }}<b>{{ group.share }} %</b></li>
-                    </ul>
-                </template>
-                <p v-else class="sh-empty">No source measured in this period.</p>
+            <section class="sect" aria-label="Sources">
+                <SectionTitle title="Sources" />
+                <ChannelList :channels="channels" />
             </section>
-            <section class="sh-tile sh-fun" style="--n: 4" aria-label="Funnel">
-                <p class="sh-lab">
-                    <UIcon name="i-tabler-filter" class="sh-icon" aria-hidden="true" /><Link class="sh-link" :href="funnel ? to(funnel.url) : siteLinks.funnels">{{ funnel ? funnel.name : "Funnels" }}</Link
-                    ><em>funnel</em
-                    ><AskButton card="funnel" :question="questions.funnel" :site="website.id" :period="period" />
-                </p>
-                <template v-if="funnel && funnel.conversion_rate !== null">
-                    <p class="sh-fbig">{{ funnel.conversion_rate }} %<small>converted</small></p>
-                    <div class="sh-steps">
-                        <div v-for="step in funnelBars" :key="step.label"><i :style="{ height: `${step.height}px` }" /><span>{{ step.label }}</span></div>
-                    </div>
-                </template>
-                <template v-else-if="funnel">
-                    <p class="sh-fbig is-text">Not calculated</p>
-                    <p class="sh-sub">Open the funnel to calculate it for this period.</p>
-                </template>
-                <template v-else>
-                    <p class="sh-fbig is-text">Build a funnel</p>
-                    <p class="sh-sub">See where visitors drop between two pages.</p>
-                </template>
+            <section v-if="funnel && funnel.conversion_rate !== null && funnelSteps.length" class="sect" aria-label="Funnel">
+                <SectionTitle :title="funnel.name"><template #meta><b>{{ ratio(funnel.conversion_rate, 1) }}&nbsp;%</b> convert</template></SectionTitle>
+                <FunnelSteps :steps="funnelSteps" />
             </section>
-            <section class="sh-tile sh-goal" style="--n: 5" aria-label="Goal">
-                <div class="sh-ring">
-                    <svg viewBox="0 0 104 104" aria-hidden="true">
-                        <circle cx="52" cy="52" r="44" fill="none" class="sh-ring-bg" stroke-width="10" />
-                        <circle cx="52" cy="52" r="44" fill="none" class="sh-ring-fg" stroke-width="10" :stroke-dasharray="ringArc(goal?.rate)" :style="{ '--arc': ringArc(goal?.rate).split(' ')[0] }" />
-                    </svg>
-                    <b>{{ goal && goal.rate !== null ? `${goal.rate}%` : "—" }}</b>
-                </div>
-                <div>
-                    <p class="sh-lab"><Link class="sh-link" :href="goal ? to(goal.url) : siteLinks.goals">Goal</Link><AskButton card="goal" :question="questions.goal" :site="website.id" :period="period" /></p>
-                    <template v-if="goal">
-                        <h3>{{ goal.name }}</h3>
-                        <p class="sh-sub">{{ goal.conversions === null ? `${figure(goal.hits)} hits` : `${figure(goal.conversions)} conversions` }}</p>
-                    </template>
-                    <template v-else>
-                        <h3>Set a goal</h3>
-                        <p class="sh-sub">Count the visits that matter.</p>
-                    </template>
-                </div>
+            <section v-else-if="funnel" class="sect" aria-label="Funnel">
+                <SectionTitle :title="funnel.name" />
+                <p class="rank-empty">Not calculated for this period. <Link :href="to(funnel.url)">Open the funnel</Link> to calculate it.</p>
             </section>
-            <section class="sh-tile sh-ins" style="--n: 6" :class="{ 'is-quiet': !sentence }" aria-label="Insight">
-                <svg class="sh-star" viewBox="0 0 304 416" aria-hidden="true"><path d="M192 0V96H288V224H224V160H128V64H64V416H0V0H192Z" /></svg>
-                <p class="sh-lab">What changed</p>
-                <p v-if="sentence" class="sh-msg"><b>{{ sentence.lead }}</b> {{ sentence.rest }}</p>
-                <p v-else class="sh-msg">{{ comparison ? "No source moved enough against the previous period." : "Turn on Compare to see what changed." }}</p>
-                <Link class="sh-more" :href="to(siteLinks.sources)">See sources <UIcon name="i-tabler-arrow-right" class="sh-arrow" aria-hidden="true" /></Link>
+            <section class="sect" aria-label="Pages">
+                <SectionTitle title="Pages" meta="views" />
+                <RankList :rows="pages" />
             </section>
-        </div>
-    </div>
+        </template>
+    </ReportFrame>
 </template>
