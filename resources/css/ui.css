@@ -225,10 +225,13 @@ body {
     align-items: center;
     gap: 2px;
     border-top: 1px solid var(--line);
-    padding: 10px 0 0;
+    padding: 10px 0 14px;
+    margin-bottom: -14px;
     position: sticky;
-    bottom: 0;
+    bottom: -14px;
+    z-index: 1;
     background: var(--shell);
+    box-shadow: 0 -10px 10px -4px var(--shell);
 }
 .sb-user {
     display: flex;
