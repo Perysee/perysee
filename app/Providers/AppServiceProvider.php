@@ -46,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // One per request: it remembers the comparison of the page it serves, so that its blocks do not each compute it.
+        $this->app->scoped(\App\Analytics\Reporting\RowTrends::class);
         $this->app->singleton(ModuleRegistry::class);
         $this->app->singleton(ModuleLoader::class);
         $this->app->singleton(ModuleFailures::class);

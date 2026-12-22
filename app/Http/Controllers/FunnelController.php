@@ -29,6 +29,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -50,7 +51,7 @@ class FunnelController extends Controller
         $this->authorizeSite($website);
         $funnels = DB::table('funnels')->where('website_id', $website->id)->orderBy('name')->get()->map(fn ($funnel) => (array) $funnel + ['url' => route('sites.funnels.show', [$website, $funnel->id]), 'update_url' => route('sites.funnels.update', [$website, $funnel->id]), 'archive_url' => route('sites.funnels.archive', [$website, $funnel->id])]);
 
-        return Ui::render('funnels', ['website' => $website, 'funnels' => $funnels, 'period' => $reports->period($request, $website), 'createUrl' => route('sites.funnels.store', $website)]);
+        return Ui::render('funnels', ['website' => $website, 'funnels' => $funnels, 'period' => $reports->period($request, $website), 'createUrl' => route('sites.funnels.store', $website), 'prefill' => $this->prefill($request)]);
     }
 
     public function store(Request $request, Website $website, CreateFunnel $create): RedirectResponse
@@ -93,7 +94,7 @@ class FunnelController extends Controller
         $steps = json_decode($version->steps, true, flags: JSON_THROW_ON_ERROR);
         $job = $website->tracking_mode === 'sessions' ? $jobs->request($website, ['kind' => 'funnel', 'funnel_id' => $funnel, 'version' => $version->version, 'steps' => $steps, ...$this->payload($period)]) : null;
 
-        return Ui::render('funnel.report', ['website' => $website, 'period' => $period, 'funnel' => (array) $definition, 'steps' => $steps, 'versions' => DB::table('funnel_versions')->where('funnel_id', $funnel)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'job' => $job ? $jobs->publicStatus($job) : null, 'reportLinks' => $this->links($website, $job), 'updateUrl' => route('sites.funnels.update', [$website, $funnel]), 'archiveUrl' => route('sites.funnels.archive', [$website, $funnel]), 'calculateUrl' => route('sites.funnels.calculate', [$website, $funnel])]);
+        return Ui::render('funnel.report', ['website' => $website, 'period' => $period, 'funnel' => (array) $definition, 'steps' => $steps, 'versions' => DB::table('funnel_versions')->where('funnel_id', $funnel)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'job' => $job ? $jobs->publicStatus($job) : null, 'worth' => $jobs->worth($job), 'reportLinks' => $this->links($website, $job), 'updateUrl' => route('sites.funnels.update', [$website, $funnel]), 'archiveUrl' => route('sites.funnels.archive', [$website, $funnel]), 'calculateUrl' => route('sites.funnels.calculate', [$website, $funnel])]);
     }
 
     public function journeys(Request $request, Website $website, Reports $reports, JourneyReports $jobs): Response
@@ -109,7 +110,27 @@ class FunnelController extends Controller
         $period = $reports->period($request, $website);
         $job = $website->tracking_mode === 'sessions' ? $jobs->request($website, ['kind' => 'journey', 'start' => $start, ...$this->payload($period)]) : null;
 
-        return Ui::render('journeys', ['website' => $website, 'period' => $period, 'start' => $start, 'calculateUrl' => route('sites.journeys.calculate', $website), 'job' => $job ? $jobs->publicStatus($job) : null, 'reportLinks' => $this->links($website, $job)]);
+        return Ui::render('journeys', ['website' => $website, 'period' => $period, 'start' => $start, 'calculateUrl' => route('sites.journeys.calculate', $website), 'job' => $job ? $jobs->publicStatus($job) : null, 'worth' => $jobs->worth($job), 'reportLinks' => $this->links($website, $job)]);
+    }
+
+    /**
+     * A funnel to start from, given as ?name=…&steps[0][type]=path&steps[0][value]=/… (the link of a journey). Only a
+     * definition the funnel form would accept is returned; anything else is ignored.
+     *
+     * @return array{name: string, steps: list<array<string, string>>}|null
+     */
+    private function prefill(Request $request): ?array
+    {
+        if (! $request->has('steps')) {
+            return null;
+        }
+        try {
+            $definition = FunnelDefinition::fromInput(['name' => (string) $request->query('name', ''), 'steps' => $request->query('steps')]);
+        } catch (ValidationException) {
+            return null;
+        }
+
+        return ['name' => $definition->name, 'steps' => $definition->steps];
     }
 
     private function payload(array $period): array

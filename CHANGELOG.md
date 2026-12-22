@@ -10,6 +10,13 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 - The top bar gives way to a sidebar with the reports of a site, the site switcher, the search and the account, and the pages open in one sheet. The light and dark themes share the colours of the website. The theme switch sits next to the settings icon at the bottom of the sidebar.
 
+### Added
+
+- Reports show the change against the previous period on each row of pages, sources, countries, campaigns and events, with a small curve per day where the screen has room for one. A new 12-month period reads 365 days, one step per day.
+- Sources are grouped into channels (search, AI assistants, direct, social, referral, email), with a share, a change and a curve each, and a ranking of the sources that gained the most views.
+- Traffic shows pages per session, the gap with the same day before, the views by weekday and by hour of the day (when the hourly history covers the period).
+- Countries are grouped by continent, with the pages read and the sources of a country. Campaigns show their sources, medium, sessions and conversions of the first goal, and goals show their change and their rate. Each screen can carry one short sentence worth knowing, drawn from your own figures by fixed rules.
+
 ## [0.26.0] - 2026-12-17
 
 > Modules can join the report menus of a site instead of adding tabs to the top bar.

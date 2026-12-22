@@ -16,6 +16,7 @@ namespace App\Http\Controllers;
 use App\Analytics\AdminAttention;
 use App\Analytics\Diagnostics\SiteActivity;
 use App\Analytics\Reporting\Reports;
+use App\Analytics\Reporting\SectionReports;
 use App\Analytics\Reporting\SiteSummaries;
 use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
@@ -72,6 +73,10 @@ class WorkspaceController extends Controller
     {
         Gate::authorize('view', $website);
         abort_if($website->deleting_at, 404);
+        // The sections drawn as reports open on thirty days compared with the previous ones, like the home.
+        if (in_array($section, ['sources', 'campaigns', 'countries', 'events'], true)) {
+            $this->applyHomeDefaults($request);
+        }
         $dimension = ['sources' => 'source', 'campaigns' => 'campaign', 'devices' => 'device', 'events' => 'event', 'pages' => 'path', 'countries' => 'country'][$section] ?? 'path';
         $period = $reports->period($request, $website);
         $technologyCoverage = [];
@@ -88,6 +93,11 @@ class WorkspaceController extends Controller
         $mapPeriod = $period;
         unset($mapPeriod['filters']['country']);
 
-        return Ui::render('sites.show', ['website' => $website, 'period' => $period, 'report' => $reports->overview($website, $period), 'continuity' => $reports->continuity($website, $period), 'moduleMarkers' => app(ModuleExtensions::class)->markers($website, $period['from'], $period['to']), 'series' => $section === 'sessions' ? $reports->series($website, $period) : [], 'dimensions' => [], 'dimension' => $dimension, 'technologyCoverage' => $technologyCoverage, 'countryContext' => $section === 'countries' ? $reports->dimensionReport($website, $mapPeriod, 'country')['map'] : [], 'recent' => $section === 'realtime' ? $reports->recent($website) : [], 'section' => $section, 'dimensionReport' => in_array($section, ['sessions', 'realtime'], true) ? null : $reports->dimensionReport($website, $period, $dimension, $request->input('value')), 'receptionTotals' => $section === 'realtime' ? $reports->receptionTotals($website) : null]);
+        $report = $reports->overview($website, $period);
+        $comparison = $period['compare'] === 'previous' ? $reports->comparison($website, $period, $report) : null;
+        $dimensionReport = in_array($section, ['sessions', 'realtime'], true) ? null : $reports->dimensionReport($website, $period, $dimension, $request->input('value'));
+        $extra = app(SectionReports::class)->section($website, $period, $section, $dimension, $report, $dimensionReport);
+
+        return Ui::render('sites.show', $extra + ($comparison === null ? [] : ['comparison' => $comparison]) + ['website' => $website, 'period' => $period, 'report' => $report, 'continuity' => $reports->continuity($website, $period), 'moduleMarkers' => app(ModuleExtensions::class)->markers($website, $period['from'], $period['to']), 'series' => $section === 'sessions' ? $reports->series($website, $period) : [], 'dimensions' => [], 'dimension' => $dimension, 'technologyCoverage' => $technologyCoverage, 'countryContext' => $section === 'countries' ? $reports->dimensionReport($website, $mapPeriod, 'country')['map'] : [], 'recent' => $section === 'realtime' ? $reports->recent($website) : [], 'section' => $section, 'dimensionReport' => $dimensionReport, 'receptionTotals' => $section === 'realtime' ? $reports->receptionTotals($website) : null]);
     }
 }

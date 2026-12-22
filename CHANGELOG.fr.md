@@ -10,6 +10,13 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 - La barre du haut laisse place à une barre latérale avec les rapports d’un site, le sélecteur de site, la recherche et le compte, et les pages s’ouvrent dans une seule feuille. Les thèmes clair et sombre partagent les couleurs du site web. La bascule de thème se trouve à côté de l’icône des réglages, en bas de la barre latérale.
 
+### Ajouts
+
+- Les rapports montrent la variation par rapport à la période précédente sur chaque ligne des pages, sources, pays, campagnes et événements, avec une petite courbe par jour là où l’écran a la place pour une. Une nouvelle période de 12 mois lit 365 jours, une marche par jour.
+- Les sources sont regroupées en canaux (recherche, assistants IA, direct, réseaux sociaux, sites référents, e-mail), avec une part, une variation et une courbe chacun, et un classement des sources qui ont gagné le plus de vues.
+- Le trafic montre les pages par session, l’écart avec le même jour avant, les vues par jour de la semaine et par heure de la journée (quand l’historique horaire couvre la période).
+- Les pays sont regroupés par continent, avec les pages lues et les sources d’un pays. Les campagnes montrent leurs sources, leur medium, leurs sessions et les conversions du premier objectif, et les objectifs montrent leur variation et leur taux. Chaque écran peut porter une phrase utile, tirée de vos propres chiffres par des règles fixes.
+
 ## [0.26.0] - 2026-12-17
 
 > Les modules peuvent rejoindre les menus de rapports d’un site au lieu d’ajouter des onglets à la barre du haut.
