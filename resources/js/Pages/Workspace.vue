@@ -76,7 +76,7 @@ const JourneysPage = lazyScreen(() => import("../Components/JourneysPage.vue"));
 const FunnelsPage =lazyScreen(() => import("../Components/FunnelsPage.vue"));
 const JourneyPage = lazyScreen(() => import("../Components/JourneyPage.vue"));
 const GoalsPage = lazyScreen(() => import("../Components/GoalsPage.vue"));
-const GoalReport = lazyScreen(() => import("../Components/GoalReport.vue"));
+const GoalReport = lazyScreen(() => import("../Components/GoalReportPage.vue"));
 const EventPropertiesPage = lazyScreen(() => import("../Components/EventPropertiesPage.vue"));
 const page = usePage();
 const p = computed(() => page.props);

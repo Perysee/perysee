@@ -9,20 +9,50 @@
   Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
 -->
 <script setup>
-import {ref} from 'vue';
-import {usePage} from '@inertiajs/vue3';
-import {queryUrl,reportFilters} from '../interface-query.mjs';
-const page=usePage();
-import FunnelEditor from './FunnelEditor.vue';
-import ReportHeader from './ReportHeader.vue';
-import EmptyState from './EmptyState.vue';
-defineProps(['website','funnels','can','createUrl','siteLinks','period']);
-const creating=ref(false);
+import { computed, ref } from "vue";
+import { usePage } from "@inertiajs/vue3";
+import { queryUrl, reportFilters } from "../interface-query.mjs";
+import ReportFrame from "./ui/ReportFrame.vue";
+import SectionTitle from "./ui/SectionTitle.vue";
+import FunnelEditor from "./FunnelEditor.vue";
+
+const props = defineProps(["website", "funnels", "can", "createUrl", "siteLinks", "period", "today", "prefill"]);
+const page = usePage();
+// A funnel suggested by a journey opens the form with its steps already in.
+const creating = ref(!!props.prefill);
+const active = computed(() => props.funnels.filter((funnel) => !funnel.archived_at));
+const archived = computed(() => props.funnels.filter((funnel) => funnel.archived_at));
+const href = (funnel) => queryUrl(funnel.url, { ...reportFilters(page.url), from: props.period.from, to: props.period.to });
+const canCreate = computed(() => props.can?.manageMeasurement);
 </script>
 <template>
-<ReportHeader title="Funnels" :demo="website.is_demo" :meta="[website.domain,'Progress through pages and actions within a session']"><UButton v-if="can?.manageMeasurement" label="Create funnel" icon="i-tabler-plus" size="sm" @click="creating=!creating"/></ReportHeader>
-<UAlert v-if="website.tracking_mode!=='sessions'" color="warning" variant="subtle" title="Session measurement required" description="Pageviews without an identifier cannot connect actions into a journey. Enable sessions after assessing consent requirements." class="mb-5"/>
-<UCard v-if="creating && can?.manageMeasurement" class="mb-6"><FunnelEditor :url="createUrl" @saved="creating=false"/></UCard>
-<div class="grid lg:grid-cols-2 gap-5"><UCard v-for="funnel in funnels" :key="funnel.id"><div class="flex justify-between gap-4 items-center"><div><h2 class="text-base font-medium">{{funnel.name}}</h2><p class="text-xs text-muted mt-2">Version {{funnel.current_version}} · {{funnel.archived_at?'Archived':'Active'}}</p></div><UButton :to="queryUrl(funnel.url,{...reportFilters(page.url),from:period.from,to:period.to})" label="Open funnel" trailing-icon="i-tabler-arrow-right" color="neutral" variant="outline"/></div></UCard></div>
-<EmptyState v-if="!funnels.length && !creating" title="Your first funnel" description="Start with a landing page, a pricing page and a successful signup event." icon="i-tabler-filter" :actions="can?.manageMeasurement?[{label:'Create funnel',icon:'i-tabler-plus',onClick:()=>creating=true}]:[]"/>
+    <ReportFrame title="Funnels" :period="period" :today="today" :site-links="siteLinks" :filter="false" :exportable="false" detail="progress through pages and actions within a session">
+        <template #main>
+            <div v-if="website.tracking_mode !== 'sessions'" class="notice" role="status"><b>Session measurement required.</b> Pageviews without an identifier cannot connect actions into a journey. Enable sessions after assessing consent requirements.</div>
+            <section class="sect is-first" aria-label="Your funnels">
+                <SectionTitle title="Your funnels" :meta="`${active.length} active`" />
+                <ul v-if="active.length" class="goal-rows">
+                    <li v-for="funnel in active" :key="funnel.id">
+                        <a class="fn-row" :href="href(funnel)"><span class="gr-name"><b>{{ funnel.name }}</b><small>Version {{ funnel.current_version }}</small></span><span class="fn-open">Open funnel</span></a>
+                    </li>
+                </ul>
+                <div v-else class="fn-empty">
+                    <h3>Your first funnel</h3>
+                    <p>Start with a landing page, a pricing page and a successful signup event.</p>
+                    <button v-if="canCreate" type="button" class="btn-solid" @click="creating = true">Create funnel</button>
+                </div>
+            </section>
+            <section v-if="archived.length" class="sect is-last" aria-label="Archived">
+                <SectionTitle title="Archived" :meta="`${archived.length}`" />
+                <ul class="goal-rows is-dim"><li v-for="funnel in archived" :key="funnel.id"><a class="fn-row is-archived" :href="href(funnel)"><span class="gr-name"><b>{{ funnel.name }}</b><small>Version {{ funnel.current_version }}</small></span></a></li></ul>
+            </section>
+        </template>
+        <template #side>
+            <section v-if="canCreate" class="sect is-first" aria-label="New funnel">
+                <SectionTitle title="New funnel" />
+                <button v-if="!creating" type="button" class="btn-line" @click="creating = true">Create funnel</button>
+                <FunnelEditor v-else :initial="prefill" :steps="prefill?.steps" :url="createUrl" @saved="creating = false" />
+            </section>
+        </template>
+    </ReportFrame>
 </template>
