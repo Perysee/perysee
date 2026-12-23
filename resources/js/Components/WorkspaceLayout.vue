@@ -439,16 +439,12 @@ onBeforeUnmount(() => {
                 :shortcut="shortcut"
                 :user="{ name: p.auth.name, role: roleOf(p.auth) }"
                 :account-items="accountMenu"
-                :settings-href="p.auth.is_admin ? p.links.settings : p.links['password.edit']"
                 :dark="dark"
                 :notices="notices"
                 @search="paletteOpen = true; drawer = false"
                 @theme="toggleColorMode"
                 @navigate="drawer = false"
-            >
-                <!-- Modules add actions here (an assistant): they receive the site on screen, or null. -->
-                <ModuleSlot name="app.topbar.actions" :site="hasSite ? p.website : null" :modules="p.modules" :can="p.can" :auth="p.auth" />
-            </AppSidebar>
+            />
             <main id="main" class="sheet" :class="{ 'is-navigating': busy }" :aria-busy="busy">
                 <div class="sheet-bar">
                     <UButton color="neutral" variant="ghost" icon="i-tabler-menu-2" aria-label="Open the menu" :aria-expanded="drawer" @click="drawer = true" />
@@ -457,6 +453,11 @@ onBeforeUnmount(() => {
                 <SettingsLayout v-if="inSettings" :groups="settingsGroups"><slot /></SettingsLayout>
                 <slot v-else />
             </main>
+            <!-- Modules add actions here (an assistant): they receive the site on screen, or null. They float over the
+                 corner of the page, within reach on every screen. -->
+            <div class="ask-dock">
+                <ModuleSlot name="app.topbar.actions" :site="hasSite ? p.website : null" :modules="p.modules" :can="p.can" :auth="p.auth" />
+            </div>
         </div>
     </UApp>
 </template>

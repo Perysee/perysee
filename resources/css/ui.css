@@ -66,7 +66,25 @@ body {
     flex-direction: column;
     gap: 1px;
     overflow-y: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+}
+.sidebar::-webkit-scrollbar {
+    display: none;
+}
+.sb-tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+}
+.sb-tools .sb-search {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+}
+.sb-tools .sb-icon {
+    color: var(--dim);
+    cursor: pointer;
 }
 .sidebar .perysee-brand {
     display: flex;
@@ -132,7 +150,7 @@ body {
     width: 100%;
     box-sizing: border-box;
     background: transparent;
-    border: 1px solid var(--field);
+    border: 1px solid var(--line);
     border-radius: 6px;
     font: inherit;
     color: var(--dim);
@@ -224,14 +242,13 @@ body {
     display: flex;
     align-items: center;
     gap: 2px;
-    border-top: 1px solid var(--line);
     padding: 10px 0 14px;
     margin-bottom: -14px;
     position: sticky;
     bottom: -14px;
     z-index: 1;
     background: var(--shell);
-    box-shadow: 0 -10px 10px -4px var(--shell);
+    box-shadow: 0 -18px 16px -4px var(--shell);
 }
 .sb-user {
     display: flex;
@@ -436,7 +453,41 @@ body {
         transition: none;
     }
 }
-.sb-actions:empty{display:none}.sb-actions{margin-top:6px;display:flex;flex-direction:column}
+.ask-dock {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 40;
+    display: flex;
+    gap: 8px;
+}
+.ask-dock:empty {
+    display: none;
+}
+.ask-dock button {
+    padding: 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+    cursor: pointer;
+}
+.ask-dock button:hover {
+    border-color: var(--blue);
+}
+/* The last lines of a page stay readable above the button. */
+.app:has(.ask-dock button) .sheet {
+    padding-bottom: 72px;
+}
+@media (max-width: 900px) {
+    .ask-dock {
+        right: 14px;
+        bottom: 14px;
+    }
+}
 
 /* Charts */
 .stepchart {
@@ -2808,4 +2859,162 @@ button[data-slot="base"][role="combobox"] {
 /* Pages still built from loose blocks sit inside the sheet with the same padding as a section. */
 .sheet .legacy-body {
     padding: 20px 24px 24px;
+}
+
+/* The public shared view: the same sheet as the application, centred on the workspace tone. */
+.share-head {
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    padding: 14px 20px 14px 28px;
+}
+.share-head .titles {
+    flex: 1 1 200px;
+}
+.share-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--dim);
+}
+.share-shell .share-sheet {
+    max-width: 1100px;
+    margin: 16px auto 24px;
+    width: calc(100% - 32px);
+    min-height: 0;
+}
+.share-shell .share-sheet h1 {
+    font-size: 20px;
+    line-height: 28px;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+}
+.share-shell .share-sheet h1::after {
+    content: none;
+}
+.share-shell .share-sheet .sect .tabs {
+    margin: 0 0 12px;
+    max-width: 100%;
+    overflow-x: auto;
+}
+.share-shell .share-sheet .sect .breakdown-table,
+.share-shell .share-sheet .sect table {
+    margin-top: 4px;
+}
+@media (max-width: 767px) {
+    .share-shell .share-sheet {
+        width: calc(100% - 16px);
+        margin: 8px auto 16px;
+    }
+    .share-head {
+        padding: 12px 16px;
+    }
+    .share-shell .share-sheet .strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    .share-shell .share-sheet .strip-cell,
+    .share-shell .share-sheet .strip-cell:first-child {
+        padding: 12px 10px;
+    }
+    .share-shell .share-sheet .strip-value {
+        font-size: 20px;
+    }
+    .share-shell .share-sheet .sect .tabs button {
+        white-space: nowrap;
+    }
+    .share-shell .share-sheet .sect,
+    .share-shell .share-sheet .strip-cell:first-child {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+}
+
+/* One hairline colour: separators, cards, buttons and badges. Only what must be found to be filled in (fields,
+   checkboxes, radios, switches) keeps a stronger edge. */
+html:root,
+html.dark {
+    --ui-border-muted: var(--ui-border);
+    --ui-border-accented: var(--ui-border);
+}
+:is(input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="radio"], [role="switch"]) {
+    --ui-border-accented: var(--brand-field);
+}
+
+/* A field with a leading icon keeps room for it (the field metrics above set the padding). */
+input[data-slot="base"]:has(~ [data-slot="leading"]) {
+    padding-left: 36px !important;
+}
+
+/* A long line (a cron command) scrolls inside its block instead of widening the grid that holds it. */
+.sheet .grid > * {
+    min-width: 0;
+}
+
+/* Narrow screens. */
+@media (max-width: 900px) {
+    /* The settings menu is one scrolling row. It must be positioned to clip the hidden labels inside it, which
+       would otherwise widen the whole page. */
+    .settings-shell {
+        align-content: start;
+        grid-auto-rows: max-content;
+    }
+    .settings-shell .settings-nav {
+        position: relative !important;
+        height: auto;
+        margin: 0;
+        padding: 10px 12px;
+    }
+    .flow-scroll {
+        overflow-x: auto;
+    }
+    .flow-scroll .flow {
+        min-width: 760px;
+    }
+}
+@media (max-width: 768px) {
+    .goal-row {
+        grid-template-columns: minmax(0, 1fr) 80px 80px;
+        gap: 12px;
+    }
+    .goal-row .gr-empty {
+        display: none;
+    }
+}
+@media (max-width: 600px) {
+    .cb-row {
+        grid-template-columns: minmax(0, 1fr) auto 56px;
+        gap: 12px;
+    }
+    .cb-row svg,
+    .dtable .col-spark {
+        display: none;
+    }
+}
+
+/* Module pages, built with the Core's classes. */
+.sheet .page-heading > div:first-child:not(.ph-actions) p.eyebrow {
+    flex: 0 0 auto;
+}
+.sheet .pd-btn {
+    align-self: flex-start;
+    justify-self: start;
+}
+.sheet .report-head,
+.sheet .report-head-row,
+.sheet .report-head-actions {
+    min-width: 0;
+    max-width: 100%;
+}
+@media (max-width: 900px) {
+    .sheet .report-head {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.sheet .pd-seg {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.sheet .pd-seg button {
+    flex: none;
+    white-space: nowrap;
 }

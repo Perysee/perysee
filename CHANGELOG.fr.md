@@ -4,6 +4,22 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-23
+
+> Une interface plus calme : un seul trait, une barre latérale discrète, des pages qui tiennent sur téléphone.
+
+### Changements
+
+- Le bouton « Ask » de l’assistant quitte la barre latérale et flotte en bas à droite de la page.
+- La barre latérale n’affiche plus de barre de défilement ni de trait au-dessus de son pied. Le choix du thème est à côté de la recherche, et les réglages s’ouvrent depuis le menu du compte.
+- Séparateurs, cartes, boutons et pastilles partagent la même couleur de trait ; seuls les champs, les cases et les interrupteurs gardent un contour plus marqué.
+- Sur téléphone, les pages de réglages et de santé n’élargissent plus l’écran, les sources, les campagnes et les objectifs tiennent dedans, et le flux des sessions défile au lieu de se superposer.
+- La vue publique partagée adopte la nouvelle interface : une feuille avec le site, la période et le choix clair ou sombre, les chiffres, la courbe en escalier et les rapports en onglets, le premier étant ouvert d’emblée.
+
+### Corrections
+
+- Les pages des modules sont bien mises en page : le titre d’Annotations, les boutons de configuration et, sur téléphone, les boutons de période. Le choix du thème passe à côté de la recherche, pour laisser sa place à un logo large.
+
 ## [0.27.0] - 2026-12-22
 
 > Une nouvelle interface : une barre latérale, une seule feuille et des courbes qui montent par marches.

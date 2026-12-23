@@ -44,7 +44,7 @@ const name = (row) => row.label ?? row.campaign ?? "(no campaign name)";
                     <thead>
                         <tr>
                             <th scope="col">Campaign</th>
-                            <th scope="col">{{ span }}</th>
+                            <th scope="col" class="col-spark">{{ span }}</th>
                             <th scope="col" class="is-num">Views</th>
                             <th v-if="data.sessionsAvailable" scope="col" class="is-num">Sessions</th>
                             <th v-if="goal && data.sessionsAvailable" scope="col" class="is-num">{{ goal.name }}</th>
@@ -57,7 +57,7 @@ const name = (row) => row.label ?? row.campaign ?? "(no campaign name)";
                                 <component :is="href(row) ? 'a' : 'span'" :href="href(row) ?? undefined" class="cell-title">{{ name(row) }}</component>
                                 <small class="cell-sub">{{ (row.sources ?? []).join(", ") }}</small>
                             </td>
-                            <td><Sparkline v-if="row.series" :values="row.series" :max="peak" :width="130" :label="`${name(row)}, day by day`" /></td>
+                            <td class="col-spark"><Sparkline v-if="row.series" :values="row.series" :max="peak" :width="130" :label="`${name(row)}, day by day`" /></td>
                             <td class="is-num">{{ count(row.views) }}</td>
                             <td v-if="data.sessionsAvailable" class="is-num is-plain">{{ count(row.sessions) }}</td>
                             <td v-if="goal && data.sessionsAvailable" class="is-num is-plain">{{ count(row.goalConversions) }}</td>

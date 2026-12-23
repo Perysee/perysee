@@ -24,7 +24,6 @@ defineProps({
     shortcut: { type: String, default: "Ctrl K" },
     user: { type: Object, required: true },
     accountItems: { type: Array, default: () => [] },
-    settingsHref: { type: String, default: null },
     dark: { type: Boolean, default: false },
     notices: { type: Array, default: () => [] },
 });
@@ -42,12 +41,16 @@ defineEmits(["search", "theme", "navigate"]);
             <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
         </UDropdownMenu>
         <div v-else-if="workspace" class="sb-site" role="note"><span class="name">{{ workspace }}</span></div>
-        <button type="button" class="sb-search" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" @click="$emit('search')">
-            <UIcon name="i-tabler-search" aria-hidden="true" />
-            <span>Search…</span>
-            <kbd>{{ shortcut }}</kbd>
-        </button>
-        <div class="sb-actions"><slot /></div>
+        <div class="sb-tools">
+            <button type="button" class="sb-search" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" @click="$emit('search')">
+                <UIcon name="i-tabler-search" aria-hidden="true" />
+                <span>Search…</span>
+                <kbd>{{ shortcut }}</kbd>
+            </button>
+            <button type="button" class="sb-icon" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'" :aria-pressed="dark" @click="$emit('theme')">
+                <UIcon :name="dark ? 'i-tabler-sun' : 'i-tabler-moon'" aria-hidden="true" />
+            </button>
+        </div>
         <template v-for="group in groups" :key="group.key">
             <p class="sb-label">{{ group.label }}</p>
             <Link
@@ -71,10 +74,6 @@ defineEmits(["search", "theme", "navigate"]);
                     <span class="who"><strong>{{ user.name }}</strong><small>{{ user.role }}</small></span>
                 </button>
             </UDropdownMenu>
-            <button type="button" class="sb-icon" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'" :aria-pressed="dark" @click="$emit('theme')">
-                <UIcon :name="dark ? 'i-tabler-sun' : 'i-tabler-moon'" aria-hidden="true" />
-            </button>
-            <Link v-if="settingsHref" :href="settingsHref" class="sb-icon" aria-label="Settings"><UIcon name="i-tabler-settings" aria-hidden="true" /></Link>
         </div>
     </nav>
 </template>

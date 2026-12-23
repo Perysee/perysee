@@ -4,6 +4,22 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-23
+
+> A calmer interface: one hairline, a quieter sidebar, pages that fit on a phone.
+
+### Changed
+
+- The assistant’s “Ask” button leaves the sidebar and floats in the bottom right corner of the page.
+- The sidebar no longer shows a scroll bar or a line above its foot. The theme switch sits beside the search, and Settings is reached from the account menu.
+- Separators, cards, buttons and badges share one hairline colour; only fields, checkboxes and switches keep a stronger edge.
+- On phones, settings and health pages no longer stretch the screen, sources, campaigns and goals fit, and the session flow scrolls sideways instead of overlapping.
+- The shared public view uses the new interface: one sheet with the site, the period and the light or dark switch, the figures, the stepped chart and the reports in tabs, the first of them open from the start.
+
+### Fixed
+
+- Module pages are laid out properly: the Annotations title, the setup buttons and, on phones, the period buttons. The theme switch moves beside the search, so a wide logo keeps its place.
+
 ## [0.27.0] - 2026-12-22
 
 > A new interface: a sidebar, one sheet, and charts that climb by steps.
