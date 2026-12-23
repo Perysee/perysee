@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> A calmer interface: one hairline, a quieter sidebar, pages that fit on a phone.
+
 ### Changed
 
 - The assistant’s “Ask” button leaves the sidebar and floats in the bottom right corner of the page.

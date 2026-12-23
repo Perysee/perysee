@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Une interface plus calme : un seul trait, une barre latérale discrète, des pages qui tiennent sur téléphone.
+
 ### Changements
 
 - Le bouton « Ask » de l’assistant quitte la barre latérale et flotte en bas à droite de la page.
