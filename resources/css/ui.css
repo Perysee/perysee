@@ -453,7 +453,41 @@ body {
         transition: none;
     }
 }
-.sb-actions:empty{display:none}.sb-actions{margin-top:6px;display:flex;flex-direction:column}
+.ask-dock {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 40;
+    display: flex;
+    gap: 8px;
+}
+.ask-dock:empty {
+    display: none;
+}
+.ask-dock button {
+    padding: 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+    cursor: pointer;
+}
+.ask-dock button:hover {
+    border-color: var(--blue);
+}
+/* The last lines of a page stay readable above the button. */
+.app:has(.ask-dock button) .sheet {
+    padding-bottom: 72px;
+}
+@media (max-width: 900px) {
+    .ask-dock {
+        right: 14px;
+        bottom: 14px;
+    }
+}
 
 /* Charts */
 .stepchart {

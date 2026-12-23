@@ -51,7 +51,6 @@ defineEmits(["search", "theme", "navigate"]);
                 <UIcon :name="dark ? 'i-tabler-sun' : 'i-tabler-moon'" aria-hidden="true" />
             </button>
         </div>
-        <div class="sb-actions"><slot /></div>
         <template v-for="group in groups" :key="group.key">
             <p class="sb-label">{{ group.label }}</p>
             <Link
