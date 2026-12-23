@@ -62,14 +62,16 @@ const explore = () => router.get(queryUrl(page.props.currentUrl, { ...reportFilt
                 <div v-for="note in data.coverage?.notes ?? (data.coverage?.status !== 'available' ? [data.coverage.message] : [])" :key="note" class="notice" role="status">{{ note }}</div>
                 <section v-if="layout" class="sect">
                     <SectionTitle title="Session flow" meta="blue continues · grey leaves" />
-                    <div class="flow" :style="{ height: `${layout.height + 40}px` }" role="img" :aria-label="`Session flow from ${start?.value ?? '/'}: ${layout.nodes.map((node) => `${flowLabel(node)} ${node.value}`).join(', ')}`">
-                        <span v-for="(label, index) in columnLabels" :key="label" class="flow-col" :style="{ left: `${(index / layout.columns) * 100}%` }">{{ label }}</span>
-                        <svg :viewBox="`0 0 ${W} ${layout.height}`" preserveAspectRatio="none" aria-hidden="true" :style="{ height: `${layout.height}px` }">
-                            <path v-for="(ribbon, index) in layout.ribbons" :key="index" :d="ribbon.path" :class="ribbon.leaves ? 'flow-out' : 'flow-on'" />
-                        </svg>
-                        <div v-for="node in layout.nodes" :key="node.name" class="flow-node" :class="`is-${tone(node)}`" :style="{ left: `${(node.x / W) * 100}%`, top: `${node.y + 40}px`, height: `${node.h}px` }">
-                            <i />
-                            <span><b>{{ flowLabel(node) }}</b><small>{{ count(node.value) }} · {{ node.share }}%</small></span>
+                    <div class="flow-scroll" tabindex="0">
+                        <div class="flow" :style="{ height: `${layout.height + 40}px` }" role="img" :aria-label="`Session flow from ${start?.value ?? '/'}: ${layout.nodes.map((node) => `${flowLabel(node)} ${node.value}`).join(', ')}`">
+                            <span v-for="(label, index) in columnLabels" :key="label" class="flow-col" :style="{ left: `${(index / layout.columns) * 100}%` }">{{ label }}</span>
+                            <svg :viewBox="`0 0 ${W} ${layout.height}`" preserveAspectRatio="none" aria-hidden="true" :style="{ height: `${layout.height}px` }">
+                                <path v-for="(ribbon, index) in layout.ribbons" :key="index" :d="ribbon.path" :class="ribbon.leaves ? 'flow-out' : 'flow-on'" />
+                            </svg>
+                            <div v-for="node in layout.nodes" :key="node.name" class="flow-node" :class="`is-${tone(node)}`" :style="{ left: `${(node.x / W) * 100}%`, top: `${node.y + 40}px`, height: `${node.h}px` }">
+                                <i />
+                                <span><b>{{ flowLabel(node) }}</b><small>{{ count(node.value) }} · {{ node.share }}%</small></span>
+                            </div>
                         </div>
                     </div>
                 </section>

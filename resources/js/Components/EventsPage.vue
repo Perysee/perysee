@@ -53,7 +53,7 @@ const span = computed(() => `${props.days?.length ?? 0} days`);
                     <thead>
                         <tr>
                             <th scope="col">Event</th>
-                            <th v-if="rows[0]?.series" scope="col">{{ span }}</th>
+                            <th v-if="rows[0]?.series" scope="col" class="col-spark">{{ span }}</th>
                             <th scope="col" class="is-num">Count</th>
                             <th scope="col" class="is-num">Change</th>
                         </tr>
@@ -61,7 +61,7 @@ const span = computed(() => `${props.days?.length ?? 0} days`);
                     <tbody>
                         <tr v-for="row in rows" :key="row.value">
                             <td class="is-mono"><a :href="href(row)">{{ row.value }}</a></td>
-                            <td v-if="rows[0]?.series"><Sparkline v-if="row.series" :values="row.series" :max="peak" :width="150" :label="`${row.value}, day by day`" /></td>
+                            <td v-if="rows[0]?.series" class="col-spark"><Sparkline v-if="row.series" :values="row.series" :max="peak" :width="150" :label="`${row.value}, day by day`" /></td>
                             <td class="is-num">{{ count(row.count) }}</td>
                             <td class="is-num"><Delta :value="row.change ?? null" /></td>
                         </tr>

@@ -24,7 +24,6 @@ defineProps({
     shortcut: { type: String, default: "Ctrl K" },
     user: { type: Object, required: true },
     accountItems: { type: Array, default: () => [] },
-    settingsHref: { type: String, default: null },
     dark: { type: Boolean, default: false },
     notices: { type: Array, default: () => [] },
 });
@@ -32,7 +31,12 @@ defineEmits(["search", "theme", "navigate"]);
 </script>
 <template>
     <nav class="sidebar" aria-label="Main navigation" @click="(event) => event.target.closest('a') && $emit('navigate')">
-        <BrandLogo />
+        <div class="sb-head">
+            <BrandLogo />
+            <button type="button" class="sb-icon" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'" :aria-pressed="dark" @click="$emit('theme')">
+                <UIcon :name="dark ? 'i-tabler-sun' : 'i-tabler-moon'" aria-hidden="true" />
+            </button>
+        </div>
         <UDropdownMenu v-if="site" :items="siteItems" :content="{ align: 'start', sideOffset: 6 }" :ui="menuUi">
             <button type="button" class="sb-site" :aria-label="`Switch site, current: ${site.name}`">
                 <span :class="['dot', site.state ? `is-${site.state}` : '']" aria-hidden="true" />
@@ -71,10 +75,6 @@ defineEmits(["search", "theme", "navigate"]);
                     <span class="who"><strong>{{ user.name }}</strong><small>{{ user.role }}</small></span>
                 </button>
             </UDropdownMenu>
-            <button type="button" class="sb-icon" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'" :aria-pressed="dark" @click="$emit('theme')">
-                <UIcon :name="dark ? 'i-tabler-sun' : 'i-tabler-moon'" aria-hidden="true" />
-            </button>
-            <Link v-if="settingsHref" :href="settingsHref" class="sb-icon" aria-label="Settings"><UIcon name="i-tabler-settings" aria-hidden="true" /></Link>
         </div>
     </nav>
 </template>

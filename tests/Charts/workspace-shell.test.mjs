@@ -93,7 +93,7 @@ test("outside a site the sidebar lists Sites and the modules of the workspace, a
     assert.match(nav, /href="\/sites"/);
     assert.match(nav, /href="\/modules\/notes"/);
     assert.doesNotMatch(nav, /href="\/modules\/audit"|href="\/settings\/modules"/);
-    assert.match(nav, /aria-label="Settings"[^>]*>|href="\/settings"[^>]*aria-label="Settings"/, "settings are one icon beside the account");
+    assert.doesNotMatch(nav, /href="\/settings"/, "settings are reached from the account menu only");
 });
 
 test("a settings page sits beside the side menu of every setting, the page you are on marked", async () => {
@@ -213,9 +213,10 @@ test("administrators see an update notice: to Updates for a new Perysee, to Modu
     );
 });
 
-test("the foot of the sidebar names the person and their role, with the theme and settings icons", async () => {
+test("the foot of the sidebar names the person and their role, the theme sits beside the brand", async () => {
     const nav = sidebar(await render(signedIn()));
 
     assert.match(nav, /<strong>Ada<\/strong><small>Administrator<\/small>/);
     assert.match(nav, /aria-label="Switch to dark mode"/);
+    assert.ok(nav.indexOf('aria-label="Switch to dark mode"') < nav.indexOf('class="sb-foot"'));
 });
