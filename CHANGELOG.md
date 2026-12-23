@@ -6,6 +6,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
+- The assistant’s “Ask” button leaves the sidebar and floats in the bottom right corner of the page.
 - The sidebar no longer shows a scroll bar or a line above its foot. The theme switch sits beside the search, and Settings is reached from the account menu.
 - Separators, cards, buttons and badges share one hairline colour; only fields, checkboxes and switches keep a stronger edge.
 - On phones, settings and health pages no longer stretch the screen, sources, campaigns and goals fit, and the session flow scrolls sideways instead of overlapping.
