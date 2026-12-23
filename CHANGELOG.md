@@ -6,6 +6,9 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
+- The sidebar no longer shows a scroll bar or a line above its foot. The theme switch sits beside the logo, and Settings is reached from the account menu.
+- Separators, cards, buttons and badges share one hairline colour; only fields, checkboxes and switches keep a stronger edge.
+- On phones, settings and health pages no longer stretch the screen, sources, campaigns and goals fit, and the session flow scrolls sideways instead of overlapping.
 - The shared public view uses the new interface: one sheet with the site, the period and the light or dark switch, the figures, the stepped chart and the reports in tabs, the first of them open from the start.
 
 ## [0.27.0] - 2026-12-22

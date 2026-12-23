@@ -1221,9 +1221,6 @@ button.metric-cell:hover {
     .report-head-actions {
         width: 100%;
     }
-    .report-head-actions > :first-child {
-        flex: 1;
-    }
 }
 
 :root {

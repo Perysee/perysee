@@ -6,6 +6,9 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Changements
 
+- La barre latérale n’affiche plus de barre de défilement ni de trait au-dessus de son pied. Le choix du thème est à côté du logo, et les réglages s’ouvrent depuis le menu du compte.
+- Séparateurs, cartes, boutons et pastilles partagent la même couleur de trait ; seuls les champs, les cases et les interrupteurs gardent un contour plus marqué.
+- Sur téléphone, les pages de réglages et de santé n’élargissent plus l’écran, les sources, les campagnes et les objectifs tiennent dedans, et le flux des sessions défile au lieu de se superposer.
 - La vue publique partagée adopte la nouvelle interface : une feuille avec le site, la période et le choix clair ou sombre, les chiffres, la courbe en escalier et les rapports en onglets, le premier étant ouvert d’emblée.
 
 ## [0.27.0] - 2026-12-22

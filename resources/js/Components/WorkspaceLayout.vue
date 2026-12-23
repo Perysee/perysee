@@ -439,7 +439,6 @@ onBeforeUnmount(() => {
                 :shortcut="shortcut"
                 :user="{ name: p.auth.name, role: roleOf(p.auth) }"
                 :account-items="accountMenu"
-                :settings-href="p.auth.is_admin ? p.links.settings : p.links['password.edit']"
                 :dark="dark"
                 :notices="notices"
                 @search="paletteOpen = true; drawer = false"
