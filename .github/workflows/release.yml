@@ -208,23 +208,3 @@ jobs:
           else
             gh release edit "$RELEASE_TAG" --draft=false --latest
           fi
-
-  # The landing of perysee.com names the latest release: redeploy it at once. Without the secret, its own hourly
-  # watcher (Perysee/web) still does it, later. A separate job, so that it can never fail a publication.
-  landing:
-    name: Redeploy the landing
-    if: needs.plan.outputs.publish == 'true' && !contains(needs.plan.outputs.tag, '-')
-    needs: [plan, publish]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Start the landing deployment in Perysee/web
-        env:
-          GH_TOKEN: ${{ secrets.WEB_DEPLOY_TOKEN }}
-        run: |
-          if [[ -z "$GH_TOKEN" ]]; then
-            echo "::notice::WEB_DEPLOY_TOKEN is not set: the landing follows at its next hourly check."
-            exit 0
-          fi
-          gh workflow run deploy-static.yml --repo Perysee/web --ref main -f target=landing
