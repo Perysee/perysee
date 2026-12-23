@@ -71,14 +71,18 @@ body {
 .sidebar::-webkit-scrollbar {
     display: none;
 }
-.sb-head {
+.sb-tools {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 4px;
+    margin-top: 6px;
 }
-.sb-head .sb-icon {
-    margin-bottom: 6px;
+.sb-tools .sb-search {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+}
+.sb-tools .sb-icon {
     color: var(--dim);
     cursor: pointer;
 }
@@ -2951,4 +2955,32 @@ input[data-slot="base"]:has(~ [data-slot="leading"]) {
     .dtable .col-spark {
         display: none;
     }
+}
+
+/* Module pages, built with the Core's classes. */
+.sheet .page-heading > div:first-child:not(.ph-actions) p.eyebrow {
+    flex: 0 0 auto;
+}
+.sheet .pd-btn {
+    align-self: flex-start;
+    justify-self: start;
+}
+.sheet .report-head,
+.sheet .report-head-row,
+.sheet .report-head-actions {
+    min-width: 0;
+    max-width: 100%;
+}
+@media (max-width: 900px) {
+    .sheet .report-head {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.sheet .pd-seg {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.sheet .pd-seg button {
+    flex: none;
+    white-space: nowrap;
 }
