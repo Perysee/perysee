@@ -31,12 +31,7 @@ defineEmits(["search", "theme", "navigate"]);
 </script>
 <template>
     <nav class="sidebar" aria-label="Main navigation" @click="(event) => event.target.closest('a') && $emit('navigate')">
-        <div class="sb-head">
-            <BrandLogo />
-            <button type="button" class="sb-icon" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'" :aria-pressed="dark" @click="$emit('theme')">
-                <UIcon :name="dark ? 'i-tabler-sun' : 'i-tabler-moon'" aria-hidden="true" />
-            </button>
-        </div>
+        <BrandLogo />
         <UDropdownMenu v-if="site" :items="siteItems" :content="{ align: 'start', sideOffset: 6 }" :ui="menuUi">
             <button type="button" class="sb-site" :aria-label="`Switch site, current: ${site.name}`">
                 <span :class="['dot', site.state ? `is-${site.state}` : '']" aria-hidden="true" />
@@ -46,11 +41,16 @@ defineEmits(["search", "theme", "navigate"]);
             <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
         </UDropdownMenu>
         <div v-else-if="workspace" class="sb-site" role="note"><span class="name">{{ workspace }}</span></div>
-        <button type="button" class="sb-search" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" @click="$emit('search')">
-            <UIcon name="i-tabler-search" aria-hidden="true" />
-            <span>Search…</span>
-            <kbd>{{ shortcut }}</kbd>
-        </button>
+        <div class="sb-tools">
+            <button type="button" class="sb-search" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" @click="$emit('search')">
+                <UIcon name="i-tabler-search" aria-hidden="true" />
+                <span>Search…</span>
+                <kbd>{{ shortcut }}</kbd>
+            </button>
+            <button type="button" class="sb-icon" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'" :aria-pressed="dark" @click="$emit('theme')">
+                <UIcon :name="dark ? 'i-tabler-sun' : 'i-tabler-moon'" aria-hidden="true" />
+            </button>
+        </div>
         <div class="sb-actions"><slot /></div>
         <template v-for="group in groups" :key="group.key">
             <p class="sb-label">{{ group.label }}</p>
