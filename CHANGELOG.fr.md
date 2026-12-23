@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-23
+
 > Une interface plus calme : un seul trait, une barre latérale discrète, des pages qui tiennent sur téléphone.
 
 ### Changements
