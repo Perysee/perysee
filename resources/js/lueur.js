@@ -302,6 +302,41 @@
         window.addEventListener('error', event => failed(event.message, event.filename, event.lineno));
         window.addEventListener('unhandledrejection', event => failed(event.reason));
     }
+    // Web Vitals (tracker 1.5.0, data-vitals): the loading, reaction and stability of the loaded page, graded here and
+    // sent once when it is first hidden. They are counters on the server, never events.
+    if (auto('vitals') && window.PerformanceObserver) {
+        const path = normalize(script.dataset.path || location.pathname);
+        let lcp, inp, shift = 0, burst = 0, first = 0, last = 0, sent = false;
+        const watch = (type, each, threshold) => {
+            try {
+                new window.PerformanceObserver(list => list.getEntries().forEach(each)).observe({ type, buffered: true, durationThreshold: threshold });
+                return true;
+            } catch (_) { return false; }
+        };
+        watch('largest-contentful-paint', entry => { lcp = entry.startTime; });
+        const shifts = watch('layout-shift', entry => {
+            if (entry.hadRecentInput) return;
+            if (entry.startTime - last > 1000 || entry.startTime - first > 5000) { burst = 0; first = entry.startTime; }
+            last = entry.startTime;
+            shift = Math.max(shift, burst += entry.value);
+        });
+        const slower = entry => { if (!(inp >= entry.duration)) inp = entry.duration; };
+        watch('event', entry => { if (entry.interactionId) slower(entry); }, 40);
+        watch('first-input', slower);
+        const grade = (value, good, poor) => value <= good ? 'g' : value <= poor ? 'm' : 'p';
+        const measure = () => {
+            if (sent || !allowed || blocked() || excluded(path) || lcp === undefined) return;
+            sent = true;
+            const body = { site, host: location.hostname, path, consent: given, lcp: grade(lcp, 2500, 4000) };
+            if (inp !== undefined) body.inp = grade(inp, 200, 500);
+            if (shifts) body.cls = grade(shift, 0.1, 0.25);
+            try {
+                window.fetch(new URL('api/vitals', script.src).href, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).catch(() => {});
+            } catch (_) { /* A measure that cannot leave is lost, the page is not. */ }
+        };
+        window.addEventListener('pagehide', measure);
+        window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') measure(); });
+    }
     // Forms (tracker 1.4.0, data-forms): form_start at the first field touched, form_submit, form_error for a field
     // the browser refuses, and form_abandon when the page is left after a start without a submit. A form is named by
     // data-perysee-form, its id or the path of its action; a field by its name. What is typed is never read, and a

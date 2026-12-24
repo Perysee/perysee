@@ -160,3 +160,27 @@ for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
         assert.equal(page.sent().at(-1).data.props.message, "TypeError: Cannot read properties of undefined (reading 'total')");
     });
 }
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    const open = (attributes = { vitals: 'true' }) => browser(source, { required: false, attributes, path: '/cart' });
+    const vitals = page => page.requests.filter(request => request.url.endsWith('/api/vitals')).map(request => request.data);
+
+    test(`${file}: the grades of the page leave once, when it is hidden`, () => {
+        const page = open();
+        page.perf('largest-contentful-paint', { startTime: 3000 }).perf('layout-shift', { startTime: 100, value: 0.2 }, { startTime: 200, value: 0.1 }, { startTime: 5000, value: 0.01 }, { startTime: 5100, value: 9, hadRecentInput: true });
+        page.perf('event', { duration: 900 }, { duration: 120, interactionId: 4 });
+        page.hide();
+        page.hide();
+        assert.deepEqual(vitals(page), [{ site: vitals(page)[0].site, host: 'example.com', path: '/cart', consent: false, lcp: 'm', inp: 'g', cls: 'p' }]);
+    });
+
+    test(`${file}: without a paint or without the option nothing leaves`, () => {
+        const silent = open();
+        silent.hide();
+        assert.deepEqual(vitals(silent), []);
+        const off = open({});
+        off.perf('largest-contentful-paint', { startTime: 100 }).hide();
+        assert.deepEqual(vitals(off), []);
+    });
+}

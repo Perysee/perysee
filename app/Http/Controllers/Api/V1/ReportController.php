@@ -20,6 +20,7 @@ use App\Analytics\Reporting\JsErrorReports;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\ReportSections;
+use App\Analytics\Reporting\VitalReports;
 use App\Http\Api\ApiError;
 use App\Http\Api\ApiScopes;
 use App\Http\Controllers\Controller;
@@ -112,6 +113,15 @@ class ReportController extends Controller
         $period = $this->period($request, 'events');
 
         return response()->json(['data' => ['period' => ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone]] + $errors->report($site, $period), 'meta' => ['api_version' => 1]]);
+    }
+
+    /** Web Vitals of the period, for the whole site and per page. */
+    public function performance(Request $request, VitalReports $vitals): JsonResponse
+    {
+        $site = $this->site($request);
+        $period = $this->period($request, 'events');
+
+        return response()->json(['data' => ['period' => ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone]] + $vitals->report($site, $period), 'meta' => ['api_version' => 1]]);
     }
 
     public function dimension(Request $request, string $dimension): JsonResponse

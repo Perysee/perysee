@@ -8,6 +8,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Added
 
+- A “Performance” page: Web Vitals (loading, reaction, stability) of each page on the devices of visitors, rated good, to improve or poor. Off by default, turned on in the site settings; nothing is stored as an event (also `GET /api/v1/performance`).
 - An “Errors” page: the JavaScript errors visitors meet, with their place in the code, pages and browsers. Off by default, turned on in the site settings (also `GET /api/v1/errors`).
 - A “Broken links” page: the addresses that are not found, and where their links are (tracker 1.5.0, with “Pages not found” turned on; also `GET /api/v1/broken-links`).
 - A “WordPress” preset when creating an API token ticks what the plugin reads; the one-click connection now gives exactly that.

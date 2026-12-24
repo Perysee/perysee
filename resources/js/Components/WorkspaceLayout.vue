@@ -77,6 +77,7 @@ const title = computed(
             journeys: "Journeys",
             "sites.broken-links": "Broken links",
             "sites.errors": "Errors",
+            "sites.performance": "Performance",
             dashboard: "Sites",
             health: "Health",
             "health.audit": "Configuration audit",
@@ -143,7 +144,7 @@ const sectionActive = (key) =>
             ? ["funnels", "funnel.report"].includes(p.value.screen)
             : key === "journeys"
               ? p.value.screen === "journeys"
-              : key === "emails" || key === "email-links" || key === "broken-links" || key === "errors"
+              : key === "emails" || key === "email-links" || key === "broken-links" || key === "errors" || key === "performance"
               ? p.value.screen === `sites.${key}`
               : p.value.screen === "sites.show" && (p.value.section || "overview") === key;
 const siteHome = computed(() =>

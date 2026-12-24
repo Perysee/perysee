@@ -159,6 +159,7 @@ window.lueur.push(['track', 'signup']);</code></pre>
                                 website.track_404 && "Pages not found",
                                 website.track_forms && "Forms",
                                 website.track_errors && "JavaScript errors",
+                                website.track_vitals && "Performance",
                                 website.search_params && "Internal search",
                             ]
                                 .filter(Boolean)
