@@ -8,6 +8,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
+- All sites: the search sits in the header, the rows have the same height and a silent site has its own column.
 - The list of sites is one sheet with hairlines between the sites, instead of cards stuck to its edges, and its summary line reads as a sentence.
 
 ## [0.28.1] - 2026-12-24
