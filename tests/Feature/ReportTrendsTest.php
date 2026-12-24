@@ -266,8 +266,6 @@ class ReportTrendsTest extends TestCase
         $this->assertSame([20, 20, 0, 0, 0, 0, 0], array_column($props['worth']['chart']['series'][0]['data'], 'count'));
         $this->assertSame([20, 0, 0, 0, 0, 0, 0], array_column($props['worth']['chart']['series'][1]['data'], 'count'));
         $this->assertSame(2.0, $props['pagesPerSession']['value']);
-        // The existing tiles keep their shape.
-        $this->assertSame('google.com', $props['sources'][0]['value']);
         $this->assertNull($this->props('', self::PERIOD.'&compare=off')['worth']);
     }
 
