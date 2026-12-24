@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-24
+
 > WordPress en un clic, et une barre latérale en deux colonnes.
 
 ### Ajouts
