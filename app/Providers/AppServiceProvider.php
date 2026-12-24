@@ -110,6 +110,8 @@ class AppServiceProvider extends ServiceProvider
             'account-security' => 10,
             // A screen that could not load, sent to the log: enough for a bad minute, never a flood.
             'client-errors' => 10,
+            // The WordPress server trading its connection code.
+            'plugin-connect' => 10,
         ];
         foreach ($limits as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request): Limit => Limit::perMinute($perMinute)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip())));

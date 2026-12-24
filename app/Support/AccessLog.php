@@ -53,10 +53,13 @@ final class AccessLog
     /** The consent of the recipients of an e-mail pixel was attested or withdrawn (COL-13). */
     public const PIXEL_CONSENT = 'pixel.consent';
 
+    /** A WordPress was connected to a site and given a read token. */
+    public const PLUGIN_CONNECTED = 'plugin.connected';
+
     public const EVENTS = [
         self::LOGIN_SUCCESS, self::LOGIN_FAILED, self::TWOFACTOR_ENABLED, self::TWOFACTOR_DISABLED,
         self::INVITATION_ACCEPTED, self::SHARE_CREATED, self::SESSION_REVOKED, self::STORAGE_SETTINGS, self::STORAGE_AGREED,
-        self::PIXEL_CONSENT,
+        self::PIXEL_CONSENT, self::PLUGIN_CONNECTED,
     ];
 
     /**

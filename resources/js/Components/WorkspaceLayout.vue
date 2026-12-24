@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
             v-model:open="paletteOpen"
             :groups="paletteGroups"
         />
-        <div v-if="!p.auth || p.screen === 'install'" class="auth-shell">
+        <div v-if="!p.auth || p.screen === 'install' || p.screen === 'connect.wordpress'" class="auth-shell">
             <div class="mb-9 flex items-center gap-6">
                 <BrandLogo /><ColorModeButton />
             </div>
