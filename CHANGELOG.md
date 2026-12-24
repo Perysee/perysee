@@ -4,6 +4,12 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> Tidier e-mail screens.
+
+### Changed
+
+- The e-mail screens are tidier: a new pixel is created in a side panel, each pixel is a line that unfolds to its code, and the link builder shows the link beside the form.
+
 ## [0.29.0] - 2026-12-24
 
 > WordPress in one click, and a sidebar in two columns.

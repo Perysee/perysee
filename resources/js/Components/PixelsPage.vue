@@ -13,6 +13,7 @@ import { confirmAction } from "../confirm.mjs";
 import { computed, ref, watch } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 import EmptyState from "./EmptyState.vue";
+import SectionTitle from "./ui/SectionTitle.vue";
 import { CONSENT_ATTRIBUTE, SENDERS, consentText, pixelCode, senderCode } from "../pixels.mjs";
 const props = defineProps(["embedded", "screen", "website", "siteLinks", "pixels", "pixelBase", "period", "createUrl", "consentRequired", "activeLimit", "pixelSites", "days"]);
 const purposes = [
@@ -92,6 +93,10 @@ async function copyText(entry) {
 }
 const copied = ref(null);
 const copyFailed = ref(null);
+// The form of a new pixel opens beside the list; the code of one pixel opens under its row.
+const creating = ref(false);
+const opened = ref(null);
+const toggle = (pixel) => (opened.value = opened.value === pixel.id ? null : pixel.id);
 async function copy(pixel) {
     try {
         await navigator.clipboard.writeText(codeOf(pixel));
@@ -103,7 +108,14 @@ async function copy(pixel) {
     }
 }
 function create() {
-    form.post(props.createUrl, { preserveScroll: true, onSuccess: () => form.reset("name", "path") });
+    form.post(props.createUrl, {
+        preserveScroll: true,
+        onSuccess: () => {
+            form.reset("name", "path");
+            creating.value = false;
+            opened.value = active.value[0]?.id ?? null;
+        },
+    });
 }
 async function revoke(pixel) {
     if (await confirmAction({ title: `Revoke "${pixel.name}"?`, description: "Its loads stop being recorded at once, including in e-mails already sent. Its figures stay.", confirmLabel: "Revoke", danger: true })) {
@@ -112,8 +124,7 @@ async function revoke(pixel) {
 }
 </script>
 <template>
-    <h2 v-if="embedded" class="embedded-title">Pixels</h2>
-    <div v-else class="page-heading">
+    <div v-if="!embedded" class="page-heading">
         <div>
             <h1>{{ workspace ? "E-mail pixels" : "Pixels" }}</h1>
             <p v-if="workspace" class="text-sm text-muted">The active pixels of your sites over the last {{ days }} days. Create and revoke them from each site.</p>
@@ -121,211 +132,192 @@ async function revoke(pixel) {
         </div>
     </div>
 
-    <template v-if="workspace">
-        <UCard>
+    <section v-if="workspace" class="sect is-last" aria-label="Pixels">
+        <EmptyState
+            v-if="!active.length"
+            inset
+            icon="i-tabler-square-dot"
+            title="No pixel yet"
+            description="Pixels are created from the page of a site."
+            :actions="(pixelSites ?? []).slice(0, 3).map((site) => ({ label: site.name, to: site.url, color: 'neutral', variant: 'outline' }))"
+        />
+        <table v-else class="data-table">
+            <thead>
+                <tr>
+                    <th>Pixel</th>
+                    <th>Site</th>
+                    <th class="hide-phone">Records</th>
+                    <th class="num">Loads</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="pixel in active" :key="pixel.id">
+                    <td class="strong">{{ pixel.name }}</td>
+                    <td><ULink :to="pixel.site.url" class="text-default hover:underline">{{ pixel.site.name }}</ULink></td>
+                    <td class="hide-phone dim"><code>{{ pixel.records === "event" ? pixel.event_name : pixel.path }}</code></td>
+                    <td class="num">{{ number.format(pixel.loads) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <template v-else>
+        <section class="sect" :class="{ 'is-last': !revoked.length }" aria-label="Pixels">
+            <div class="pixel-head">
+                <SectionTitle title="Pixels" :meta="period ? `loads from ${day(period.from)} to ${day(period.to)}` : ''" />
+                <UButton v-if="createUrl" label="New pixel" icon="i-tabler-plus" size="sm" @click="creating = true" />
+            </div>
+            <p v-if="consentRequired" class="pixel-note">
+                <UIcon name="i-tabler-shield" aria-hidden="true" />This site asks for consent: only the e-mail pixels with an attested consent are recorded.
+            </p>
             <EmptyState
                 v-if="!active.length"
                 inset
                 icon="i-tabler-square-dot"
                 title="No pixel yet"
-                description="Pixels are created from the page of a site."
-                :actions="(pixelSites ?? []).slice(0, 3).map((site) => ({ label: site.name, to: site.url, color: 'neutral', variant: 'outline' }))"
+                :description="createUrl ? 'A pixel counts the opens of an e-mail, or the visits where the script cannot run.' : 'Someone who manages the measurement of this site can create one.'"
+                :actions="createUrl ? [{ label: 'New pixel', icon: 'i-tabler-plus', color: 'neutral', variant: 'outline', onClick: () => (creating = true) }] : []"
             />
-            <table v-else class="w-full text-sm">
-                <thead>
-                    <tr class="text-left text-xs text-muted">
-                        <th class="py-2 pr-3 font-medium">Pixel</th>
-                        <th class="py-2 pr-3 font-medium">Site</th>
-                        <th class="py-2 pr-3 font-medium">Records</th>
-                        <th class="py-2 text-right font-medium">Loads</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-default">
-                    <tr v-for="pixel in active" :key="pixel.id">
-                        <td class="py-2.5 pr-3 font-medium">{{ pixel.name }}</td>
-                        <td class="py-2.5 pr-3"><ULink :to="pixel.site.url" class="text-default hover:underline">{{ pixel.site.name }}</ULink></td>
-                        <td class="py-2.5 pr-3 text-muted"><code>{{ pixel.records === "event" ? pixel.event_name : pixel.path }}</code></td>
-                        <td class="py-2.5 text-right tabular-nums">{{ number.format(pixel.loads) }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </UCard>
-    </template>
-
-    <template v-else>
-        <UAlert
-            v-if="consentRequired"
-            class="mb-5"
-            color="warning"
-            variant="soft"
-            icon="i-tabler-alert-triangle"
-            title="This site asks for consent before measuring"
-            description="A pixel cannot ask for it, so only the e-mail pixels whose recipients agreed when they subscribed, as you attest on each of them, are recorded here."
-        />
-        <UCard v-if="createUrl" class="mb-5">
-            <template #header><h2 class="text-sm font-medium">New pixel</h2></template>
-            <form class="space-y-4" @submit.prevent="create">
-                <UFormField label="Name" hint="For you, e.g. the name of the newsletter" :error="form.errors.name">
-                    <UInput v-model="form.name" maxlength="120" class="w-full" />
-                </UFormField>
-                <UFormField label="Used in" :error="form.errors.purpose">
-                    <URadioGroup v-model="form.purpose" :items="purposes" />
-                </UFormField>
-                <div v-if="form.purpose === 'email'" class="space-y-3 rounded-md border border-default p-3">
-                    <p class="text-sm text-muted">In the EU, measuring whether an e-mail was opened needs the consent of its recipient. Ask for it when people subscribe, and put this pixel only in e-mails sent to those who agreed.</p>
-                    <details class="text-sm">
-                        <summary class="cursor-pointer text-muted">Text for the checkbox of your signup form</summary>
-                        <div class="mt-2 space-y-2">
-                            <div v-for="entry in consentTexts" :key="entry.lang" class="flex flex-wrap items-start gap-2">
-                                <p class="min-w-0 flex-1 rounded-md bg-elevated px-3 py-2"><span class="text-xs text-muted">{{ entry.label }}</span><br />{{ entry.text }}</p>
-                                <UButton :icon="copiedText === entry.lang ? 'i-tabler-check' : 'i-tabler-copy'" :label="copiedText === entry.lang ? 'Copied' : 'Copy'" color="neutral" variant="outline" size="sm" @click="copyText(entry)" />
-                            </div>
-                            <p class="text-xs text-muted">
-                                Store the answer in a contact attribute named <code>{{ CONSENT_ATTRIBUTE }}</code> (yes for those who tick it): the code of the pixel loads it only for them.
-                            </p>
-                        </div>
-                    </details>
-                    <UCheckbox v-model="form.recipient_consent" label="The recipients of this pixel agreed to the measurement of their opens" />
-                    <UFormField v-if="form.recipient_consent" label="Where they agreed" hint="Kept with the attestation" :error="form.errors.consent_source">
-                        <UInput v-model="form.consent_source" maxlength="160" placeholder="Signup form of the newsletter" class="w-full" />
-                    </UFormField>
-                </div>
-                <UAlert
-                    v-else-if="consentRequired"
-                    color="warning"
-                    variant="soft"
-                    icon="i-tabler-alert-triangle"
-                    description="This site asks for consent: the loads of this pixel will not be recorded."
-                />
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <UFormField label="Each load records" :error="form.errors.records">
-                        <URadioGroup v-model="form.records" :items="[{ value: 'event', label: 'An event' }, { value: 'pageview', label: 'A page view' }]" />
-                    </UFormField>
-                    <UFormField v-if="form.records === 'event'" label="Event name" hint="Shown in Events and usable in goals" :error="form.errors.event_name">
-                        <UInput v-model="form.event_name" maxlength="64" class="w-full" />
-                    </UFormField>
-                    <UFormField v-else label="Page path" hint="The page the view is counted on" :error="form.errors.path">
-                        <UInput v-model="form.path" maxlength="512" placeholder="/newsletter" class="w-full" />
-                    </UFormField>
-                </div>
-                <UButton type="submit" label="Create pixel" icon="i-tabler-plus" :loading="form.processing" />
-            </form>
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 class="text-sm font-medium">Active pixels</h2>
-                    <span v-if="period" class="text-xs text-muted">Loads from {{ day(period.from) }} to {{ day(period.to) }}</span>
-                </div>
-            </template>
-            <div v-if="hasEmail" class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <UFormField label="Your sending tool" :hint="sender === 'none' ? 'Every recipient loads the pixel' : `Only contacts with ${CONSENT_ATTRIBUTE} load the pixel`">
-                    <USelect v-model="sender" :items="senderItems" class="w-full" />
-                </UFormField>
-                <UFormField label="Campaign" hint="Optional, added as ?c=">
-                    <UInput v-model="campaign" maxlength="64" placeholder="december-newsletter" class="w-full" />
-                </UFormField>
-            </div>
-            <EmptyState v-if="!active.length" inset icon="i-tabler-square-dot" title="No pixel yet" :description="createUrl ? 'Create one above, then copy its code.' : 'Someone who manages the measurement of this site can create one.'" :actions="[]" />
-            <ul v-else class="divide-y divide-default">
-                <li v-for="pixel in active" :key="pixel.id" class="space-y-3 py-4 first:pt-0 last:pb-0">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="min-w-0 space-y-1">
-                            <p class="flex flex-wrap items-center gap-2 text-sm font-medium">
-                                <span class="break-words">{{ pixel.name }}</span>
-                                <UBadge color="neutral" variant="soft" :label="purposeLabel[pixel.purpose]" />
-                            </p>
-                            <p v-if="pixel.purpose === 'email'" class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                                <UBadge
-                                    v-if="pixel.consent?.basis === 'recipient'"
-                                    color="success"
-                                    variant="soft"
-                                    icon="i-tabler-shield-check"
-                                    label="Consent attested"
-                                />
-                                <UBadge v-else :color="consentRequired ? 'warning' : 'neutral'" variant="soft" :label="consentRequired ? 'Blocked: no attested consent' : 'No attested consent'" />
-                                <span v-if="pixel.consent?.basis === 'recipient'">{{ pixel.consent.source }}, {{ day(pixel.consent.attested_at?.slice(0, 10)) }}</span>
-                                <template v-if="pixel.consent_url">
-                                    <UButton v-if="pixel.consent?.basis === 'recipient'" label="Withdraw" color="neutral" variant="link" size="xs" @click="withdraw(pixel)" />
-                                    <UButton v-else-if="attesting !== pixel.id" label="Attest consent" color="neutral" variant="link" size="xs" @click="openAttest(pixel)" />
+            <ul v-else class="pixel-list">
+                <li v-for="pixel in active" :key="pixel.id" :class="{ 'is-open': opened === pixel.id }">
+                    <div class="pixel-row">
+                        <div class="pixel-id">
+                            <p>
+                                <span class="name">{{ pixel.name }}</span>
+                                <UBadge color="neutral" variant="soft" size="sm" :label="purposeLabel[pixel.purpose]" />
+                                <template v-if="pixel.purpose === 'email'">
+                                    <UBadge v-if="pixel.consent?.basis === 'recipient'" color="success" variant="soft" size="sm" icon="i-tabler-shield-check" label="Consent attested" />
+                                    <UBadge v-else :color="consentRequired ? 'warning' : 'neutral'" variant="soft" size="sm" :label="consentRequired ? 'Blocked: no attested consent' : 'No attested consent'" />
                                 </template>
                             </p>
-                            <form v-if="attesting === pixel.id" class="flex flex-wrap items-end gap-2" @submit.prevent="attest(pixel)">
-                                <UFormField label="Where the recipients agreed" :error="consentForm.errors.consent_source" class="min-w-64 flex-1">
-                                    <UInput v-model="consentForm.consent_source" maxlength="160" placeholder="Signup form of the newsletter" class="w-full" />
-                                </UFormField>
-                                <UButton type="submit" label="Attest" size="sm" :loading="consentForm.processing" />
-                                <UButton label="Cancel" color="neutral" variant="ghost" size="sm" @click="attesting = null" />
-                            </form>
-                            <p class="text-xs text-muted">
+                            <small>
                                 Records <template v-if="pixel.records === 'event'">the event <code>{{ pixel.event_name }}</code></template
-                                ><template v-else>a view of <code>{{ pixel.path }}</code></template>
-                            </p>
-                        </div>
-                        <UButton v-if="pixel.revoke_url" label="Revoke" icon="i-tabler-trash" color="error" variant="ghost" size="sm" @click="revoke(pixel)" />
-                    </div>
-                    <div class="flex flex-wrap items-end gap-x-8 gap-y-3">
-                        <div>
-                            <p class="text-xs text-muted">Loads</p>
-                            <p class="text-xl font-semibold tabular-nums">{{ number.format(pixel.loads) }}</p>
-                        </div>
-                        <div v-if="pixel.purpose === 'email'">
-                            <p class="text-xs text-muted">Through a mail proxy</p>
-                            <p class="text-xl font-semibold tabular-nums">{{ share(pixel) }} %</p>
-                        </div>
-                        <div v-if="pixel.last_load">
-                            <p class="text-xs text-muted">Last load</p>
-                            <p class="text-sm">{{ day(pixel.last_load) }}</p>
+                                ><template v-else>a view of <code>{{ pixel.path }}</code></template
+                                ><template v-if="pixel.last_load"> · last load {{ day(pixel.last_load) }}</template>
+                            </small>
                         </div>
                         <div class="pixel-bars" role="img" :aria-label="`Loads per day over the last ${period?.days} days`">
                             <span v-for="bar in bars(pixel)" :key="bar.date" :class="{ empty: !bar.loads }" :style="{ height: bar.loads ? bar.height + '%' : '2px' }" :title="`${day(bar.date)}: ${number.format(bar.loads)}`" />
                         </div>
+                        <p class="pixel-loads"><b>{{ number.format(pixel.loads) }}</b><small>{{ pixel.purpose === "email" ? `${share(pixel)} % by proxy` : "loads" }}</small></p>
+                        <UButton label="Code" trailing-icon="i-tabler-chevron-down" color="neutral" variant="outline" size="sm" :aria-expanded="opened === pixel.id" @click="toggle(pixel)" />
                     </div>
-                    <p v-if="pixel.campaigns.length" class="text-xs text-muted">
-                        Campaigns: <span v-for="(campaign, index) in pixel.campaigns" :key="campaign.campaign"><code>{{ campaign.campaign }}</code> {{ number.format(campaign.loads) }}<template v-if="index < pixel.campaigns.length - 1">, </template></span>
-                    </p>
-                    <div>
-                        <pre class="code-block code-wrap select-all" tabindex="0" :aria-label="`Code of ${pixel.name}`"><code>{{ codeOf(pixel) }}</code></pre>
-                        <div class="mt-2 flex flex-wrap items-center gap-3">
-                            <UButton :icon="copied === pixel.id ? 'i-tabler-check' : 'i-tabler-copy'" :label="copied === pixel.id ? 'Copied' : 'Copy code'" color="neutral" variant="outline" size="sm" @click="copy(pixel)" />
-                            <span v-if="pixel.purpose !== 'email'" class="text-xs text-muted">Add <code>?c=name</code> to the address to tell campaigns apart.</span>
+                    <div v-if="opened === pixel.id" class="pixel-detail">
+                        <div v-if="pixel.purpose === 'email'" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <UFormField label="Your sending tool" :hint="sender === 'none' ? 'Every recipient loads the pixel' : `Only contacts with ${CONSENT_ATTRIBUTE} load it`">
+                                <USelect v-model="sender" :items="senderItems" class="w-full" />
+                            </UFormField>
+                            <UFormField label="Campaign" hint="Optional, added as ?c=">
+                                <UInput v-model="campaign" maxlength="64" placeholder="december-newsletter" class="w-full" />
+                            </UFormField>
                         </div>
-                        <p v-if="copyFailed === pixel.id" role="alert" class="mt-2 text-sm text-warning">Copy unavailable. Select the code above and copy it manually.</p>
+                        <pre class="code-block code-wrap select-all" tabindex="0" :aria-label="`Code of ${pixel.name}`"><code>{{ codeOf(pixel) }}</code></pre>
+                        <p v-if="copyFailed === pixel.id" role="alert" class="text-sm text-warning">Copy unavailable. Select the code above and copy it manually.</p>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <UButton :icon="copied === pixel.id ? 'i-tabler-check' : 'i-tabler-copy'" :label="copied === pixel.id ? 'Copied' : 'Copy code'" size="sm" @click="copy(pixel)" />
+                            <span v-if="pixel.purpose !== 'email'" class="text-xs text-muted">Add <code>?c=name</code> to the address to tell campaigns apart.</span>
+                            <span class="grow" />
+                            <template v-if="pixel.consent_url">
+                                <UButton v-if="pixel.consent?.basis === 'recipient'" label="Withdraw consent" color="neutral" variant="ghost" size="sm" @click="withdraw(pixel)" />
+                                <UButton v-else-if="attesting !== pixel.id" label="Attest consent" color="neutral" variant="ghost" size="sm" @click="openAttest(pixel)" />
+                            </template>
+                            <UButton v-if="pixel.revoke_url" label="Revoke" icon="i-tabler-trash" color="error" variant="ghost" size="sm" @click="revoke(pixel)" />
+                        </div>
+                        <form v-if="attesting === pixel.id" class="flex flex-wrap items-end gap-2" @submit.prevent="attest(pixel)">
+                            <UFormField label="Where the recipients agreed" :error="consentForm.errors.consent_source" class="min-w-64 flex-1">
+                                <UInput v-model="consentForm.consent_source" maxlength="160" placeholder="Signup form of the newsletter" class="w-full" />
+                            </UFormField>
+                            <UButton type="submit" label="Attest" size="sm" :loading="consentForm.processing" />
+                            <UButton label="Cancel" color="neutral" variant="ghost" size="sm" @click="attesting = null" />
+                        </form>
+                        <p v-if="pixel.consent?.basis === 'recipient'" class="text-xs text-muted">Consent: {{ pixel.consent.source }}, {{ day(pixel.consent.attested_at?.slice(0, 10)) }}</p>
+                        <p v-if="pixel.campaigns.length" class="text-xs text-muted">
+                            Campaigns: <span v-for="(entry, index) in pixel.campaigns" :key="entry.campaign"><code>{{ entry.campaign }}</code> {{ number.format(entry.loads) }}<template v-if="index < pixel.campaigns.length - 1">, </template></span>
+                        </p>
                     </div>
                 </li>
             </ul>
-            <p v-if="active.length && active.some((pixel) => pixel.purpose === 'email')" class="mt-4 text-xs text-muted">
-                Loads are not readers: an e-mail opened twice counts twice, and some mail apps load the images before anyone reads them.
-            </p>
-        </UCard>
+            <p v-if="hasEmail" class="mt-3 text-xs text-muted">Loads are not readers: an e-mail opened twice counts twice, and some mail apps load the images before anyone reads them.</p>
+        </section>
 
-        <UCard v-if="revoked.length" class="mt-5">
-            <template #header><h2 class="text-sm font-medium">Revoked</h2></template>
-            <ul class="divide-y divide-default text-sm">
-                <li v-for="pixel in revoked" :key="pixel.id" class="flex flex-wrap justify-between gap-2 py-2 first:pt-0 last:pb-0">
-                    <span>{{ pixel.name }}</span>
-                    <span class="text-xs text-muted">{{ number.format(pixel.loads) }} loads in the period</span>
-                </li>
-            </ul>
-        </UCard>
+        <section v-if="revoked.length" class="sect is-last" aria-label="Revoked pixels">
+            <details>
+                <summary class="cursor-pointer text-sm text-muted">{{ revoked.length }} revoked</summary>
+                <ul class="mt-2 divide-y divide-default text-sm">
+                    <li v-for="pixel in revoked" :key="pixel.id" class="flex flex-wrap justify-between gap-2 py-2">
+                        <span>{{ pixel.name }}</span>
+                        <span class="text-xs text-muted">{{ number.format(pixel.loads) }} loads in the period</span>
+                    </li>
+                </ul>
+            </details>
+        </section>
+
+        <USlideover v-if="createUrl" v-model:open="creating" title="New pixel" description="An image that records a load where the tracking script cannot run.">
+            <template #body>
+                <form class="space-y-4" @submit.prevent="create">
+                    <UFormField label="Name" hint="For you, e.g. the name of the newsletter" :error="form.errors.name">
+                        <UInput v-model="form.name" maxlength="120" class="w-full" />
+                    </UFormField>
+                    <UFormField label="Used in" :error="form.errors.purpose">
+                        <URadioGroup v-model="form.purpose" :items="purposes" />
+                    </UFormField>
+                    <div v-if="form.purpose === 'email'" class="space-y-3 rounded-md border border-default p-3">
+                        <p class="text-sm text-muted">In the EU, measuring whether an e-mail was opened needs the consent of its recipient. Ask for it when people subscribe, and put this pixel only in e-mails sent to those who agreed.</p>
+                        <details class="text-sm">
+                            <summary class="cursor-pointer text-muted">Text for the checkbox of your signup form</summary>
+                            <div class="mt-2 space-y-2">
+                                <div v-for="entry in consentTexts" :key="entry.lang" class="flex flex-wrap items-start gap-2">
+                                    <p class="min-w-0 flex-1 rounded-md bg-elevated px-3 py-2"><span class="text-xs text-muted">{{ entry.label }}</span><br />{{ entry.text }}</p>
+                                    <UButton :icon="copiedText === entry.lang ? 'i-tabler-check' : 'i-tabler-copy'" :label="copiedText === entry.lang ? 'Copied' : 'Copy'" color="neutral" variant="outline" size="sm" @click="copyText(entry)" />
+                                </div>
+                                <p class="text-xs text-muted">
+                                    Store the answer in a contact attribute named <code>{{ CONSENT_ATTRIBUTE }}</code> (yes for those who tick it): the code of the pixel loads it only for them.
+                                </p>
+                            </div>
+                        </details>
+                        <UCheckbox v-model="form.recipient_consent" label="The recipients of this pixel agreed to the measurement of their opens" />
+                        <UFormField v-if="form.recipient_consent" label="Where they agreed" hint="Kept with the attestation" :error="form.errors.consent_source">
+                            <UInput v-model="form.consent_source" maxlength="160" placeholder="Signup form of the newsletter" class="w-full" />
+                        </UFormField>
+                    </div>
+                    <UAlert
+                        v-else-if="consentRequired"
+                        color="warning"
+                        variant="soft"
+                        icon="i-tabler-alert-triangle"
+                        description="This site asks for consent: the loads of this pixel will not be recorded."
+                    />
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <UFormField label="Each load records" :error="form.errors.records">
+                            <URadioGroup v-model="form.records" :items="[{ value: 'event', label: 'An event' }, { value: 'pageview', label: 'A page view' }]" />
+                        </UFormField>
+                        <UFormField v-if="form.records === 'event'" label="Event name" hint="Shown in Events and usable in goals" :error="form.errors.event_name">
+                            <UInput v-model="form.event_name" maxlength="64" class="w-full" />
+                        </UFormField>
+                        <UFormField v-else label="Page path" hint="The page the view is counted on" :error="form.errors.path">
+                            <UInput v-model="form.path" maxlength="512" placeholder="/newsletter" class="w-full" />
+                        </UFormField>
+                    </div>
+                    <UButton type="submit" label="Create pixel" icon="i-tabler-plus" :loading="form.processing" />
+                </form>
+            </template>
+        </USlideover>
     </template>
 </template>
 <style scoped>
-.pixel-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: 2px;
-    height: 2.25rem;
-    flex: 1 1 12rem;
-    max-width: 22rem;
-}
-.pixel-bars span {
-    flex: 1;
-    border-radius: 1px;
-    background: color-mix(in srgb, var(--ui-primary) 70%, transparent);
-}
-.pixel-bars span.empty {
-    background: var(--ui-border);
-}
+.pixel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pixel-note { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--ui-text-muted); }
+.pixel-list > li { border-top: 1px solid var(--ui-border); }
+.pixel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 14px 0; }
+.pixel-id { flex: 1 1 18rem; min-width: 0; }
+.pixel-id p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pixel-id .name { font-weight: 600; overflow-wrap: anywhere; }
+.pixel-id small, .pixel-loads small { display: block; font-size: 12px; color: var(--ui-text-muted); }
+.pixel-loads { min-width: 5.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.pixel-loads b { font-size: 18px; }
+.pixel-detail { display: flex; flex-direction: column; gap: 12px; padding: 0 0 16px; }
+.pixel-bars { display: flex; align-items: flex-end; gap: 2px; height: 2rem; flex: 0 1 12rem; }
+.pixel-bars span { flex: 1; min-width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--ui-primary) 70%, transparent); }
+.pixel-bars span.empty { background: var(--ui-border); }
+@media (max-width: 640px) { .pixel-bars { display: none; } }
 </style>

@@ -4,6 +4,12 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Des écrans e-mail plus nets.
+
+### Changements
+
+- Les écrans e-mail sont plus nets : un pixel se crée dans un panneau latéral, chaque pixel est une ligne qui se déplie sur son code, et le générateur de liens montre le lien à côté du formulaire.
+
 ## [0.29.0] - 2026-12-24
 
 > WordPress en un clic, et une barre latérale en deux colonnes.
