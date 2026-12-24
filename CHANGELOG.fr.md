@@ -14,6 +14,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Corrections
 
+- Un événement mis de côté ne retient plus la clôture des sessions, les purges, les alertes ni les rapports filtrés.
 - La première page charge deux fois moins de JavaScript sur une instance sans module.
 - Les erreurs de formulaire sont en rouge, un ancien lien d’invitation s’explique, et la vue partagée garde le nom du site sur une ligne.
 - Un événement impossible à consolider ne bloque plus les rapports de tous les sites : il est mis de côté et signalé sur la page Santé.
@@ -21,7 +22,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Changements
 
-- L’accueil d’un site et les rapports filtrés se chargent avec moins de requêtes.
+- Les rapports filtrés se chargent avec moins de requêtes.
 
 ## [0.28.0] - 2026-12-23
 

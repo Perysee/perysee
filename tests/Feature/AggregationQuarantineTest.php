@@ -15,7 +15,12 @@ namespace Tests\Feature;
 
 use App\Analytics\Aggregation\Aggregator;
 use App\Analytics\Aggregation\EventPropertyStats;
+use App\Analytics\Aggregation\Quarantine;
+use App\Analytics\Aggregation\SessionCloser;
 use App\Analytics\InstanceHealth;
+use App\Analytics\Maintenance\RetentionPurge;
+use App\Analytics\Reporting\ReportCache;
+use App\Analytics\Reporting\SegmentReports;
 use App\Models\Website;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +53,31 @@ class AggregationQuarantineTest extends TestCase
         });
     }
 
+    public function test_an_event_set_aside_holds_nothing_back(): void
+    {
+        Exceptions::fake();
+        $this->travelTo('2026-10-24 12:00:00');
+        $site = Website::factory()->create(['timezone' => 'UTC']);
+        $bad = $this->event($site, '/bad');
+        $this->refuse('/bad');
+        app(Aggregator::class)->run();
+        $this->travelTo('2027-02-24 12:00:00');
+        DB::table('measured_sessions')->insert(['website_id' => $site->id, 'session_key' => 's', 'first_seen_at' => '2027-02-24 09:00:00', 'last_seen_at' => '2027-02-24 09:00:00', 'entry_path' => '/', 'last_path' => '/', 'pageviews' => 1, 'named_events' => 0]);
+        app(InstanceHealth::class)->put('heartbeat', now('UTC')->toIso8601String());
+
+        $this->assertSame(1, app(SessionCloser::class)->close(now('UTC'), 100, 1), 'Sessions still close.');
+        $this->assertFalse(app(RetentionPurge::class)->blocked('stats', now('UTC')->subDays(30)), 'Old statistics are still purged.');
+        $this->assertFalse(app(ReportCache::class)->pending($site->id));
+        $this->assertNotContains('backlog', array_column(app(InstanceHealth::class)->attention(), 'code'));
+        $health = app(InstanceHealth::class)->snapshot();
+        $this->assertSame([0, 1], [$health['backlog'], $health['quarantined_events']]);
+        $coverage = app(SegmentReports::class)->coverage($site, ['from' => '2026-10-24', 'to' => '2026-10-24', 'start' => now('UTC')->parse('2026-10-24'), 'end' => now('UTC')->parse('2026-10-25'), 'filters' => []]);
+        $this->assertSame('partial', $coverage['status']);
+        $this->assertStringContainsString('could not be consolidated', $coverage['message']);
+        app(RetentionPurge::class)->purge('events', now('UTC')->subDays(30), 100, 1);
+        $this->assertNotNull(DB::table('events')->find($bad), 'The event itself is kept.');
+    }
+
     public function test_one_bad_event_does_not_stop_the_consolidation_of_the_others(): void
     {
         Exceptions::fake();
@@ -61,8 +91,8 @@ class AggregationQuarantineTest extends TestCase
         app(Aggregator::class)->run();
 
         $this->assertSame(2, (int) DB::table('stats_daily')->sum('pageviews'));
-        $this->assertNull(DB::table('events')->where('id', $bad)->value('processed_at'));
-        $this->assertSame([$bad], app(InstanceHealth::class)->get('aggregate_quarantine')['ids']);
+        $this->assertSame(Quarantine::MARK, DB::table('events')->where('id', $bad)->value('processed_at'));
+        $this->assertSame(1, app(Quarantine::class)->count());
         Exceptions::assertReported(RuntimeException::class);
     }
 
@@ -74,13 +104,16 @@ class AggregationQuarantineTest extends TestCase
         $this->refuse('/bad');
         app(Aggregator::class)->run();
         $this->refuse();
+        $this->event($site, '/fine');
         app(Aggregator::class)->run();
-        $this->assertNull(DB::table('events')->where('id', $bad)->value('processed_at'));
+        $this->assertSame(Quarantine::MARK, DB::table('events')->where('id', $bad)->value('processed_at'));
 
         config(['perysee.version' => '999.0.0']);
+        $this->event($site, '/later');
         app(Aggregator::class)->run();
 
-        $this->assertNotNull(DB::table('events')->where('id', $bad)->value('processed_at'));
+        $this->assertNotSame(Quarantine::MARK, DB::table('events')->where('id', $bad)->value('processed_at'));
+        $this->assertSame(3, (int) DB::table('stats_daily')->sum('pageviews'));
     }
 
     public function test_a_failure_shared_by_many_events_stops_the_pass_instead_of_setting_all_aside(): void

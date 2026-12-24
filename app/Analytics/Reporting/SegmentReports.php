@@ -13,6 +13,7 @@
 
 namespace App\Analytics\Reporting;
 
+use App\Analytics\Aggregation\Quarantine;
 use App\Analytics\Ingestion\Sources;
 use App\Analytics\InstanceHealth;
 use App\Models\Website;
@@ -58,7 +59,9 @@ class SegmentReports
     private function computeCoverage(Website $site, array $period): array
     {
         $retention = (int) app(InstanceHealth::class)->get('raw_retention_days', config('perysee.raw_retention_days', 90));
-        $pending = DB::table('events')->where('website_id', $site->id)->where('received_at', '>=', $period['start'])->where('received_at', '<', $period['end'])->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'))->exists();
+        $pending = DB::table('events')->where('website_id', $site->id)->where('received_at', '>=', $period['start'])->where('received_at', '<', $period['end'])->where(fn ($q) => $q->whereNull('processed_at')->orWhere('processed_at', '!=', Quarantine::MARK))->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'))->exists();
+        // Set aside: missing for good until an update, not a reconstruction under way.
+        $setAside = DB::table('events')->where('website_id', $site->id)->where('processed_at', Quarantine::MARK)->where('received_at', '>=', $period['start'])->where('received_at', '<', $period['end'])->exists();
         $old = Carbon::parse($period['from'], $site->timezone)->lt(now('UTC')->subDays($retention));
         $missingSessions = DB::table('measured_sessions')->where('website_id', $site->id)->where('first_seen_at', '>=', $period['start'])->where('first_seen_at', '<', $period['end'])->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_sessions')->whereColumn('segment_sessions.website_id', 'measured_sessions.website_id')->whereColumn('segment_sessions.session_key', 'measured_sessions.session_key'))->count();
         $unmeasured = [];
@@ -68,7 +71,7 @@ class SegmentReports
             }
         }
 
-        return ['status' => $pending ? 'rebuilding' : ($old || $unmeasured || $missingSessions ? 'partial' : 'available'), 'missing_sessions' => $missingSessions, 'raw_retention_days' => $retention, 'unmeasured_dimensions' => $unmeasured, 'message' => $pending ? 'Cross-filter reconstruction is pending. Counts are incomplete.' : ($old || $unmeasured || $missingSessions ? 'Some historical events or dimensions are unavailable. Counts cover measured data only.' : 'Cross-filter statistics cover retained, measured events.')];
+        return ['status' => $pending ? 'rebuilding' : ($old || $unmeasured || $missingSessions || $setAside ? 'partial' : 'available'), 'missing_sessions' => $missingSessions, 'raw_retention_days' => $retention, 'unmeasured_dimensions' => $unmeasured, 'message' => $pending ? 'Cross-filter reconstruction is pending. Counts are incomplete.' : ($setAside ? 'Some events could not be consolidated and are not counted. The Health page says how many.' : ($old || $unmeasured || $missingSessions ? 'Some historical events or dimensions are unavailable. Counts cover measured data only.' : 'Cross-filter statistics cover retained, measured events.'))];
     }
 
     public function overview(Website $site, array $period, array $base): array
