@@ -35,7 +35,8 @@ final class SessionCloser
     public const IDLE_MINUTES = 30;
 
     /** A page that was not found says nothing of the interest of the visit. */
-    public const NOT_ENGAGING_EVENT = 'not_found';
+    /** What a page reports about itself: nothing the visitor did. */
+    public const NOT_ENGAGING_EVENTS = ['not_found', 'js_error'];
 
     public const MIN_ENGAGED_PAGEVIEWS = 2;
 

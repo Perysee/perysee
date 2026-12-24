@@ -90,6 +90,8 @@ export function browser(source, {
         api: context.window.lueur,
         reads: () => reads, writes: () => writes,
         dispatch(name) { (listeners[name] ?? []).forEach(callback => callback()); },
+        /** A window event with its details (error, unhandledrejection). */
+        emit(name, event) { (listeners[name] ?? []).forEach(callback => callback(event)); return page; },
         /** Listeners registered on document, with whether they capture. */
         documentListeners,
         /**

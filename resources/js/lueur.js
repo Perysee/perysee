@@ -283,6 +283,25 @@
             track('site_search', { props });
         } catch (_) { /* Analytics must never break the host page. */ }
     }
+    // JavaScript errors (tracker 1.5.0, data-errors): the message and the file and line, at most five different ones
+    // per page. Addresses, e-mails and long numbers or identifiers leave the message; no stack trace is ever read.
+    if (auto('errors')) {
+        const seen = new Set();
+        const failed = (text, file, line) => {
+            try {
+                const message = cut(String(text || '').replace(/[a-z]+:\/\/\S+|\S+@\S+|\d{5,}|[a-f0-9-]{16,}/gi, '…').replace(/\s+/g, ' ').trim());
+                if (!message || message === 'Script error.' || seen.size > 4) return;
+                const name = String(file || '').split(/[?#]/)[0].split('/').pop();
+                const props = name ? { message, at: cut(name + ':' + line) } : { message };
+                const key = message + props.at;
+                if (seen.has(key)) return;
+                seen.add(key);
+                track('js_error', { props });
+            } catch (_) { /* Reporting an error must never raise one. */ }
+        };
+        window.addEventListener('error', event => failed(event.message, event.filename, event.lineno));
+        window.addEventListener('unhandledrejection', event => failed(event.reason));
+    }
     // Forms (tracker 1.4.0, data-forms): form_start at the first field touched, form_submit, form_error for a field
     // the browser refuses, and form_abandon when the page is left after a start without a submit. A form is named by
     // data-perysee-form, its id or the path of its action; a field by its name. What is typed is never read, and a
