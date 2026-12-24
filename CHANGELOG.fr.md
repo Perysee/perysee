@@ -4,6 +4,12 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Une liste des sites plus nette.
+
+### Changements
+
+- La liste des sites est une feuille d’un seul tenant, avec un trait entre les sites au lieu de cartes collées aux bords, et sa ligne de résumé se lit comme une phrase.
+
 ## [0.28.1] - 2026-12-24
 
 > Connexion plus sûre, consolidation plus solide et première page plus légère.
