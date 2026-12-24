@@ -122,11 +122,12 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle
                 </li>
                 <li>
                     <p class="font-medium">2. Enter the 6-digit code it shows</p>
-                    <UForm :state="confirm" class="mt-3 flex flex-wrap items-end gap-3" @submit="activate">
+                    <UForm :state="confirm" class="mt-3 flex flex-wrap items-start gap-3" @submit="activate">
                         <UFormField label="Code" name="code" :error="confirm.errors.code">
                             <UInput v-model="confirm.code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" placeholder="123456" autofocus class="w-40" />
                         </UFormField>
-                        <UButton type="submit" label="Turn on" :loading="confirm.processing" />
+                        <!-- Level with the field, not with the error under it. -->
+                        <UButton type="submit" label="Turn on" class="mt-6" :loading="confirm.processing" />
                     </UForm>
                 </li>
             </ol>
