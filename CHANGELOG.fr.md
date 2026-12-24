@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-24
+
 > Des courbes lisses, une carte vivante et des écrans e-mail plus nets.
 
 ### Ajouts

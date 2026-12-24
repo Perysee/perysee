@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-24
+
 > Smooth curves, a living map and tidier e-mail screens.
 
 ### Added
