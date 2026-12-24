@@ -24,5 +24,5 @@ Route::options('/api/collect', [TrackingController::class, 'preflight'])->name('
 Route::get('/p/{token}.gif', PixelImageController::class)->name('tracker.pixel');
 // Read by the WordPress and PrestaShop plugins (server to server) with the public site key.
 // The one-click connection of the WordPress plugin, from its server (no session): a single-use code and its verifier.
-Route::post('/api/connect/exchange', [ConnectController::class, 'exchange'])->middleware('throttle:10,1')->name('connect.exchange');
+Route::post('/api/connect/exchange', [ConnectController::class, 'exchange'])->middleware('throttle:plugin-connect')->name('connect.exchange');
 Route::get('/api/sites/{publicId}/integration', [IntegrationController::class, 'show'])->name('tracker.integration');
