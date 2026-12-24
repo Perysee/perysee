@@ -11,33 +11,48 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { paletteShortcut, periodSummary, presetOf, sidebarGroups } from "../../resources/js/shell-nav.mjs";
+import { paletteShortcut, periodSummary, presetOf, railSections, sidebarGroups } from "../../resources/js/shell-nav.mjs";
 
 const href = (key) => `/sites/1/${key}`;
 
-test("the sidebar lists the reports of the design in order, then Email, Live and Manage", () => {
+test("the sidebar lists the groups of a site in order", () => {
     const groups = sidebarGroups({
         home: { to: "/sites/1", active: true },
         href,
         active: (key) => key === "sources",
         manage: [{ label: "Sharing", to: "/sites/1/sharing" }],
     });
-    assert.deepEqual(groups.map((group) => group.label), ["Reports", "Behaviour", "Email", "Live", "Manage"]);
-    assert.deepEqual(groups[0].items.map((item) => item.label), ["Home", "Traffic", "Pages", "Sources", "Campaigns", "Countries", "Devices", "Sessions"]);
-    assert.deepEqual(groups[1].items.map((item) => item.label), ["Events", "Goals", "Funnels", "Journeys"]);
-    assert.equal(groups[0].items.find((item) => item.active && item.key !== "home").key, "sources");
-    assert.equal(groups[3].items[0].live, true);
+    assert.deepEqual(groups.map((group) => group.label), ["Overview", "Reports", "Audience", "Behaviour", "Email", "Manage"]);
+    assert.deepEqual(groups[0].items.map((item) => item.label), ["Home", "Recent activity"]);
+    assert.deepEqual(groups[1].items.map((item) => item.label), ["Traffic", "Pages", "Sources", "Campaigns"]);
+    assert.deepEqual(groups[2].items.map((item) => item.label), ["Countries", "Devices", "Sessions"]);
+    assert.equal(groups[0].items[1].live, true);
 });
 
 test("a report without an address is left out, and so is an empty group", () => {
     const groups = sidebarGroups({ home: null, href: (key) => (key === "sources" ? "/s" : null), active: () => false });
     assert.deepEqual(groups.map((group) => group.label), ["Reports"]);
-    assert.deepEqual(groups[0].items.map((item) => item.label), ["Sources"]);
 });
 
-test("module entries join the group of their place", () => {
-    const groups = sidebarGroups({ home: null, href: () => null, active: () => false, modules: { behavior: [{ label: "Sales", to: "/sales" }] }, menu: [{ label: "Assistant", to: "/a" }] });
-    assert.deepEqual(groups.map((group) => group.label), ["Behaviour", "Modules"]);
+test("module entries join the group of their place, reports and menus of modules under Business", () => {
+    const groups = sidebarGroups({ home: null, href: () => null, active: () => false, modules: { behavior: [{ label: "Forms", to: "/forms" }], reports: [{ label: "Sales", to: "/sales" }] }, menu: [{ label: "Assistant", to: "/a" }] });
+    assert.deepEqual(groups.map((group) => group.label), ["Behaviour", "Business"]);
+    assert.deepEqual(groups[1].items.map((item) => item.label), ["Sales", "Assistant"]);
+});
+
+test("the rail holds one button per section, the one of the page you are on marked", () => {
+    const groups = sidebarGroups({ home: { to: "/sites/1", active: false }, href, active: (key) => key === "devices", manage: [{ label: "Team", to: "/t", flag: "[!]" }] });
+    const sections = railSections(groups);
+
+    assert.deepEqual(sections.map((section) => section.key), ["home", "analytics", "behaviour", "email", "manage"]);
+    assert.deepEqual(sections[1].groups.map((group) => group.label), ["Reports", "Audience"]);
+    assert.deepEqual(sections.filter((section) => section.active).map((section) => section.key), ["analytics"]);
+    assert.deepEqual(sections.filter((section) => section.flag).map((section) => section.key), ["manage"]);
+    assert.equal(sections.at(-1).bottom, true, "managing the site sits at the foot of the rail");
+});
+
+test("outside a site the rail has the workspace alone", () => {
+    assert.deepEqual(railSections([{ key: "workspace", label: "Workspace", items: [{ label: "Sites", to: "/d", active: true }] }]).map((section) => section.key), ["workspace"]);
 });
 
 test("the palette shortcut reads Command K on a Mac and Ctrl K elsewhere", () => {

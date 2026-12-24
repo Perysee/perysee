@@ -144,7 +144,7 @@ test("inside a site the sidebar has the reports of the design, in order, and the
     assert.doesNotMatch(nav, />All sites</, "the workspace entries give way to the site's own");
 });
 
-test("a module report sits with Live, a module that manages the site in Manage, the rest under Modules", async () => {
+test("a module report sits in Business, a module that manages the site in Manage", async () => {
     const props = inSite();
     props.modules = {
         ...props.modules,
@@ -159,16 +159,16 @@ test("a module report sits with Live, a module that manages the site in Manage, 
     };
     const nav = sidebar(await render(props));
 
-    assert.ok(nav.indexOf(">Live<") < nav.indexOf("/m/sales") && nav.indexOf("/m/sales") < nav.indexOf(">Manage<"), "the report follows Live");
+    assert.ok(nav.indexOf(">Business<") < nav.indexOf("/m/sales") && nav.indexOf("/m/sales") < nav.indexOf(">Manage<"), "the report is in Business");
     assert.ok(nav.indexOf(">Manage<") < nav.indexOf("/m/alerts"), "a manage entry is in Manage");
-    assert.match(nav, />Modules</, "an entry without a place keeps the Modules group");
+    assert.ok(nav.indexOf(">Business<") < nav.indexOf("/m/notes") && nav.indexOf("/m/notes") < nav.indexOf(">Manage<"), "an entry without a place is in Business");
 });
 
 test("the command palette has a single entry point, the search button of the sidebar, and the other module slots stay", async () => {
     const html = await render(signedIn());
 
     assert.equal((html.match(/aria-keyshortcuts="Meta\+K Control\+K"/g) ?? []).length, 1);
-    assert.match(html, /<kbd>Ctrl K<\/kbd>/, "the server renders the shortcut for other systems than macOS");
+    assert.match(html, /<kbd[^>]*>Ctrl K<\/kbd>/, "the server renders the shortcut for other systems than macOS");
 });
 
 test("inside a site, the switcher names the site and shows its domain", async () => {
@@ -176,7 +176,7 @@ test("inside a site, the switcher names the site and shows its domain", async ()
 
     assert.match(nav, /aria-label="Switch site, current: Acme"/);
     assert.match(nav, /acme\.test/);
-    assert.ok(nav.indexOf("Switch site") < nav.indexOf("Search"), "the switcher comes before the search");
+    assert.ok(nav.indexOf("Switch site") < nav.indexOf('class="sb-menu"'), "the switcher heads the menu");
 });
 
 test("outside a site the workspace is named after the person, without a site switcher", async () => {
@@ -213,10 +213,19 @@ test("administrators see an update notice: to Updates for a new Perysee, to Modu
     );
 });
 
-test("the foot of the sidebar names the person and their role, the theme sits beside the brand", async () => {
+test("the rail ends with the theme and the account, which names the person and their role", async () => {
     const nav = sidebar(await render(signedIn()));
 
     assert.match(nav, /<strong>Ada<\/strong><small>Administrator<\/small>/);
-    assert.match(nav, /aria-label="Switch to dark mode"/);
-    assert.ok(nav.indexOf('aria-label="Switch to dark mode"') < nav.indexOf('class="sb-foot"'));
+    assert.ok(nav.indexOf('class="sb-rail"') < nav.indexOf('aria-label="Switch to dark mode"'));
+    assert.ok(nav.indexOf("perysee-brand") < nav.indexOf('class="sb-rail"'), "the logo is at the top left, over both columns");
+});
+
+test("inside a site the rail has one button per section, and only the section of the page is open", async () => {
+    const nav = sidebar(await render(inSite()));
+
+    assert.match(nav, /<button[^>]*aria-label="Analytics"[^>]*aria-pressed="true"/);
+    assert.match(nav, /<button[^>]*aria-label="Behaviour"[^>]*aria-pressed="false"/);
+    assert.match(nav, /<div class="sb-section" data-section="behaviour" style="display:none;"/);
+    assert.doesNotMatch(nav, /data-section="analytics" style="display:none/);
 });

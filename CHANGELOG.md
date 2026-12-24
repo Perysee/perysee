@@ -4,10 +4,11 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
-> A tidier list of sites.
+> A sidebar in two columns and a tidier list of sites.
 
 ### Changed
 
+- The sidebar has two columns: a rail of sections with search, theme and account, and the pages of the section open beside it. The assistant’s button joins the rail on a large screen.
 - All sites: the search sits in the header, the rows have the same height and a silent site has its own column.
 - The list of sites is one sheet with hairlines between the sites, instead of cards stuck to its edges, and its summary line reads as a sentence.
 
