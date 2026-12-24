@@ -8,6 +8,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Added
 
+- A “Broken links” page: the addresses that are not found, and where their links are (tracker 1.5.0, with “Pages not found” turned on; also `GET /api/v1/broken-links`).
 - A “WordPress” preset when creating an API token ticks what the plugin reads; the one-click connection now gives exactly that.
 
 ## [0.30.0] - 2026-12-24

@@ -33,6 +33,7 @@ export const sectionGroups = [
             { key: "events", description: "Custom events and their properties", label: "Events", icon: "i-tabler-bolt", keywords: ["conversions", "evenements", "custom", "goals"] },
             { key: "funnels", description: "Step by step conversion, with versions", label: "Funnels", icon: "i-tabler-filter", keywords: ["conversion", "entonnoirs", "steps", "etapes"] },
             { key: "goals", description: "Outcomes that matter, and their rate", label: "Goals", icon: "i-tabler-target", keywords: ["conversions", "objectifs", "targets", "signup", "taux"] },
+            { key: "broken-links", description: "Pages not found, and where their links are", label: "Broken links", icon: "i-tabler-unlink", keywords: ["404", "not found", "liens", "casses", "introuvable"] },
             { key: "journeys", description: "The paths visitors take through the site", label: "Journeys", icon: "i-tabler-route", keywords: ["parcours", "paths", "flow", "sankey"] },
         ],
     },
