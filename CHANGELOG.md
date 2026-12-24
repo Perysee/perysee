@@ -14,6 +14,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Fixed
 
+- An event set aside no longer holds back session closing, purges, alerts or filtered reports.
 - The first page loads with half the JavaScript on an instance without modules.
 - Form errors are shown in red, an old invitation link explains itself, and the shared view keeps the site name on one line.
 - An event that cannot be consolidated no longer stops the reports of every site: it is set aside and shown on the Health page.
@@ -21,7 +22,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
-- The home of a site and filtered reports load with fewer database queries.
+- Filtered reports load with fewer database queries.
 
 ## [0.28.0] - 2026-12-23
 

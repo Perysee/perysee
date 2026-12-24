@@ -61,7 +61,7 @@ class Aggregator
                         throw $exception->getPrevious();
                     }
                     // The batch is rolled back; it is read again without this event.
-                    $this->quarantine($exception->eventId);
+                    app(Quarantine::class)->add($exception->eventId);
                     report($exception->getPrevious());
                     $processed = -1;
 
@@ -107,9 +107,9 @@ class Aggregator
         }
         $pending = fn () => DB::table('events')->whereNull('processed_at')->when($this->siteIds !== null, fn ($query) => $query->whereIn('website_id', $this->siteIds))->orderBy('id')->limit($limit)->lock($this->lock ? 'FOR UPDATE SKIP LOCKED' : true);
         $events = $pending()->get();
-        // Read only when there is work: an idle pass keeps its number of queries.
-        if ($events->isNotEmpty() && ($aside = $this->quarantined()) !== []) {
-            $events = $pending()->whereNotIn('id', $aside)->get();
+        // Looked up only when there is work: an idle pass keeps its number of queries.
+        if ($events->isNotEmpty() && app(Quarantine::class)->retryAfterUpdate()) {
+            $events = $pending()->get();
         }
         if ($events->isEmpty()) {
             return 0;
@@ -244,23 +244,6 @@ class Aggregator
         DB::table('events')->whereIn('id', $events->pluck('id'))->update(['processed_at' => now('UTC')->format('Y-m-d H:i:s.v')]);
 
         return $events->count();
-    }
-
-    /**
-     * Events set aside by this version of Perysee. An update tries them again.
-     *
-     * @return list<int>
-     */
-    private function quarantined(): array
-    {
-        $stored = app(InstanceHealth::class)->get('aggregate_quarantine');
-
-        return ($stored['version'] ?? null) === config('perysee.version') ? $stored['ids'] : [];
-    }
-
-    private function quarantine(int $eventId): void
-    {
-        app(InstanceHealth::class)->put('aggregate_quarantine', ['version' => config('perysee.version'), 'ids' => [...$this->quarantined(), $eventId]]);
     }
 
     /**
