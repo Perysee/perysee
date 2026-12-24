@@ -15,11 +15,14 @@ use App\Http\Controllers\ConnectController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\PixelImageController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\VitalCollectController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/lueur.js', [TrackingController::class, 'script'])->name('tracker.script');
 Route::post('/api/collect', [TrackingController::class, 'collect'])->name('tracker.collect');
 Route::options('/api/collect', [TrackingController::class, 'preflight'])->name('tracker.preflight');
+// Web Vitals: added to daily counters, never stored as events.
+Route::post('/api/vitals', VitalCollectController::class)->name('tracker.vitals');
 // Tracking pixels (COL-13): an image where no script runs. Outside the web group, like the collector: no cookie.
 Route::get('/p/{token}.gif', PixelImageController::class)->name('tracker.pixel');
 // Read by the WordPress and PrestaShop plugins (server to server) with the public site key.

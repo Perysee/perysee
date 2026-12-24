@@ -55,6 +55,7 @@ class SiteRoleMatrixTest extends TestCase
         'sites.goals.archive' => 'manageMeasurement',
         'sites.goals.export' => 'view',
         'sites.goals.api' => 'view',
+        'sites.performance' => 'view',
         'sites.errors' => 'view',
         'sites.errors.export' => 'view',
         'sites.broken-links' => 'view',

@@ -35,6 +35,7 @@ use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\MailSettingsController;
 use App\Http\Controllers\ModuleAssetController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\PixelController;
 use App\Http\Controllers\ShareLinkController;
 use App\Http\Controllers\SiteFaviconController;
@@ -113,6 +114,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/broken-links/export', [BrokenLinkController::class, 'export'])->name('sites.broken-links.export');
         Route::get('/sites/{website}/errors', [JsErrorController::class, 'index'])->name('sites.errors');
         Route::get('/sites/{website}/errors/export', [JsErrorController::class, 'export'])->name('sites.errors.export');
+        Route::get('/sites/{website}/performance', [PerformanceController::class, 'index'])->name('sites.performance');
         // Event values: the event > property report.
         Route::get('/sites/{website}/events/properties', [EventPropertyController::class, 'index'])->name('sites.events.properties.index');
         Route::get('/sites/{website}/events/properties/export', [EventPropertyController::class, 'export'])->name('sites.events.properties.export');

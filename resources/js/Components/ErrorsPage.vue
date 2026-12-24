@@ -43,7 +43,7 @@ const rows = computed(() => props.report.rows.map((row) => ({
             <template #header>
                 <h2 class="text-sm font-medium">{{ report.total }} {{ report.total === 1 ? "error" : "errors" }}</h2>
             </template>
-            <UTable :data="rows" :columns="columns">
+            <UTable :data="rows" :columns="columns" class="wide-table">
                 <template #message-cell="{ row }">
                     <code class="whitespace-normal">{{ row.original.message }}</code>
                     <span v-if="row.original.source" class="block text-xs text-muted">{{ row.original.source }}</span>

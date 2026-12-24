@@ -35,6 +35,7 @@ export const sectionGroups = [
             { key: "goals", description: "Outcomes that matter, and their rate", label: "Goals", icon: "i-tabler-target", keywords: ["conversions", "objectifs", "targets", "signup", "taux"] },
             { key: "broken-links", description: "Pages not found, and where their links are", label: "Broken links", icon: "i-tabler-unlink", keywords: ["404", "not found", "liens", "casses", "introuvable"] },
             { key: "errors", description: "JavaScript errors your visitors met", label: "Errors", icon: "i-tabler-bug", keywords: ["javascript", "erreurs", "bugs", "exceptions", "console"] },
+            { key: "performance", description: "Web Vitals on the devices of your visitors", label: "Performance", icon: "i-tabler-gauge", keywords: ["web vitals", "lcp", "inp", "cls", "vitesse", "speed", "lent"] },
             { key: "journeys", description: "The paths visitors take through the site", label: "Journeys", icon: "i-tabler-route", keywords: ["parcours", "paths", "flow", "sankey"] },
         ],
     },

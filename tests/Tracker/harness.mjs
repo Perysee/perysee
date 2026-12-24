@@ -84,10 +84,14 @@ export function browser(source, {
         clearTimeout(id) { const index = timers.findIndex(timer => timer.id === id); if (index >= 0) timers.splice(index, 1); },
     };
     if (session) Object.defineProperty(context.window, 'sessionStorage', { get() { if (session === 'blocked') throw new Error('SecurityError'); return session; } });
+    // PerformanceObserver as far as lueur.js reads it: entries are given by page.perf(type, entries).
+    const observers = {};
+    context.window.PerformanceObserver = class { constructor(callback) { this.callback = callback; } observe({ type }) { observers[type] = this.callback; } };
     runInNewContext(source, context);
     const page = {
         context, document, history, jar, requests, warnings, timers, storage: session,
         api: context.window.lueur,
+        perf(type, ...entries) { observers[type]?.({ getEntries: () => entries }); return page; },
         reads: () => reads, writes: () => writes,
         dispatch(name) { (listeners[name] ?? []).forEach(callback => callback()); },
         /** A window event with its details (error, unhandledrejection). */

@@ -14,6 +14,7 @@ import { useForm, usePage } from "@inertiajs/vue3";
 import SettingsSection from "./ui/SettingsSection.vue";
 
 const ERRORS_HELP = "Event js_error with the message of an error and the file and line, at most five per page. Addresses, e-mails and long numbers are removed from the message; no stack trace is read.";
+const VITALS_HELP = "Loading, reaction and stability of each page, graded in the browser and added to daily counters. No event is stored; audience figures do not change.";
 const FORMS_HELP = "Events form_start, form_submit, form_error and form_abandon, with the name of the form and of the field, never what is typed. A form marked data-perysee-ignore, a password field and a search form are left alone.";
 const SEARCH_HELP = "The address parameters that carry the term your visitors search for, such as q,s (event site_search). Leave empty to turn it off. A term can hold personal data: it is lowered, cut to 48 characters and filtered before it is kept.";
 const props = defineProps(["website", "timezones", "currencies", "siteLinks", "canUpdate"]);
@@ -33,6 +34,7 @@ const form = useForm({
     track_404: props.website.track_404 ?? false,
     track_forms: props.website.track_forms ?? false,
     track_errors: props.website.track_errors ?? false,
+    track_vitals: props.website.track_vitals ?? false,
     search_params: props.website.search_params || "",
     search_empty: props.website.search_empty || "",
 });
@@ -72,6 +74,7 @@ const submit = () =>
                 <UFormField name="track_downloads" :error="form.errors.track_downloads"><USwitch v-model="form.track_downloads" label="Downloads" description="Event download for PDF, ZIP, Office, CSV, MP3, MP4, DMG and EXE links, with the extension and the file name." /></UFormField>
                 <UFormField name="track_404" :error="form.errors.track_404"><USwitch v-model="form.track_404" label="Pages not found" description='Event not_found with the path, on pages that declare &lt;meta name="perysee:status" content="404"&gt;.' /></UFormField>
                 <UFormField name="track_errors" :error="form.errors.track_errors"><USwitch v-model="form.track_errors" label="JavaScript errors" :description="ERRORS_HELP" /></UFormField>
+                <UFormField name="track_vitals" :error="form.errors.track_vitals"><USwitch v-model="form.track_vitals" label="Performance" :description="VITALS_HELP" /></UFormField>
                 <UFormField name="track_forms" :error="form.errors.track_forms"><USwitch v-model="form.track_forms" label="Forms" :description="FORMS_HELP" /></UFormField>
             </fieldset>
             <UFormField name="search_params" label="Internal search" :error="form.errors.search_params" :description="SEARCH_HELP"><UInput v-model="form.search_params" maxlength="160" placeholder="q,s" class="w-full" /></UFormField>
