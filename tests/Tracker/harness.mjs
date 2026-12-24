@@ -32,7 +32,7 @@ export function storage({ throws = false } = {}) {
 export function browser(source, {
     mode = 'pageviews', required = true, jar = new Map(), signal = false, now = 100000000, queue = undefined, cookiesBlocked = false,
     debug = false, headers = {}, respond = () => ({ status: 204 }), beacon = undefined, session = storage(), clock = null,
-    attributes = {}, status = null, path = '/', present = [],
+    attributes = {}, status = null, path = '/', present = [], referrer = undefined,
 } = {}) {
     let reads = 0, writes = 0;
     const time = clock ?? { now };
@@ -42,7 +42,7 @@ export function browser(source, {
     // Extra script attributes by their dataset name, e.g. { outbound: 'true', allowedDomains: 'shop.example.com' }.
     const dataset = { site, mode, consentRequired: String(required), ...(debug ? { debug: 'true' } : {}), ...attributes };
     const document = {
-        currentScript: { dataset, src: 'https://stats.example.com/lueur.js' }, visibilityState: 'visible',
+        currentScript: { dataset, src: 'https://stats.example.com/lueur.js' }, visibilityState: 'visible', referrer,
         addEventListener(name, callback, capture) { (documentListeners[name] ??= []).push({ callback, capture }); },
         // Only the status meta tag of a page is modelled: <meta name="perysee:status" content="...">.
         querySelector(selector) {
@@ -84,12 +84,18 @@ export function browser(source, {
         clearTimeout(id) { const index = timers.findIndex(timer => timer.id === id); if (index >= 0) timers.splice(index, 1); },
     };
     if (session) Object.defineProperty(context.window, 'sessionStorage', { get() { if (session === 'blocked') throw new Error('SecurityError'); return session; } });
+    // PerformanceObserver as far as lueur.js reads it: entries are given by page.perf(type, entries).
+    const observers = {};
+    context.window.PerformanceObserver = class { constructor(callback) { this.callback = callback; } observe({ type }) { observers[type] = this.callback; } };
     runInNewContext(source, context);
     const page = {
-        context, jar, requests, warnings, timers, storage: session,
+        context, document, history, jar, requests, warnings, timers, storage: session,
         api: context.window.lueur,
+        perf(type, ...entries) { observers[type]?.({ getEntries: () => entries }); return page; },
         reads: () => reads, writes: () => writes,
         dispatch(name) { (listeners[name] ?? []).forEach(callback => callback()); },
+        /** A window event with its details (error, unhandledrejection). */
+        emit(name, event) { (listeners[name] ?? []).forEach(callback => callback(event)); return page; },
         /** Listeners registered on document, with whether they capture. */
         documentListeners,
         /**

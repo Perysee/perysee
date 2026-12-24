@@ -29,6 +29,7 @@ export const kindLabels = {
     auto_downloads: "Downloads",
     auto_not_found: "Pages not found",
     auto_forms: "Forms",
+    auto_errors: "JavaScript errors",
     auto_search: "Internal search",
 };
 const scopeTexts = {

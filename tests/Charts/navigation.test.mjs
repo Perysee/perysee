@@ -24,7 +24,7 @@ test("every site section appears exactly once, in its group", () => {
         [
             "overview", "pages", "sources", "campaigns",
             "devices", "countries", "sessions",
-            "events", "funnels", "goals", "journeys",
+            "events", "funnels", "goals", "broken-links", "errors", "performance", "journeys",
             "emails", "email-links",
             "realtime",
         ],

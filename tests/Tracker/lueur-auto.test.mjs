@@ -103,3 +103,84 @@ for (const file of sources) {
         assert.equal(page.sent().length, 0);
     });
 }
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    const missing = page => page.sent().map(item => item.data).filter(data => data.event_name === 'not_found').map(data => data.props);
+
+    test(`${file}: a page not found says where its link was`, () => {
+        const open = referrer => browser(source, { required: false, attributes: { notFound: 'true' }, path: '/old', referrer });
+        assert.deepEqual(missing(open('https://example.com/blog/12?x=1')), [{ path: '/old', from: '/blog/:redacted' }]);
+        assert.deepEqual(missing(open('https://partner.org/list?user=ann')), [{ path: '/old', from: 'partner.org' }]);
+        assert.deepEqual(missing(open(undefined)), [{ path: '/old' }]);
+    });
+
+    test(`${file}: after a navigation without reload, the link is on the page just left`, () => {
+        const page = browser(source, { required: false, attributes: { notFound: 'auto' }, path: '/shop', referrer: 'https://partner.org/' });
+        page.document.querySelector = () => ({ content: '404', getAttribute: () => '404' });
+        page.history.pushState({}, '', '/shop/gone');
+        assert.deepEqual(missing(page).at(-1), { path: '/shop/gone', from: '/shop' });
+    });
+}
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    const errors = page => page.sent().map(item => item.data).filter(data => data.event_name === 'js_error').map(data => data.props);
+    const open = (attributes = { errors: 'true' }) => browser(source, { required: false, attributes });
+    const thrown = (message, filename = 'https://example.com/assets/app.js?v=3', lineno = 12) => ({ message, filename, lineno });
+
+    test(`${file}: an error of the page sends its message and where it is, once`, () => {
+        const page = open();
+        page.emit('error', thrown('TypeError: x is undefined')).emit('error', thrown('TypeError: x is undefined'));
+        assert.deepEqual(errors(page), [{ message: 'TypeError: x is undefined', at: 'app.js:12' }]);
+    });
+
+    test(`${file}: addresses, e-mails and long identifiers leave the message`, () => {
+        const page = open();
+        page.emit('unhandledrejection', { reason: new Error('no user ann@example.org at https://shop.example/a?t=1 id 123456789') });
+        assert.deepEqual(errors(page), [{ message: 'Error: no user … at … id …' }]);
+    });
+
+    test(`${file}: at most five per page, nothing from other origins, and nothing when off`, () => {
+        const page = open();
+        page.emit('error', thrown('Script error.', '', 0));
+        for (let i = 0; i < 8; i++) page.emit('error', thrown('Boom ' + 'abcdefgh'[i]));
+        assert.equal(errors(page).length, 5);
+        const off = open({});
+        off.emit('error', thrown('Boom'));
+        assert.deepEqual(errors(off), []);
+    });
+}
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    test(`${file}: "Uncaught" is dropped, so the end of a message keeps its place`, () => {
+        const page = browser(source, { required: false, attributes: { errors: 'true' } });
+        page.emit('error', { message: "Uncaught TypeError: Cannot read properties of undefined (reading 'total')", filename: '', lineno: 1 });
+        assert.equal(page.sent().at(-1).data.props.message, "TypeError: Cannot read properties of undefined (reading 'total')");
+    });
+}
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    const open = (attributes = { vitals: 'true' }) => browser(source, { required: false, attributes, path: '/cart' });
+    const vitals = page => page.requests.filter(request => request.url.endsWith('/api/vitals')).map(request => request.data);
+
+    test(`${file}: the grades of the page leave once, when it is hidden`, () => {
+        const page = open();
+        page.perf('largest-contentful-paint', { startTime: 3000 }).perf('layout-shift', { startTime: 100, value: 0.2 }, { startTime: 200, value: 0.1 }, { startTime: 5000, value: 0.01 }, { startTime: 5100, value: 9, hadRecentInput: true });
+        page.perf('event', { duration: 900 }, { duration: 120, interactionId: 4 });
+        page.hide();
+        page.hide();
+        assert.deepEqual(vitals(page), [{ site: vitals(page)[0].site, host: 'example.com', path: '/cart', consent: false, lcp: 'm', inp: 'g', cls: 'p' }]);
+    });
+
+    test(`${file}: without a paint or without the option nothing leaves`, () => {
+        const silent = open();
+        silent.hide();
+        assert.deepEqual(vitals(silent), []);
+        const off = open({});
+        off.perf('largest-contentful-paint', { startTime: 100 }).hide();
+        assert.deepEqual(vitals(off), []);
+    });
+}

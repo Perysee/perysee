@@ -1216,6 +1216,13 @@ button.metric-cell:hover {
     .brand-table table td {
         padding-inline: 12px;
     }
+    /* A table of more columns than a phone holds: the first one keeps its width and the table scrolls sideways. */
+    .wide-table.wide-table table td:first-child,
+    .wide-table.wide-table table th:first-child {
+        width: auto;
+        max-width: none;
+        min-width: 180px;
+    }
 }
 @media (max-width: 640px) {
     .report-head-actions {

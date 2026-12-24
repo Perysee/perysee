@@ -53,12 +53,12 @@
         } catch (_) { return null; }
     }
     const campaignValue = value => !value || /[\x00-\x1f\x7f@\\/?#=&]/.test(value) || /[a-f0-9]{32,}/i.test(value) ? null : value.trim().slice(0, 100);
+    const excluded = path => (script.dataset.excludePaths || '').split(',').filter(Boolean).some(rule => rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule);
     function send(type, path, name, extra) {
         if (!allowed || blocked()) return;
         const cleaned = normalize(path || script.dataset.path || location.pathname);
         if (type === 'pageview' && cleaned === lastPath) return;
-        const rules = (script.dataset.excludePaths || '').split(',').filter(Boolean);
-        if (rules.some(rule => rule.endsWith('*') ? cleaned.startsWith(rule.slice(0, -1)) : cleaned === rule)) return;
+        if (excluded(cleaned)) return;
         const payload = { v: 1, site, type, mode, host: location.hostname, path: cleaned, consent: given, ref: null };
         if (/Macintosh/i.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1) payload.device_hint = 'tablet';
         if (type === 'event') { payload.event_name = name; Object.assign(payload, extra); }
@@ -175,7 +175,7 @@
             }
         });
     }
-    function pageview(path) { send('pageview', path); missing(); searched(); }
+    function pageview(path) { const left = lastPath; send('pageview', path); missing(left); searched(); }
     const debug = script.dataset.debug === 'true';
     const warn = message => { if (debug && window.console) window.console.warn('lueur: ' + message); };
     function track(name, options) {
@@ -237,7 +237,18 @@
     // A page says it was not found with <meta name="perysee:status" content="404"> when the script has
     // data-not-found="auto", or with data-not-found="true" on its own script. Sent once per page, after its pageview.
     let missed = null;
-    function missing() {
+    // Where a link led from: the page just left without a reload, a page of this site, or another site's domain.
+    function linkedFrom(left) {
+        let from = left;
+        if (!from) {
+            try {
+                const ref = new URL(document.referrer);
+                from = ref.hostname === location.hostname ? normalize(ref.pathname) : ref.hostname;
+            } catch (_) { /* No referrer. */ }
+        }
+        return from && !excluded(from) ? { from: cut(from) } : {};
+    }
+    function missing(left) {
         const option = script.dataset.notFound;
         if ((option !== 'auto' && option !== 'true') || !allowed || blocked()) return;
         if (option === 'auto') {
@@ -248,7 +259,8 @@
         const path = normalize(script.dataset.path || location.pathname);
         if (path === missed) return;
         missed = path;
-        track('not_found', { props: { path: cut(path) } });
+        // Where the broken link was: the page just left, the page of this site, or the other site's domain.
+        track('not_found', { props: { path: cut(path), ...linkedFrom(left) } });
     }
     // The internal search of the site (tracker 1.4.0): data-search lists the parameters of the address that carry the
     // term ("q,s"); the term is lowered, folded and cut here, and sent once per page with the property term. When the
@@ -270,6 +282,60 @@
             if (none && document.querySelector(none)) props.empty = '1';
             track('site_search', { props });
         } catch (_) { /* Analytics must never break the host page. */ }
+    }
+    // JavaScript errors (tracker 1.5.0, data-errors): the message and the file and line, at most five different ones
+    // per page. Addresses, e-mails and long numbers or identifiers leave the message; no stack trace is ever read.
+    if (auto('errors')) {
+        const seen = new Set();
+        const failed = (text, file, line) => {
+            try {
+                const message = cut(String(text || '').replace(/^Uncaught (in promise)? ?/, '').replace(/[a-z]+:\/\/\S+|\S+@\S+|\d{5,}|[a-f0-9-]{16,}/gi, '…').replace(/\s+/g, ' ').trim());
+                if (!message || message === 'Script error.' || seen.size > 4) return;
+                const name = String(file || '').split(/[?#]/)[0].split('/').pop();
+                const props = name ? { message, at: cut(name + ':' + line) } : { message };
+                const key = message + props.at;
+                if (seen.has(key)) return;
+                seen.add(key);
+                track('js_error', { props });
+            } catch (_) { /* Reporting an error must never raise one. */ }
+        };
+        window.addEventListener('error', event => failed(event.message, event.filename, event.lineno));
+        window.addEventListener('unhandledrejection', event => failed(event.reason));
+    }
+    // Web Vitals (tracker 1.5.0, data-vitals): the loading, reaction and stability of the loaded page, graded here and
+    // sent once when it is first hidden. They are counters on the server, never events.
+    if (auto('vitals') && window.PerformanceObserver) {
+        const path = normalize(script.dataset.path || location.pathname);
+        let lcp, inp, shift = 0, burst = 0, first = 0, last = 0, sent = false;
+        const watch = (type, each, threshold) => {
+            try {
+                new window.PerformanceObserver(list => list.getEntries().forEach(each)).observe({ type, buffered: true, durationThreshold: threshold });
+                return true;
+            } catch (_) { return false; }
+        };
+        watch('largest-contentful-paint', entry => { lcp = entry.startTime; });
+        const shifts = watch('layout-shift', entry => {
+            if (entry.hadRecentInput) return;
+            if (entry.startTime - last > 1000 || entry.startTime - first > 5000) { burst = 0; first = entry.startTime; }
+            last = entry.startTime;
+            shift = Math.max(shift, burst += entry.value);
+        });
+        const slower = entry => { if (!(inp >= entry.duration)) inp = entry.duration; };
+        watch('event', entry => { if (entry.interactionId) slower(entry); }, 40);
+        watch('first-input', slower);
+        const grade = (value, good, poor) => value <= good ? 'g' : value <= poor ? 'm' : 'p';
+        const measure = () => {
+            if (sent || !allowed || blocked() || excluded(path) || lcp === undefined) return;
+            sent = true;
+            const body = { site, host: location.hostname, path, consent: given, lcp: grade(lcp, 2500, 4000) };
+            if (inp !== undefined) body.inp = grade(inp, 200, 500);
+            if (shifts) body.cls = grade(shift, 0.1, 0.25);
+            try {
+                window.fetch(new URL('api/vitals', script.src).href, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).catch(() => {});
+            } catch (_) { /* A measure that cannot leave is lost, the page is not. */ }
+        };
+        window.addEventListener('pagehide', measure);
+        window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') measure(); });
     }
     // Forms (tracker 1.4.0, data-forms): form_start at the first field touched, form_submit, form_error for a field
     // the browser refuses, and form_abandon when the page is left after a start without a submit. A form is named by

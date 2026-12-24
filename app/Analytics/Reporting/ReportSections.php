@@ -33,6 +33,9 @@ final class ReportSections
     /** Scopes an API token can carry: every section plus goals, funnels and tracking pixels. */
     public const SCOPES = self::SECTIONS + ['goals' => [], 'funnels' => [], 'pixels' => []];
 
+    /** What the WordPress plugin reads, and nothing more: offered as a preset of a new token, given by its connection. */
+    public const WORDPRESS = ['overview', 'pages', 'sources', 'devices', 'countries', 'events'];
+
     /** The section that serves a dimension report, or null when none does. */
     public static function sectionOf(string $dimension): ?string
     {

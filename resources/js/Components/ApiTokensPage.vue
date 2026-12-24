@@ -12,7 +12,7 @@
 import { confirmAction } from "../confirm.mjs";
 import { computed, ref } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
-const props = defineProps(["website", "siteLinks", "apiTokens", "scopeOptions", "scopeLabels", "rateLimits", "apiBase", "created"]);
+const props = defineProps(["website", "siteLinks", "apiTokens", "scopeOptions", "scopeLabels", "rateLimits", "apiBase", "created", "presets"]);
 const names = {
     overview: "Overview and time series",
     pages: "Pages",
@@ -26,6 +26,12 @@ const names = {
     pixels: "Tracking pixels",
 };
 const form = useForm({ label: "", scopes: ["overview"], rate_per_minute: props.rateLimits.default, expires_on: "" });
+// A preset ticks what one integration reads, and names the token after it.
+function usePreset(preset) {
+    form.scopes = [...preset.scopes];
+    form.label = preset.label;
+}
+const isPreset = (preset) => preset.scopes.length === form.scopes.length && preset.scopes.every((scope) => form.scopes.includes(scope));
 const copied = ref(false);
 const copyFailed = ref(false);
 const colors = { active: "success", expired: "warning", revoked: "neutral" };
@@ -71,6 +77,20 @@ async function copy() {
     <UCard class="mb-5">
         <template #header><h2 class="text-sm font-medium">New token</h2></template>
         <form class="space-y-4" @submit.prevent="create">
+            <div v-if="presets?.length" class="flex flex-wrap items-center gap-2" role="group" aria-label="Presets">
+                <span class="text-sm text-muted">Preset</span>
+                <UButton
+                    v-for="preset in presets"
+                    :key="preset.key"
+                    type="button"
+                    :label="preset.label"
+                    size="sm"
+                    :color="isPreset(preset) ? 'primary' : 'neutral'"
+                    :variant="isPreset(preset) ? 'soft' : 'outline'"
+                    :aria-pressed="isPreset(preset)"
+                    @click="usePreset(preset)"
+                />
+            </div>
             <UFormField label="Label" hint="Optional, for you only" :error="form.errors.label">
                 <UInput v-model="form.label" maxlength="120" class="w-full" />
             </UFormField>

@@ -13,6 +13,7 @@
 
 namespace Tests\Feature;
 
+use App\Analytics\Reporting\ReportSections;
 use App\Installation\InstallationState;
 use App\Models\ApiToken;
 use App\Models\User;
@@ -91,6 +92,9 @@ class ConnectWordPressTest extends TestCase
         $this->assertSame($this->site->public_id, $answer['site_id']);
         $token = ApiToken::sole();
         $this->assertSame('WordPress – shop.example', $token->label);
+        // Only what the plugin reads.
+        $this->assertSame(ReportSections::WORDPRESS, $token->scopes);
+        $this->actingAs($this->owner)->get('/sites/'.$this->site->id.'/api-tokens')->assertInertia(fn (Assert $page) => $page->where('presets.0.scopes', ReportSections::WORDPRESS));
         $this->withHeader('Authorization', 'Bearer '.$answer['token'])->getJson('/api/v1/site')->assertOk();
 
         $this->postJson('/api/connect/exchange', ['code' => $code, 'verifier' => $this->verifier])->assertStatus(404);

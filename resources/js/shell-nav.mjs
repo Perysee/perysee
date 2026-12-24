@@ -16,7 +16,7 @@ const LAYOUT = [
     { key: "home", label: "Overview", keys: ["home", "realtime"] },
     { key: "reports", label: "Reports", keys: ["overview", "pages", "sources", "campaigns"], modules: ["traffic"] },
     { key: "audience", label: "Audience", keys: ["countries", "devices", "sessions"], modules: ["audience"] },
-    { key: "behaviour", label: "Behaviour", keys: ["events", "goals", "funnels", "journeys"], modules: ["behavior"] },
+    { key: "behaviour", label: "Behaviour", keys: ["events", "goals", "funnels", "journeys", "broken-links", "errors", "performance"], modules: ["behavior"] },
     { key: "email", label: "Email", keys: ["emails", "email-links"], modules: ["email"] },
 ];
 // What a report is called in the sidebar, where it differs from the one-line menus of the palette.
