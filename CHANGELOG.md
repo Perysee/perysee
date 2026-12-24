@@ -4,6 +4,12 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> A ready-made token for WordPress.
+
+### Added
+
+- A “WordPress” preset when creating an API token ticks what the plugin reads; the one-click connection now gives exactly that.
+
 ## [0.30.0] - 2026-12-24
 
 > Smooth curves, a living map and tidier e-mail screens.

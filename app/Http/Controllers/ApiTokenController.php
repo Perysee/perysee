@@ -92,6 +92,7 @@ class ApiTokenController extends Controller
             'apiTokens' => $tokens,
             'scopeOptions' => [...array_keys(ReportSections::SCOPES), ...array_keys($moduleScopes = $this->moduleScopes($website))],
             'scopeLabels' => $moduleScopes,
+            'presets' => [['key' => 'wordpress', 'label' => 'WordPress', 'scopes' => ReportSections::WORDPRESS]],
             'rateLimits' => $this->rates(),
             'apiBase' => url('/api/v1'),
             'created' => $created,

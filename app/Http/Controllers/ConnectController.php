@@ -82,7 +82,7 @@ class ConnectController extends Controller
         $label = Str::limit('WordPress – '.$grant['host'], 120, '');
         $site->apiTokens()->where('label', $label)->whereNull('revoked_at')->update(['revoked_at' => now()]);
         $days = config('perysee.api.max_expiry_days');
-        [, $secret] = ApiToken::issue($site, $user, $label, array_keys(ReportSections::SCOPES), (int) config('perysee.api.default_rate', 60), $days ? now()->addDays((int) $days) : null);
+        [, $secret] = ApiToken::issue($site, $user, $label, ReportSections::WORDPRESS, (int) config('perysee.api.default_rate', 60), $days ? now()->addDays((int) $days) : null);
         AccessLog::record(AccessLog::PLUGIN_CONNECTED, $user, $request, ['site_id' => $site->id, 'host' => $grant['host']]);
 
         return response()->json(['site_id' => $site->public_id, 'name' => $site->name, 'domain' => $site->domain, 'token' => $secret])->header('Cache-Control', 'no-store');
