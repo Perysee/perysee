@@ -4,6 +4,12 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Un jeton prêt pour WordPress.
+
+### Ajouts
+
+- Un préréglage « WordPress » à la création d’un jeton d’API coche ce que lit l’extension ; la connexion en un clic donne désormais exactement cela.
+
 ## [0.30.0] - 2026-12-24
 
 > Des courbes lisses, une carte vivante et des écrans e-mail plus nets.
