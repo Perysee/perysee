@@ -14,6 +14,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Corrections
 
+- Le nom en marque blanche reste sur une ligne sur les écrans de connexion, et le bouton de la double authentification reste aligné quand un code est refusé.
 - Un événement mis de côté ne retient plus la clôture des sessions, les purges, les alertes ni les rapports filtrés.
 - La première page charge deux fois moins de JavaScript sur une instance sans module.
 - Les erreurs de formulaire sont en rouge, un ancien lien d’invitation s’explique, et la vue partagée garde le nom du site sur une ligne.

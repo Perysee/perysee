@@ -2861,6 +2861,15 @@ button[data-slot="base"][role="combobox"] {
     padding: 20px 24px 24px;
 }
 
+/* Signed out, a wide white-label logo keeps the name whole: it goes under the logo when both cannot fit. */
+.auth-shell .perysee-brand {
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.auth-shell .perysee-brand span {
+    white-space: nowrap;
+}
+
 /* A refused field is told by colour too: the shared text utilities are neutral. */
 [data-slot="error"] {
     color: var(--ui-error);
