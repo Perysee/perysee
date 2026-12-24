@@ -151,3 +151,12 @@ for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
         assert.deepEqual(errors(off), []);
     });
 }
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    test(`${file}: "Uncaught" is dropped, so the end of a message keeps its place`, () => {
+        const page = browser(source, { required: false, attributes: { errors: 'true' } });
+        page.emit('error', { message: "Uncaught TypeError: Cannot read properties of undefined (reading 'total')", filename: '', lineno: 1 });
+        assert.equal(page.sent().at(-1).data.props.message, "TypeError: Cannot read properties of undefined (reading 'total')");
+    });
+}

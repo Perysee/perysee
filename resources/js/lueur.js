@@ -289,7 +289,7 @@
         const seen = new Set();
         const failed = (text, file, line) => {
             try {
-                const message = cut(String(text || '').replace(/[a-z]+:\/\/\S+|\S+@\S+|\d{5,}|[a-f0-9-]{16,}/gi, '…').replace(/\s+/g, ' ').trim());
+                const message = cut(String(text || '').replace(/^Uncaught (in promise)? ?/, '').replace(/[a-z]+:\/\/\S+|\S+@\S+|\d{5,}|[a-f0-9-]{16,}/gi, '…').replace(/\s+/g, ' ').trim());
                 if (!message || message === 'Script error.' || seen.size > 4) return;
                 const name = String(file || '').split(/[?#]/)[0].split('/').pop();
                 const props = name ? { message, at: cut(name + ':' + line) } : { message };
