@@ -46,13 +46,16 @@ class PruneEventValues extends Command
         $cutoff = now('UTC')->subDays($health->retentionDays('stats_retention_days') + 1)->toDateString();
         $days = 0;
         if (! DB::table('events')->whereNull('processed_at')->where('received_at', '<', $cutoff)->exists()) {
+            // A missing page is also an event with properties: its day is here too, so an idle run asks one table only.
             foreach (DB::table('stats_event_property_daily')->where('stat_date', '<', $cutoff)->select('website_id', 'stat_date')->distinct()->orderBy('stat_date')->limit(max(1, intdiv($limit, 20)))->get() as $day) {
-                DB::table('stats_event_property_daily')->where('website_id', $day->website_id)->where('stat_date', $day->stat_date)->delete();
+                foreach (['stats_broken_link_daily', 'stats_event_property_daily'] as $table) {
+                    DB::table($table)->where('website_id', $day->website_id)->where('stat_date', $day->stat_date)->delete();
+                }
                 app(ReportCache::class)->bump((int) $day->website_id);
                 $days++;
             }
         }
-        $this->info("Deleted {$orders->count()} order identifiers and {$days} days of event properties.");
+        $this->info("Deleted {$orders->count()} order identifiers and {$days} days of event properties and broken links.");
 
         return self::SUCCESS;
     }

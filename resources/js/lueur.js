@@ -53,12 +53,12 @@
         } catch (_) { return null; }
     }
     const campaignValue = value => !value || /[\x00-\x1f\x7f@\\/?#=&]/.test(value) || /[a-f0-9]{32,}/i.test(value) ? null : value.trim().slice(0, 100);
+    const excluded = path => (script.dataset.excludePaths || '').split(',').filter(Boolean).some(rule => rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule);
     function send(type, path, name, extra) {
         if (!allowed || blocked()) return;
         const cleaned = normalize(path || script.dataset.path || location.pathname);
         if (type === 'pageview' && cleaned === lastPath) return;
-        const rules = (script.dataset.excludePaths || '').split(',').filter(Boolean);
-        if (rules.some(rule => rule.endsWith('*') ? cleaned.startsWith(rule.slice(0, -1)) : cleaned === rule)) return;
+        if (excluded(cleaned)) return;
         const payload = { v: 1, site, type, mode, host: location.hostname, path: cleaned, consent: given, ref: null };
         if (/Macintosh/i.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1) payload.device_hint = 'tablet';
         if (type === 'event') { payload.event_name = name; Object.assign(payload, extra); }
@@ -175,7 +175,7 @@
             }
         });
     }
-    function pageview(path) { send('pageview', path); missing(); searched(); }
+    function pageview(path) { const left = lastPath; send('pageview', path); missing(left); searched(); }
     const debug = script.dataset.debug === 'true';
     const warn = message => { if (debug && window.console) window.console.warn('lueur: ' + message); };
     function track(name, options) {
@@ -237,7 +237,18 @@
     // A page says it was not found with <meta name="perysee:status" content="404"> when the script has
     // data-not-found="auto", or with data-not-found="true" on its own script. Sent once per page, after its pageview.
     let missed = null;
-    function missing() {
+    // Where a link led from: the page just left without a reload, a page of this site, or another site's domain.
+    function linkedFrom(left) {
+        let from = left;
+        if (!from) {
+            try {
+                const ref = new URL(document.referrer);
+                from = ref.hostname === location.hostname ? normalize(ref.pathname) : ref.hostname;
+            } catch (_) { /* No referrer. */ }
+        }
+        return from && !excluded(from) ? { from: cut(from) } : {};
+    }
+    function missing(left) {
         const option = script.dataset.notFound;
         if ((option !== 'auto' && option !== 'true') || !allowed || blocked()) return;
         if (option === 'auto') {
@@ -248,7 +259,8 @@
         const path = normalize(script.dataset.path || location.pathname);
         if (path === missed) return;
         missed = path;
-        track('not_found', { props: { path: cut(path) } });
+        // Where the broken link was: the page just left, the page of this site, or the other site's domain.
+        track('not_found', { props: { path: cut(path), ...linkedFrom(left) } });
     }
     // The internal search of the site (tracker 1.4.0): data-search lists the parameters of the address that carry the
     // term ("q,s"); the term is lowered, folded and cut here, and sent once per page with the property term. When the

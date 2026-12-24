@@ -13,6 +13,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Analytics\Reporting\BrokenLinkReports;
 use App\Analytics\Reporting\DimensionReports;
 use App\Analytics\Reporting\EventPropertyReports;
 use App\Analytics\Reporting\ReportPresenter;
@@ -92,6 +93,15 @@ class ReportController extends Controller
         }
 
         return response()->json(['data' => $data, 'meta' => ['api_version' => 1]]);
+    }
+
+    /** The addresses that were not found in the period, with where each link was. */
+    public function brokenLinks(Request $request, BrokenLinkReports $links): JsonResponse
+    {
+        $site = $this->site($request);
+        $period = $this->period($request, 'events');
+
+        return response()->json(['data' => ['period' => ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone]] + $links->report($site, $period), 'meta' => ['api_version' => 1]]);
     }
 
     public function dimension(Request $request, string $dimension): JsonResponse

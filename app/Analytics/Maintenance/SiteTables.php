@@ -45,6 +45,7 @@ final class SiteTables
         'goal_versions' => ['id'],
         'goals' => ['id'],
         'stats_event_property_daily' => ['stat_date', 'event_name', 'prop_key', 'value_hash'],
+        'stats_broken_link_daily' => ['stat_date', 'link_hash'],
         'event_order_ids' => ['order_hash'],
         'collection_diagnostics' => ['bucket_start', 'cause'],
         'continuity_log' => ['id'],

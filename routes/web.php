@@ -15,6 +15,7 @@ use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\ConfigurationAuditController;
 use App\Http\Controllers\ConnectController;
@@ -107,6 +108,8 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::delete('/sites/{website}/goals/{goal}', [GoalController::class, 'archive'])->name('sites.goals.archive');
         Route::get('/sites/{website}/goals/{goal}/export', [GoalController::class, 'export'])->name('sites.goals.export');
         Route::get('/api/sites/{website}/goals/{goal}', [GoalController::class, 'api'])->name('sites.goals.api');
+        Route::get('/sites/{website}/broken-links', [BrokenLinkController::class, 'index'])->name('sites.broken-links');
+        Route::get('/sites/{website}/broken-links/export', [BrokenLinkController::class, 'export'])->name('sites.broken-links.export');
         // Event values: the event > property report.
         Route::get('/sites/{website}/events/properties', [EventPropertyController::class, 'index'])->name('sites.events.properties.index');
         Route::get('/sites/{website}/events/properties/export', [EventPropertyController::class, 'export'])->name('sites.events.properties.export');

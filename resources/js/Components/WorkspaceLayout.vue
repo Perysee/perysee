@@ -75,6 +75,7 @@ const title = computed(
             "event.properties": "Event properties",
             "funnel.report": p.value.funnel?.name || "Funnel",
             journeys: "Journeys",
+            "sites.broken-links": "Broken links",
             dashboard: "Sites",
             health: "Health",
             "health.audit": "Configuration audit",
@@ -141,7 +142,7 @@ const sectionActive = (key) =>
             ? ["funnels", "funnel.report"].includes(p.value.screen)
             : key === "journeys"
               ? p.value.screen === "journeys"
-              : key === "emails" || key === "email-links"
+              : key === "emails" || key === "email-links" || key === "broken-links"
               ? p.value.screen === `sites.${key}`
               : p.value.screen === "sites.show" && (p.value.section || "overview") === key;
 const siteHome = computed(() =>

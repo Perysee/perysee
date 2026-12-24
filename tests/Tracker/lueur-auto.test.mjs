@@ -103,3 +103,22 @@ for (const file of sources) {
         assert.equal(page.sent().length, 0);
     });
 }
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    const missing = page => page.sent().map(item => item.data).filter(data => data.event_name === 'not_found').map(data => data.props);
+
+    test(`${file}: a page not found says where its link was`, () => {
+        const open = referrer => browser(source, { required: false, attributes: { notFound: 'true' }, path: '/old', referrer });
+        assert.deepEqual(missing(open('https://example.com/blog/12?x=1')), [{ path: '/old', from: '/blog/:redacted' }]);
+        assert.deepEqual(missing(open('https://partner.org/list?user=ann')), [{ path: '/old', from: 'partner.org' }]);
+        assert.deepEqual(missing(open(undefined)), [{ path: '/old' }]);
+    });
+
+    test(`${file}: after a navigation without reload, the link is on the page just left`, () => {
+        const page = browser(source, { required: false, attributes: { notFound: 'auto' }, path: '/shop', referrer: 'https://partner.org/' });
+        page.document.querySelector = () => ({ content: '404', getAttribute: () => '404' });
+        page.history.pushState({}, '', '/shop/gone');
+        assert.deepEqual(missing(page).at(-1), { path: '/shop/gone', from: '/shop' });
+    });
+}

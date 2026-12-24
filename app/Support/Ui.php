@@ -113,6 +113,7 @@ class Ui
         $links['funnels'] = route('sites.funnels.index', $site);
         $links['goals'] = route('sites.goals.index', $site);
         $links['journeys'] = route('sites.journeys', $site);
+        $links['broken-links'] = route('sites.broken-links', $site);
         // Installation check
         $links['verify'] = $can['seeSetup'] ? route('sites.verify', $site) : null;
         $links['pixels'] = $can['seeSetup'] ? route('sites.emails', $site) : null;

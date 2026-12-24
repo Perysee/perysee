@@ -28,6 +28,7 @@ Route::prefix('api/v1')->name('api.v1.')->group(function (): void {
         Route::get('/timeseries', [ReportController::class, 'timeseries'])->name('timeseries');
         Route::get('/dimensions/{dimension}', [ReportController::class, 'dimension'])->name('dimension');
         Route::get('/events/{name}/properties', [ReportController::class, 'eventProperties'])->where('name', '[A-Za-z][A-Za-z0-9_.:-]{0,63}')->name('events.properties');
+        Route::get('/broken-links', [ReportController::class, 'brokenLinks'])->name('broken-links');
         Route::get('/goals', [GoalController::class, 'index'])->name('goals');
         Route::get('/goals/{id}', [GoalController::class, 'show'])->name('goals.show');
         Route::get('/funnels', [FunnelController::class, 'index'])->name('funnels');
