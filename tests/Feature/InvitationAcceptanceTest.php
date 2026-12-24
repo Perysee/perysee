@@ -132,7 +132,7 @@ class InvitationAcceptanceTest extends TestCase
         [, $revoked, $revokedToken] = $this->invitation('gone@example.com');
         $revoked->forceFill(['revoked_at' => now()])->save();
         $unknown = $this->get('/invitations/'.str_repeat('b', 64));
-        $this->get('/invitations/'.$revokedToken)->assertNotFound()->assertContent($unknown->getContent());
+        $this->get('/invitations/'.$revokedToken)->assertNotFound()->assertSee('This link is not available')->assertContent($unknown->getContent());
 
         // Five wrong-account attempts close the invitation, even to the right person.
         $stranger = User::factory()->create();

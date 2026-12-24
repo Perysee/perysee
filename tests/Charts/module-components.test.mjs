@@ -42,10 +42,12 @@ test("every component a shipped module asks for is registered by the application
     }
 });
 
-test("the application registers the module components on its Vue app", () => {
-    const app = read("resources/js/app.js");
+test("the module components are fetched only with a module, and registered before its scripts run", () => {
+    assert.doesNotMatch(read("resources/js/app.js"), /module-components/);
+    assert.match(read("resources/js/module-runtime.js"), /import\("\.\/module-components\.js"\).*registerModuleComponents\(app\)/);
+    const workspace = read("resources/js/Pages/Workspace.vue");
 
-    assert.match(app, /registerModuleComponents\(app\)/);
+    assert.match(workspace, /scripts\?\.length\)[\s\S]*await prepareModuleComponents\(app\)[\s\S]*await moduleHost\.load\(modules\)/);
 });
 
 test("the registry only lists real Nuxt UI components", () => {

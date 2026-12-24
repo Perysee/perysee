@@ -39,7 +39,10 @@ class InvitationAcceptanceController extends Controller
     public function show(Request $request, string $token): Response
     {
         $invitation = SiteInvitation::findPending($token);
-        abort_if(! $invitation || $invitation->website->deleting_at, 404);
+        if (! $invitation || $invitation->website->deleting_at) {
+            // Whoever follows an old invitation reads why, as for a shared report; every cause gives the same page.
+            return response()->view('share-unavailable', [], 404);
+        }
 
         return Ui::render('invitation', ['invitation' => [
             'site' => $invitation->website->name,

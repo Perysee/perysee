@@ -2861,6 +2861,11 @@ button[data-slot="base"][role="combobox"] {
     padding: 20px 24px 24px;
 }
 
+/* A refused field is told by colour too: the shared text utilities are neutral. */
+[data-slot="error"] {
+    color: var(--ui-error);
+}
+
 /* The public shared view: the same sheet as the application, centred on the workspace tone. */
 .share-head {
     flex-wrap: wrap;
@@ -2869,6 +2874,9 @@ button[data-slot="base"][role="combobox"] {
 }
 .share-head .titles {
     flex: 1 1 200px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
 }
 .share-badge {
     display: inline-flex;

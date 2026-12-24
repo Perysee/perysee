@@ -13,9 +13,9 @@ import WorkspaceLayout from "../Components/WorkspaceLayout.vue";
 export default { layout: WorkspaceLayout };
 </script>
 <script setup>
-import { computed, defineAsyncComponent, onErrorCaptured, ref, watch } from "vue";
+import { computed, defineAsyncComponent, getCurrentInstance, onErrorCaptured, ref, watch } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
-import { moduleHost } from "../module-runtime.js";
+import { moduleHost, prepareModuleComponents } from "../module-runtime.js";
 import { applyBrand } from "../branding.mjs";
 import ModuleSlot from "../Components/ModuleSlot.vue";
 import PageLoadError from "../Components/PageLoadError.vue";
@@ -83,10 +83,14 @@ const EventPropertiesPage = lazyScreen(() => import("../Components/EventProperti
 const page = usePage();
 const p = computed(() => page.props);
 const failedModuleFiles = ref([]);
+const { app } = getCurrentInstance().appContext;
 watch(
     () => p.value.modules,
     async (modules) => {
         if (modules) {
+            if (modules.scripts?.length) {
+                await prepareModuleComponents(app);
+            }
             failedModuleFiles.value = await moduleHost.load(modules);
         }
     },

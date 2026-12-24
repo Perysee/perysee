@@ -14,6 +14,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Fixed
 
+- The first page loads with half the JavaScript on an instance without modules.
+- Form errors are shown in red, an old invitation link explains itself, and the shared view keeps the site name on one line.
 - An event that cannot be consolidated no longer stops the reports of every site: it is set aside and shown on the Health page.
 - A scheduled task killed by the host no longer keeps the following ones from running.
 
