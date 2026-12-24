@@ -4,6 +4,22 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-24
+
+> WordPress in one click, and a sidebar in two columns.
+
+### Added
+
+- The WordPress plugin connects in one click: you sign in, pick the site and agree, and it receives a read-only token (plugin 0.3.0).
+- The API gives the count, amounts and properties of one event, for sales by product or missing pages by address.
+
+### Changed
+
+- The sidebar has two columns: a rail of sections with search, theme and account, and beside it the pages of the section open. The logo of the instance sits above both, the switcher shows the site's icon and the current page is marked without a shadow.
+- On a large screen, the assistant's “Ask” button joins the rail instead of floating over the page.
+- The list of sites is one sheet with hairlines between the sites, and its summary line reads as a sentence.
+- All sites: the search sits in the header, the rows have the same height and a silent site has its own column.
+
 ## [0.28.1] - 2026-12-24
 
 > Safer sign-in, sturdier consolidation and a lighter first load.
@@ -35,6 +51,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
+- The assistant (1.5.1) has a new chat: one flat sheet like the rest of Perysee, each question as a title, stepped curves, compared figures side by side with their change in percent, one field to write in and readable dates.
 - The assistant’s “Ask” button leaves the sidebar and floats in the bottom right corner of the page.
 - The sidebar no longer shows a scroll bar or a line above its foot. The theme switch sits beside the search, and Settings is reached from the account menu.
 - Separators, cards, buttons and badges share one hairline colour; only fields, checkboxes and switches keep a stronger edge.

@@ -4,6 +4,22 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-24
+
+> WordPress en un clic, et une barre latérale en deux colonnes.
+
+### Ajouts
+
+- L’extension WordPress se connecte en un clic : vous vous connectez, choisissez le site et acceptez, et elle reçoit un jeton en lecture seule (extension 0.3.0).
+- L’API donne le nombre, les montants et les propriétés d’un événement, pour les ventes par produit ou les pages introuvables par adresse.
+
+### Changements
+
+- La barre latérale passe en deux colonnes : une barre de rubriques avec la recherche, le thème et le compte, et à côté les pages de la rubrique ouverte. Le logo de l’instance est au-dessus des deux, le sélecteur montre l’icône du site et la page en cours est marquée sans ombre.
+- Sur grand écran, le bouton « Ask » de l’assistant rejoint la barre de rubriques au lieu de flotter sur la page.
+- La liste des sites est une feuille d’un seul tenant, avec un trait entre les sites, et sa ligne de résumé se lit comme une phrase.
+- Tous les sites : la recherche est dans l’en-tête, les lignes ont la même hauteur et un site silencieux a sa colonne.
+
 ## [0.28.1] - 2026-12-24
 
 > Connexion plus sûre, consolidation plus solide et première page plus légère.
@@ -35,6 +51,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Changements
 
+- L’assistant (1.5.1) a un nouveau chat : une seule feuille comme le reste de Perysee, chaque question en titre, des courbes en escalier, les chiffres comparés côte à côte avec leur évolution en pourcentage, un seul champ de saisie et des dates lisibles.
 - Le bouton « Ask » de l’assistant quitte la barre latérale et flotte en bas à droite de la page.
 - La barre latérale n’affiche plus de barre de défilement ni de trait au-dessus de son pied. Le choix du thème est à côté de la recherche, et les réglages s’ouvrent depuis le menu du compte.
 - Séparateurs, cartes, boutons et pastilles partagent la même couleur de trait ; seuls les champs, les cases et les interrupteurs gardent un contour plus marqué.

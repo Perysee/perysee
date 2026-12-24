@@ -118,11 +118,14 @@
 .st-addbtn{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;background:var(--brand-action);color:#fff;font-size:14px;font-weight:500;transition:background .12s}
 .st-addbtn:hover{background:var(--brand-action-hover)}
 .st-plus{width:16px;height:16px}
-.st-page .pd-alert{margin-bottom:12px}
+.st-page .pd-alert{margin:16px 24px}
+.st-page .pd-pages{padding:16px 24px}
 /* At least 236 px, taller when the state of a site wraps on a narrow card: a fixed height cut its link off. */
-.st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(236px,auto);gap:12px}
-.st-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:20px 22px;overflow:hidden;background:var(--panel);box-shadow:var(--shadow);transition:box-shadow .2s}
-.st-card:hover{box-shadow:var(--shadowUp)}
+/* One sheet: the sites are cells told apart by hairlines, edge to edge, not cards floating against its sides. */
+.st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(248px,auto);margin-right:-1px;box-shadow:inset 0 -1px var(--line)}
+.st-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:22px 24px;overflow:hidden;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:background .12s}
+.st-card:hover{background:var(--tile)}
+.st-metrics{margin-bottom:16px}
 .st-top{display:flex;align-items:center;gap:12px}
 .st-av{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;background:var(--ui-primary);color:#fff;font-size:14px;font-weight:600}
 .st-av-1{background:color-mix(in srgb,var(--ui-primary) 72%,#fff)}
@@ -154,8 +157,7 @@
 .st-card .pd-state p{font-size:13px;color:var(--muted)}
 .st-card .pd-state .pd-btn{height:auto;margin-top:4px;padding:0;background:transparent;color:var(--ui-primary);font-size:13px}
 .st-card .pd-state.is-warn{background:var(--warnBg)}
-.st-empty{align-items:flex-start;justify-content:center;gap:6px;background:transparent;box-shadow:none;outline:1.5px dashed var(--line);outline-offset:-1.5px;color:var(--text)}
-.st-empty:hover{box-shadow:none;background:var(--panel)}
+.st-empty{align-items:flex-start;justify-content:center;gap:6px;background:transparent;color:var(--text)}
 .st-empty b{font-size:16px;font-weight:600}
 .st-empty p{font-size:13px;color:var(--muted)}
 .st-empty span{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:500;color:var(--ui-primary)}
@@ -358,7 +360,18 @@
 .st-why{margin-top:6px;font-weight:500;color:var(--dim)}
 
 /* All sites: a list in the language of the Sites cards. */
-.dir-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px}
+.dir-actions{order:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
+/* The table starts and ends where the header does, and every row has the same height. */
+.dir-table th:first-child,.dir-table td:first-child{padding-left:24px}
+.dir-table th:last-child,.dir-table td:last-child{padding-right:16px}
+.dir-table td{height:65px}
+.dir-status{display:inline-flex;margin-left:0}
+.dir-status:hover{color:var(--text)}
+.dir-status i{background:var(--ui-warning)!important}
+.dir-actions form,.dir-actions a{margin:0}
+.dir-actions input{height:40px}
+@media (max-width:640px){.dir-table th:first-child,.dir-table td:first-child{padding-left:16px}.dir-table .dir-domain{max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (max-width:640px){.dir-actions{width:100%}.dir-actions .dir-search{flex:1}}
 .dir-search{display:flex;align-items:center;gap:8px;min-width:0}
 .dir-site{display:flex;align-items:center;gap:12px;min-width:0}
 .dir-id{min-width:0}
@@ -368,7 +381,7 @@
 .dir-domain{display:block;font-size:12px;color:var(--dim)}
 .dir-mode{font-size:14px}
 .dir-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;background:var(--tileHover);font:11px var(--font-mono);color:var(--muted);text-transform:capitalize}
-.dir-tag.is-demo{background:var(--warnBg);color:var(--warnText);text-transform:none}
+.dir-tag.is-demo{padding:0;background:none;color:var(--dim);text-transform:none}
 .dir-pages{display:flex;justify-content:center;padding:16px;border-top:1px solid var(--hair)}
 .dir-search input{background:var(--ui-bg-accented)}
 @media (max-width:640px){.dir-hide-s{display:none}}
@@ -380,5 +393,5 @@
 .sh-met[aria-pressed="true"]{border-radius:var(--brand-radius-control) var(--brand-radius-control) 0 0}
 .pd-status,.dir-tag,.step-n,.pd-compare .pd-switch{border-radius:var(--ui-radius)}
 .pd-compare .pd-switch::after{border-radius:calc(var(--ui-radius) / 2)}
-.st-card,.sh-tile,.fun-tile,.pd-tip,.sh-tip{border-radius:var(--brand-radius-panel)}
+.sh-tile,.fun-tile,.pd-tip,.sh-tip{border-radius:var(--brand-radius-panel)}
 .source-stack{overflow:hidden}

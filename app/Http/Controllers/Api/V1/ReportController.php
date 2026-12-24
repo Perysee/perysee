@@ -14,6 +14,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Analytics\Reporting\DimensionReports;
+use App\Analytics\Reporting\EventPropertyReports;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\ReportSections;
@@ -70,6 +71,27 @@ class ReportController extends Controller
             'points' => $this->presenter->apiPoints($this->reports->series($site, $period)),
             'continuity' => $this->reports->continuity($site, $period),
         ], 'meta' => ['api_version' => 1]]);
+    }
+
+    /** What one event carried: its count and amounts, and the most frequent values of each of its properties. */
+    public function eventProperties(Request $request, EventPropertyReports $properties, string $name): JsonResponse
+    {
+        $site = $this->site($request);
+        $period = $this->period($request, 'events');
+        $report = $properties->report($site, $period, $name);
+        $totals = fn (array $report): array => ['count' => (int) max([0, ...array_column($report['keys'], 'count')]), 'value' => max([0, ...array_column($report['keys'], 'value')])];
+        $data = [
+            'event' => $report['event'],
+            'period' => ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone],
+            'currency' => $report['currency'],
+            ...$totals($report),
+            'keys' => $report['keys'],
+        ];
+        if ($period['compare'] === 'previous') {
+            $data['previous'] = $totals($properties->report($site, $this->reports->previousPeriod($period, $site), $name));
+        }
+
+        return response()->json(['data' => $data, 'meta' => ['api_version' => 1]]);
     }
 
     public function dimension(Request $request, string $dimension): JsonResponse

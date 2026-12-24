@@ -18,6 +18,7 @@ export const EVENT_LABELS = {
     "twofactor.disabled": "Two-factor authentication turned off",
     "invitation.accepted": "Invitation accepted",
     "share.created": "Share link created",
+    "plugin.connected": "Plugin connected",
     "session.revoked": "Session revoked",
     "storage.settings": "Storage budget settings changed",
     "storage.agreed": "Retention reduction agreed",

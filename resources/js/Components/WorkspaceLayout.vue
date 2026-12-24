@@ -185,7 +185,12 @@ const notices = computed(() => [
     ...(p.value.auth?.is_admin && p.value.adminAttention ? [{ to: p.value.links.health, kind: "health", label: `${p.value.adminIssues} ${p.value.adminIssues === 1 ? "issue" : "issues"}`, title: "Something needs your attention" }] : []),
     ...(updateBadge.value ? [{ to: updateBadge.value.href, kind: "update", label: "Update available", title: updateBadge.value.title }] : []),
 ]);
-const sidebarSite = computed(() => (hasSite.value ? { name: p.value.website.name, domain: p.value.website.domain, state: p.value.navigation?.find((site) => site.id === p.value.website.id)?.state } : null));
+const sidebarSite = computed(() => {
+    if (!hasSite.value) return null;
+    const known = p.value.navigation?.find((site) => site.id === p.value.website.id);
+
+    return { name: p.value.website.name, domain: p.value.website.domain, state: known?.state, avatar: siteAvatar(known?.favicon_url, p.value.website.name) };
+});
 const inSettings = computed(() => !hasSite.value && settingsGroups.value.some((group) => group.items.some((item) => item.active)));
 // Outside a site the second row lists the workspace: its sites and the pages modules add to it. Settings are reached
 // from the avatar menu only.
@@ -402,7 +407,7 @@ onBeforeUnmount(() => {
             v-model:open="paletteOpen"
             :groups="paletteGroups"
         />
-        <div v-if="!p.auth || p.screen === 'install'" class="auth-shell">
+        <div v-if="!p.auth || p.screen === 'install' || p.screen === 'connect.wordpress'" class="auth-shell">
             <div class="mb-9 flex items-center gap-6">
                 <BrandLogo /><ColorModeButton />
             </div>

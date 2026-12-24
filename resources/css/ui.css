@@ -28,7 +28,7 @@ body {
 }
 .app {
     display: grid;
-    grid-template-columns: 208px minmax(0, 1fr);
+    grid-template-columns: 256px minmax(0, 1fr);
     min-height: 100vh;
     background: var(--shell);
     color: var(--ink);
@@ -55,66 +55,147 @@ body {
     top: 12px;
 }
 
-/* Sidebar */
+/* Sidebar: the brand over a rail of sections and the menu of the one that is open. */
 .sidebar {
     position: sticky;
     top: 0;
     height: 100vh;
     box-sizing: border-box;
-    padding: 14px 10px;
     display: flex;
     flex-direction: column;
-    gap: 1px;
-    overflow-y: auto;
-    scrollbar-width: none;
+    min-width: 0;
 }
-.sidebar::-webkit-scrollbar {
-    display: none;
-}
-.sb-tools {
+.sb-head {
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-top: 6px;
-}
-.sb-tools .sb-search {
-    flex: 1;
-    min-width: 0;
-    margin-top: 0;
-}
-.sb-tools .sb-icon {
-    color: var(--dim);
-    cursor: pointer;
+    min-height: 52px;
+    padding: 8px 14px 4px;
 }
 .sidebar .perysee-brand {
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 0 10px 6px;
-    font-size: 16px;
+    min-width: 0;
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.03em;
     color: var(--ink);
     text-decoration: none;
 }
 .sidebar .perysee-brand img {
-    height: 18px;
+    height: 20px;
     width: auto;
+    max-width: 110px;
+}
+.sidebar .perysee-brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sb-cols {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    border-top: 1px solid var(--line);
+}
+.sb-rail {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 52px;
+    padding: 10px 0;
+    border-right: 1px solid var(--line);
+}
+.sb-fill {
+    flex: 1;
+}
+.sb-rbtn {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dim);
+    cursor: pointer;
+}
+.sb-rbtn > .iconify {
+    width: 18px;
+    height: 18px;
+}
+.sb-rbtn:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.sb-rbtn.is-on {
+    color: var(--blue);
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.sb-rbtn > i {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--down);
+}
+.sb-avatar {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 600;
+}
+.sb-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 10px 8px;
+}
+.sb-menu {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+.sb-menu::-webkit-scrollbar {
+    display: none;
+}
+.sb-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
 }
 .sb-site {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 8px;
-    margin-top: 10px;
-    padding: 8px 10px;
+    height: 34px;
+    padding: 0 10px;
     width: 100%;
     box-sizing: border-box;
-    background: var(--panel);
+    background: transparent;
     border: 0;
     border-radius: 6px;
     color: var(--ink);
     font: inherit;
     text-align: left;
+}
+button.sb-site:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .sb-site .dot {
     width: 6px;
@@ -141,25 +222,6 @@ body {
     color: var(--dim);
     flex: none;
 }
-.sb-search {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 6px;
-    padding: 7px 8px 7px 10px;
-    width: 100%;
-    box-sizing: border-box;
-    background: transparent;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font: inherit;
-    color: var(--dim);
-    text-align: left;
-}
-.sb-search:hover {
-    background: var(--panel);
-}
-.sb-search kbd,
 .kbd {
     margin-left: auto;
     font: 500 11px var(--font-sans);
@@ -170,49 +232,42 @@ body {
     color: var(--dim);
 }
 .sb-label {
-    font-size: 11px;
+    font-size: 11.5px;
     color: var(--dim);
     padding: 16px 10px 6px;
     margin: 0;
-    font-weight: 400;
+    font-weight: 500;
 }
 .sb-link {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 10px;
     text-decoration: none;
     color: var(--mut);
     font-weight: 500;
-    padding: 7px 10px;
+    padding: 6px 10px;
     border-radius: 6px;
-    background: transparent;
 }
 .sb-link:hover {
-    background: color-mix(in srgb, var(--panel) 60%, transparent);
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
     color: var(--ink);
 }
+/* A flat tint marks the page: no shadow, no outline. */
 .sb-link.is-active {
     color: var(--ink);
     font-weight: 600;
-    background: var(--panel);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-.dark .sb-link.is-active {
-    box-shadow: none;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .sb-link .mark {
     margin-left: auto;
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: transparent;
     flex: none;
 }
 .sb-link .mark.is-live {
     background: var(--up);
-}
-.sb-link.is-active .mark {
-    background: var(--blue);
 }
 .sb-notice {
     display: flex;
@@ -237,81 +292,6 @@ body {
 .sb-notice.is-update i {
     background: var(--blue);
 }
-.sb-foot {
-    margin-top: auto;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 10px 0 14px;
-    margin-bottom: -14px;
-    position: sticky;
-    bottom: -14px;
-    z-index: 1;
-    background: var(--shell);
-    box-shadow: 0 -18px 16px -4px var(--shell);
-}
-.sb-user {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    flex: 1;
-    min-width: 0;
-    padding: 4px 6px;
-    border-radius: 6px;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    text-align: left;
-    text-decoration: none;
-}
-.sb-user:hover,
-.sb-icon:hover {
-    background: color-mix(in srgb, var(--panel) 70%, transparent);
-}
-.sb-avatar {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--mut);
-    flex: none;
-}
-.sb-user .who {
-    min-width: 0;
-    line-height: 1.25;
-}
-.sb-user .who strong,
-.sb-user .who small {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.sb-user .who strong {
-    font-weight: 600;
-}
-.sb-user .who small {
-    font-size: 11px;
-    color: var(--dim);
-}
-.sb-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    color: var(--mut);
-    flex: none;
-    border: 0;
-    background: transparent;
-}
-
 /* The sheet */
 .sheet {
     margin: 8px 8px 8px 0;
@@ -398,7 +378,7 @@ body {
         left: 0;
         top: 0;
         bottom: 0;
-        width: 240px;
+        width: 264px;
         background: var(--shell);
         border-right: 1px solid var(--line);
         transform: translateX(-100%);
@@ -478,9 +458,59 @@ body {
 .ask-dock button:hover {
     border-color: var(--blue);
 }
-/* The last lines of a page stay readable above the button. */
-.app:has(.ask-dock button) .sheet {
-    padding-bottom: 72px;
+.sb-ask {
+    display: none;
+}
+/* On a large screen the actions of modules are icons in the rail; on a phone they float over the corner. */
+@media (min-width: 769px) {
+    .app:has(.ask-dock button) .sb-ask {
+        display: block;
+        flex: none;
+        height: 34px;
+    }
+    .ask-dock {
+        left: 9px;
+        right: auto;
+        /* Above the theme button and the account. */
+        bottom: 86px;
+    }
+    .ask-dock button {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        overflow: hidden;
+        border-width: 0;
+        border-radius: 8px;
+        background: transparent;
+        box-shadow: none;
+        color: var(--dim);
+        font-size: 0;
+    }
+    .ask-dock button:hover {
+        color: var(--ink);
+        background: color-mix(in srgb, var(--ink) 5%, transparent);
+    }
+    .ask-dock button svg,
+    .ask-dock button .iconify {
+        width: 18px;
+        height: 18px;
+    }
+    /* The label stays for screen readers, out of sight. */
+    .ask-dock button > span:not(.iconify) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+/* The last lines of a page stay readable above the floating button. */
+@media (max-width: 768px) {
+    .app:has(.ask-dock button) .sheet {
+        padding-bottom: 72px;
+    }
 }
 @media (max-width: 900px) {
     .ask-dock {
@@ -2545,6 +2575,10 @@ a.fn-row:focus-visible {
     margin: 0 !important;
     color: var(--dim);
     font-size: 14px !important;
+}
+/* A sentence, not a row of figures: the gap of a flex line would open holes around each number. */
+.st-sub {
+    display: block;
 }
 .report-head-actions,
 .st-head > .st-addbtn {
