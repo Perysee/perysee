@@ -24,6 +24,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
+- Filtered reports answer much faster on a busy site (MariaDB).
 - Filtered reports load with fewer database queries.
 
 ## [0.28.0] - 2026-12-23

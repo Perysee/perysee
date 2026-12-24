@@ -36,7 +36,7 @@ class SegmentCoverageCostTest extends TestCase
         DB::enableQueryLog();
         $this->get('/sites/'.$site->id.'/overview?period=7d&filters[device][]=mobile')->assertOk();
 
-        $checks = array_filter(DB::getQueryLog(), fn (array $entry): bool => str_contains($entry['query'], 'segment_events') && str_contains($entry['query'], 'not exists'));
+        $checks = array_filter(DB::getQueryLog(), fn (array $entry): bool => str_contains($entry['query'], 'left join') && str_contains($entry['query'], 'segment_events'));
         $periods = array_map(fn (array $entry): string => json_encode($entry['bindings']), $checks);
         // The period shown and the one it is compared with.
         $this->assertCount(2, $periods);

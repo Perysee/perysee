@@ -24,6 +24,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Changements
 
+- Les rapports filtrés répondent beaucoup plus vite sur un site très visité (MariaDB).
 - Les rapports filtrés se chargent avec moins de requêtes.
 
 ## [0.28.0] - 2026-12-23
