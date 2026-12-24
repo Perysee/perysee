@@ -4,7 +4,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
-> La connexion et les installations derrière un proxy sont mieux protégées.
+> Connexion plus sûre, consolidation plus solide et première page plus légère.
 
 ### Sécurité
 
@@ -14,6 +14,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Corrections
 
+- Une page dont l’hébergeur a refusé un fichier attend quelques secondes avant de se recharger, au lieu d’échouer de nouveau aussitôt.
 - Le nom en marque blanche reste sur une ligne sur les écrans de connexion, et le bouton de la double authentification reste aligné quand un code est refusé.
 - Un événement mis de côté ne retient plus la clôture des sessions, les purges, les alertes ni les rapports filtrés.
 - La première page charge deux fois moins de JavaScript sur une instance sans module.
@@ -23,6 +24,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Changements
 
+- Les rapports filtrés répondent beaucoup plus vite sur un site très visité (MariaDB).
 - Les rapports filtrés se chargent avec moins de requêtes.
 
 ## [0.28.0] - 2026-12-23

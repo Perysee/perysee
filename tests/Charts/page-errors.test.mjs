@@ -19,6 +19,8 @@ import { isChunkLoadError, reloadOnce, retryDelay, reportScreenError } from "../
 function fakeWindow(href = "https://perysee.test/sites/1/goals/2", stored = new Map()) {
     const win = {
         location: { href, reloaded: 0, reload() { this.reloaded += 1; } },
+        waited: [],
+        setTimeout(run, delay) { this.waited.push(delay); run(); },
         sessionStorage: { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, String(v)) },
     };
     return win;
@@ -89,4 +91,16 @@ test("a screen that could not load is written to the logs of the instance, once 
     assert.equal(options.headers["X-XSRF-TOKEN"], "tok=");
     assert.deepEqual(JSON.parse(options.body), { name: "Error", message: "Importing a module script failed.", screen: "sites.goals.index", url: "https://perysee.test/sites/1/goals" });
     await reportScreenError(error, "x", "/client-errors", win, async () => { throw new TypeError("offline"); }); // never throws
+});
+
+test("the reload waits, so that a host refusing a burst of requests has time to forget it", () => {
+    let pending = null;
+    const win = fakeWindow();
+    win.setTimeout = (run, delay) => (pending = { run, delay });
+
+    assert.equal(reloadOnce(win, 1000), true);
+    assert.equal(win.location.reloaded, 0, "nothing is asked again at once");
+    assert.ok(pending.delay >= 3000);
+    pending.run();
+    assert.equal(win.location.reloaded, 1);
 });

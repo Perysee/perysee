@@ -4,7 +4,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
-> Sign-in and reverse proxy setups are better protected.
+> Safer sign-in, sturdier consolidation and a lighter first load.
 
 ### Security
 
@@ -14,6 +14,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Fixed
 
+- A page whose files the host refused waits a few seconds before reloading, instead of failing again at once.
 - A white-label name stays on one line on the sign-in screens, and the two-factor button stays level when a code is refused.
 - An event set aside no longer holds back session closing, purges, alerts or filtered reports.
 - The first page loads with half the JavaScript on an instance without modules.
@@ -23,6 +24,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
+- Filtered reports answer much faster on a busy site (MariaDB).
 - Filtered reports load with fewer database queries.
 
 ## [0.28.0] - 2026-12-23

@@ -18,6 +18,9 @@
 const KEY = "perysee:reloaded";
 // After this delay, a new failure on the same page may reload again (another update, a flaky network).
 const WINDOW_MS = 5 * 60 * 1000;
+// A host that limits the rate of requests refuses a file, and would refuse it again if asked at once. A browser also
+// keeps a failed import: only a new page asks again.
+const RELOAD_DELAY_MS = 4000;
 
 /** Whether an error means a file of the application could not be fetched. */
 export function isChunkLoadError(error) {
@@ -50,7 +53,7 @@ export function reloadOnce(win = window, now = Date.now()) {
         return false;
     }
     win.__peryseeReloading = true;
-    win.location.reload();
+    win.setTimeout(() => win.location.reload(), RELOAD_DELAY_MS);
 
     return true;
 }

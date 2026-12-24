@@ -59,11 +59,12 @@ class SegmentReports
     private function computeCoverage(Website $site, array $period): array
     {
         $retention = (int) app(InstanceHealth::class)->get('raw_retention_days', config('perysee.raw_retention_days', 90));
-        $pending = DB::table('events')->where('website_id', $site->id)->where('received_at', '>=', $period['start'])->where('received_at', '<', $period['end'])->where(fn ($q) => $q->whereNull('processed_at')->orWhere('processed_at', '!=', Quarantine::MARK))->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'))->exists();
+        // Left joins rather than "not exists": MariaDB materialises the latter, reading every segmented row.
+        $pending = DB::table('events')->leftJoin('segment_events', 'segment_events.event_id', '=', 'events.id')->where('events.website_id', $site->id)->where('events.received_at', '>=', $period['start'])->where('events.received_at', '<', $period['end'])->where(fn ($q) => $q->whereNull('events.processed_at')->orWhere('events.processed_at', '!=', Quarantine::MARK))->whereNull('segment_events.event_id')->exists();
         // Set aside: missing for good until an update, not a reconstruction under way.
         $setAside = DB::table('events')->where('website_id', $site->id)->where('processed_at', Quarantine::MARK)->where('received_at', '>=', $period['start'])->where('received_at', '<', $period['end'])->exists();
         $old = Carbon::parse($period['from'], $site->timezone)->lt(now('UTC')->subDays($retention));
-        $missingSessions = DB::table('measured_sessions')->where('website_id', $site->id)->where('first_seen_at', '>=', $period['start'])->where('first_seen_at', '<', $period['end'])->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_sessions')->whereColumn('segment_sessions.website_id', 'measured_sessions.website_id')->whereColumn('segment_sessions.session_key', 'measured_sessions.session_key'))->count();
+        $missingSessions = DB::table('measured_sessions')->leftJoin('segment_sessions', fn ($join) => $join->on('segment_sessions.website_id', '=', 'measured_sessions.website_id')->on('segment_sessions.session_key', '=', 'measured_sessions.session_key'))->where('measured_sessions.website_id', $site->id)->where('measured_sessions.first_seen_at', '>=', $period['start'])->where('measured_sessions.first_seen_at', '<', $period['end'])->whereNull('segment_sessions.session_key')->count();
         $unmeasured = [];
         foreach (array_keys($period['filters'] ?? []) as $dimension) {
             if (DB::table('stats_segment_daily')->where('website_id', $site->id)->whereBetween('stat_date', [$period['from'], $period['to']])->whereNull($dimension)->where('pageviews', '>', 0)->exists()) {
