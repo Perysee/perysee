@@ -56,7 +56,7 @@ class Tick
 
     private const UPDATE_LOCK = 'perysee:tick:update';
 
-    /** Name of each task => timestamp of the last occurrence handled. */
+    /** Name of each task => timestamp of the last occurrence handled; "~name" while an attempt is running. */
     private const STATE = 'perysee:tick:handled';
 
     public function __construct(
@@ -97,6 +97,9 @@ class Tick
         $handled = is_array($stored) ? $stored : [];
         $recorded = false;
         $updates = [];
+        // A task whose last attempt never ended (killed by the host, out of memory) runs after the others, so that
+        // it cannot keep them from running.
+        usort($tasks, fn (Task $a, Task $b): int => isset($handled['~'.$a->name]) <=> isset($handled['~'.$b->name]));
         foreach ($tasks as $task) {
             if ($task->replacesCode) {
                 $updates[] = $task;
@@ -122,7 +125,10 @@ class Tick
 
                 continue;
             }
+            $handled['~'.$task->name] = true;
+            Cache::forever(self::STATE, $handled);
             $report->add($task, ...$this->execute($task));
+            unset($handled['~'.$task->name]);
             $handled[$task->name] = $occurrence;
             Cache::forever(self::STATE, $handled);
             $recorded = false;

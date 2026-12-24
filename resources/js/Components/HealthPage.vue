@@ -127,6 +127,15 @@ const processing = computed(() =>
         class="mb-5"
     />
     <UAlert
+        v-if="health.quarantined_events"
+        class="mb-5"
+        color="warning"
+        variant="subtle"
+        icon="i-tabler-alert-triangle"
+        :title="`${health.quarantined_events} ${health.quarantined_events === 1 ? 'event' : 'events'} set aside`"
+        description="These could not be consolidated and are not counted in the reports. They are kept and tried again after the next update. The reason is in storage/logs."
+    />
+    <UAlert
         v-if="storageWarning"
         class="mb-5"
         color="warning"

@@ -12,6 +12,15 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 - Les essais de connexion sont aussi limités par adresse et par compte, sans vous bloquer depuis une adresse que vous utilisez déjà.
 - La page Santé signale un proxy inverse non déclaré, qui fait compter tous les visiteurs comme un seul.
 
+### Corrections
+
+- Un événement impossible à consolider ne bloque plus les rapports de tous les sites : il est mis de côté et signalé sur la page Santé.
+- Une tâche planifiée interrompue par l’hébergeur n’empêche plus les suivantes de s’exécuter.
+
+### Changements
+
+- L’accueil d’un site et les rapports filtrés se chargent avec moins de requêtes.
+
 ## [0.28.0] - 2026-12-23
 
 > Une interface plus calme : un seul trait, une barre latérale discrète, des pages qui tiennent sur téléphone.

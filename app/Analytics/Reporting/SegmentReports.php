@@ -37,7 +37,25 @@ class SegmentReports
         return $query;
     }
 
+    /**
+     * Asked several times by one screen (totals, series, goals), and it reads the raw events of the period: the
+     * answer is kept for the request. A command has no request to keep it in and asks again each time.
+     */
     public function coverage(Website $site, array $period): array
+    {
+        $request = request();
+        if (! $request->route()) {
+            return $this->computeCoverage($site, $period);
+        }
+        $key = 'segment-coverage:'.$site->id.':'.md5(json_encode($period));
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, $this->computeCoverage($site, $period));
+        }
+
+        return $request->attributes->get($key);
+    }
+
+    private function computeCoverage(Website $site, array $period): array
     {
         $retention = (int) app(InstanceHealth::class)->get('raw_retention_days', config('perysee.raw_retention_days', 90));
         $pending = DB::table('events')->where('website_id', $site->id)->where('received_at', '>=', $period['start'])->where('received_at', '<', $period['end'])->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'))->exists();
