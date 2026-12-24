@@ -12,6 +12,15 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 - Sign-in attempts are now also limited per address and per account, without locking you out of an address you already use.
 - The Health page warns when a reverse proxy is not declared and all visitors count as one.
 
+### Fixed
+
+- An event that cannot be consolidated no longer stops the reports of every site: it is set aside and shown on the Health page.
+- A scheduled task killed by the host no longer keeps the following ones from running.
+
+### Changed
+
+- The home of a site and filtered reports load with fewer database queries.
+
 ## [0.28.0] - 2026-12-23
 
 > A calmer interface: one hairline, a quieter sidebar, pages that fit on a phone.
