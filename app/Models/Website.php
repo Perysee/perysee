@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'domain', 'allowed_domains', 'timezone', 'tracking_mode', 'consent_required', 'excluded_paths', 'currency', 'track_outbound', 'track_downloads', 'track_404', 'track_forms', 'search_params', 'search_empty'])]
+#[Fillable(['name', 'domain', 'allowed_domains', 'timezone', 'tracking_mode', 'consent_required', 'excluded_paths', 'currency', 'track_outbound', 'track_downloads', 'track_404', 'track_forms', 'track_errors', 'search_params', 'search_empty'])]
 class Website extends Model
 {
     /** @use HasFactory<WebsiteFactory> */
@@ -36,7 +36,7 @@ class Website extends Model
 
     protected function casts(): array
     {
-        return ['allowed_domains' => 'array', 'consent_required' => 'boolean', 'is_demo' => 'boolean', 'excluded_paths' => 'array', 'first_collected_at' => 'datetime', 'deleting_at' => 'datetime', 'track_outbound' => 'boolean', 'track_downloads' => 'boolean', 'track_404' => 'boolean', 'track_forms' => 'boolean'];
+        return ['allowed_domains' => 'array', 'consent_required' => 'boolean', 'is_demo' => 'boolean', 'excluded_paths' => 'array', 'first_collected_at' => 'datetime', 'deleting_at' => 'datetime', 'track_outbound' => 'boolean', 'track_downloads' => 'boolean', 'track_404' => 'boolean', 'track_forms' => 'boolean', 'track_errors' => 'boolean'];
     }
 
     public function shareLinks(): HasMany

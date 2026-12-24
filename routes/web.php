@@ -27,6 +27,7 @@ use App\Http\Controllers\GoalController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InstallationController;
 use App\Http\Controllers\InstanceHealthController;
+use App\Http\Controllers\JsErrorController;
 use App\Http\Controllers\InstanceSecurityController;
 use App\Http\Controllers\InstanceUpdateController;
 use App\Http\Controllers\InvitationAcceptanceController;
@@ -110,6 +111,8 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/api/sites/{website}/goals/{goal}', [GoalController::class, 'api'])->name('sites.goals.api');
         Route::get('/sites/{website}/broken-links', [BrokenLinkController::class, 'index'])->name('sites.broken-links');
         Route::get('/sites/{website}/broken-links/export', [BrokenLinkController::class, 'export'])->name('sites.broken-links.export');
+        Route::get('/sites/{website}/errors', [JsErrorController::class, 'index'])->name('sites.errors');
+        Route::get('/sites/{website}/errors/export', [JsErrorController::class, 'export'])->name('sites.errors.export');
         // Event values: the event > property report.
         Route::get('/sites/{website}/events/properties', [EventPropertyController::class, 'index'])->name('sites.events.properties.index');
         Route::get('/sites/{website}/events/properties/export', [EventPropertyController::class, 'export'])->name('sites.events.properties.export');

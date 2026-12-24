@@ -122,3 +122,41 @@ for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
         assert.deepEqual(missing(page).at(-1), { path: '/shop/gone', from: '/shop' });
     });
 }
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    const errors = page => page.sent().map(item => item.data).filter(data => data.event_name === 'js_error').map(data => data.props);
+    const open = (attributes = { errors: 'true' }) => browser(source, { required: false, attributes });
+    const thrown = (message, filename = 'https://example.com/assets/app.js?v=3', lineno = 12) => ({ message, filename, lineno });
+
+    test(`${file}: an error of the page sends its message and where it is, once`, () => {
+        const page = open();
+        page.emit('error', thrown('TypeError: x is undefined')).emit('error', thrown('TypeError: x is undefined'));
+        assert.deepEqual(errors(page), [{ message: 'TypeError: x is undefined', at: 'app.js:12' }]);
+    });
+
+    test(`${file}: addresses, e-mails and long identifiers leave the message`, () => {
+        const page = open();
+        page.emit('unhandledrejection', { reason: new Error('no user ann@example.org at https://shop.example/a?t=1 id 123456789') });
+        assert.deepEqual(errors(page), [{ message: 'Error: no user … at … id …' }]);
+    });
+
+    test(`${file}: at most five per page, nothing from other origins, and nothing when off`, () => {
+        const page = open();
+        page.emit('error', thrown('Script error.', '', 0));
+        for (let i = 0; i < 8; i++) page.emit('error', thrown('Boom ' + 'abcdefgh'[i]));
+        assert.equal(errors(page).length, 5);
+        const off = open({});
+        off.emit('error', thrown('Boom'));
+        assert.deepEqual(errors(off), []);
+    });
+}
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    test(`${file}: "Uncaught" is dropped, so the end of a message keeps its place`, () => {
+        const page = browser(source, { required: false, attributes: { errors: 'true' } });
+        page.emit('error', { message: "Uncaught TypeError: Cannot read properties of undefined (reading 'total')", filename: '', lineno: 1 });
+        assert.equal(page.sent().at(-1).data.props.message, "TypeError: Cannot read properties of undefined (reading 'total')");
+    });
+}

@@ -114,6 +114,7 @@ class Ui
         $links['goals'] = route('sites.goals.index', $site);
         $links['journeys'] = route('sites.journeys', $site);
         $links['broken-links'] = route('sites.broken-links', $site);
+        $links['errors'] = route('sites.errors', $site);
         // Installation check
         $links['verify'] = $can['seeSetup'] ? route('sites.verify', $site) : null;
         $links['pixels'] = $can['seeSetup'] ? route('sites.emails', $site) : null;
@@ -154,6 +155,9 @@ class Ui
         }
         if ($site->track_404) {
             $attributes['data-not-found'] = 'auto';
+        }
+        if ($site->track_errors) {
+            $attributes['data-errors'] = 'true';
         }
         if ($site->track_forms) {
             $attributes['data-forms'] = 'true';
