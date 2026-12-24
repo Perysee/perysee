@@ -17,6 +17,7 @@ use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\ConfigurationAuditController;
+use App\Http\Controllers\ConnectController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EventPropertyController;
@@ -83,6 +84,8 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::post('/health/updates', [InstanceUpdateController::class, 'request'])->middleware('throttle:instance-updates')->name('health.updates.request');
         Route::delete('/health/updates', [InstanceUpdateController::class, 'cancel'])->name('health.updates.cancel');
         Route::put('/settings/updates/policy', [InstanceUpdateController::class, 'policy'])->middleware('throttle:instance-updates')->name('settings.updates.policy');
+        Route::get('/connect/wordpress', [ConnectController::class, 'show'])->name('connect.wordpress');
+        Route::post('/connect/wordpress', [ConnectController::class, 'approve'])->name('connect.wordpress.approve');
         Route::get('/api/sites/{website}/filter-options', [AnalyticsController::class, 'filterOptions'])->name('sites.filter-options');
         Route::get('/api/sites/{website}/events/recent', [AnalyticsController::class, 'api'])->defaults('report', 'recent')->name('sites.api.recent');
         Route::get('/api/sites/{website}/{report}', [AnalyticsController::class, 'api'])->whereIn('report', ['overview', 'timeseries', 'dimensions', 'recent'])->name('sites.api');

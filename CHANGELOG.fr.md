@@ -12,6 +12,11 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 - Tous les sites : la recherche est dans l’en-tête, les lignes ont la même hauteur et un site silencieux a sa colonne.
 - La liste des sites est une feuille d’un seul tenant, avec un trait entre les sites au lieu de cartes collées aux bords, et sa ligne de résumé se lit comme une phrase.
 
+### Ajouts
+
+- L’extension WordPress peut se connecter en un clic : vous vous connectez, choisissez le site et acceptez ; elle reçoit un jeton en lecture seule.
+- L’API donne le nombre, les montants et les propriétés d’un événement, pour les ventes par produit ou les pages introuvables par adresse.
+
 ## [0.28.1] - 2026-12-24
 
 > Connexion plus sûre, consolidation plus solide et première page plus légère.

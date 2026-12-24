@@ -66,6 +66,7 @@ const TrackingPage = lazyScreen(() => import("../Components/TrackingPage.vue"));
 const TrackingVerifyPage = lazyScreen(() => import("../Components/TrackingVerifyPage.vue"));
 const SiteOnboardingPage = lazyScreen(() => import("../Components/SiteOnboardingPage.vue"));
 const TeamPage = lazyScreen(() => import("../Components/TeamPage.vue"));
+const ConnectWordPressPage = lazyScreen(() => import("../Components/ConnectWordPressPage.vue"));
 const InvitationPage = lazyScreen(() => import("../Components/InvitationPage.vue"));
 const ModulesPage = lazyScreen(() => import("../Components/ModulesPage.vue"));
 const ModuleSettingsPage = lazyScreen(() => import("../Components/ModuleSettingsPage.vue"));
@@ -138,8 +139,9 @@ if (typeof window !== "undefined") {
 const skeletonTitle = computed(() => ({ "": "Home", overview: "Traffic" })[target.value] ?? target.value[0].toUpperCase() + target.value.slice(1));
 </script>
 <template>
-    <template v-if="!p.auth || p.screen === 'install'">
-        <InstallerPage v-if="p.screen === 'install'" v-bind="p" />
+    <template v-if="!p.auth || p.screen === 'install' || p.screen === 'connect.wordpress'">
+        <ConnectWordPressPage v-if="p.screen === 'connect.wordpress'" v-bind="p" />
+        <InstallerPage v-else-if="p.screen === 'install'" v-bind="p" />
         <InvitationPage v-else-if="p.screen === 'invitation'" v-bind="p" />
         <TwoFactorChallengePage v-else-if="p.screen === 'auth.two-factor'" v-bind="p" />
         <AccountPage v-else v-bind="p" />

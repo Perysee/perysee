@@ -12,6 +12,11 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 - All sites: the search sits in the header, the rows have the same height and a silent site has its own column.
 - The list of sites is one sheet with hairlines between the sites, instead of cards stuck to its edges, and its summary line reads as a sentence.
 
+### Added
+
+- The WordPress plugin can be connected in one click: you sign in, pick the site and agree; it receives a read-only token.
+- The API gives the count, amounts and properties of one event, for sales by product or missing pages by address.
+
 ## [0.28.1] - 2026-12-24
 
 > Safer sign-in, sturdier consolidation and a lighter first load.
