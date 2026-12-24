@@ -4,7 +4,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
-> Un jeton prêt pour WordPress.
+> Liens cassés, erreurs JavaScript et Web Vitals.
 
 ### Ajouts
 
