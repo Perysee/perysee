@@ -15,6 +15,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 - Les graphiques dessinent des courbes lisses au lieu d’escaliers, sans jamais passer sous zéro ni inventer de pic.
 - Les écrans e-mail sont plus nets : un pixel se crée dans un panneau latéral, chaque pixel est une ligne qui se déplie sur son code, et le générateur de liens montre le lien à côté du formulaire.
 
+### Corrections
+
+- Aux couleurs de Perysee, l’aplat sous une courbe redevient une teinte légère au lieu d’un bloc plein.
+
 ## [0.29.0] - 2026-12-24
 
 > WordPress en un clic, et une barre latérale en deux colonnes.
