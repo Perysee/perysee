@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-24
+
 > Liens cassés, erreurs JavaScript et Web Vitals.
 
 ### Ajouts
