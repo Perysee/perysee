@@ -84,7 +84,7 @@ const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: r
                 <SectionTitle title="Where they are">
                     <template #meta>{{ countryCount }} {{ countryCount === 1 ? "country" : "countries" }}</template>
                 </SectionTitle>
-                <DotMap v-if="mapRows.length" :rows="mapRows" />
+                <DotMap v-if="mapRows.length" :rows="mapRows" :target="website.domain" />
                 <p v-else class="rank-empty">No country measured in this period.</p>
             </section>
         </template>

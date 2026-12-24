@@ -47,7 +47,7 @@ const worthAction = computed(() => (props.worth?.action ? { label: props.worth.a
         <template #main>
             <section class="sect" aria-label="World">
                 <SectionTitle title="World" meta="click a country to filter" />
-                <DotMap v-if="rows.length" :rows="rows" :callouts="5" :name-of="nameOf" :href-of="href" />
+                <DotMap v-if="rows.length" :rows="rows" :callouts="5" :name-of="nameOf" :href-of="href" :target="website?.domain" />
                 <p v-else class="rank-empty">No country measured in this period.</p>
             </section>
             <section v-if="cells.length" class="sect" aria-label="Day by day">

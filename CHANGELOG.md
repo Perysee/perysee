@@ -4,10 +4,15 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
-> Tidier e-mail screens.
+> Smooth curves, a living map and tidier e-mail screens.
+
+### Added
+
+- The world map is alive: traces fly from the countries that visit the most to your site, the busier the country the more often. It replays the visits of the period shown, and stays still for people who ask their system for less motion.
 
 ### Changed
 
+- Charts draw smooth curves instead of steps, without ever going below zero or inventing a peak.
 - The e-mail screens are tidier: a new pixel is created in a side panel, each pixel is a line that unfolds to its code, and the link builder shows the link beside the form.
 
 ## [0.29.0] - 2026-12-24

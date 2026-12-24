@@ -26,16 +26,16 @@ test("the axis names a week apart over a month and closes on the last day", () =
     assert.equal(labelIndices(365)[5], 364);
 });
 
-test("the step chart draws the staircase of both periods, the present dot at the end of the last day, from zero", () => {
+test("the chart draws a smooth curve for both periods, the present dot at the end of the last day, from zero", () => {
     const option = stepOption({ values: [1, 4, 2], previous: [2, 2, 2], labels: ["a", "b", "c"], theme: FALLBACK });
     const [previous, current] = option.series;
 
     assert.equal(option.yAxis.min, 0);
     assert.equal(option.yAxis.position, "right");
-    assert.deepEqual(current.data, [[0, 1], [1, 1], [1, 4], [2, 4], [2, 2], [3, 2]]);
+    assert.deepEqual(current.data, [[0, 1], [0.5, 1], [1.5, 4], [2.5, 2], [3, 2]]);
     assert.equal(previous.id, "previous");
     assert.deepEqual(current.markPoint.data[0].coord, [3, 2]);
-    assert.equal(current.smooth, undefined, "never smoothed");
+    assert.ok(current.smooth > 0 && current.smoothMonotone === "x", "smooth, without overshoot along the days");
     assert.equal(option.xAxis.axisLabel.formatter(0.5), "a");
     assert.equal(option.xAxis.axisLabel.formatter(2.5), "c");
 });

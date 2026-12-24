@@ -15,21 +15,28 @@ import { cumulative, endDot, stepArea, stepPath, stepPoints } from "../../resour
 
 const box = { x: 1, y: 0, width: 30, height: 20, max: 10 };
 
-test("each day is one step of the same width, centred on its day and never smoothed", () => {
-    assert.deepEqual(stepPoints([3, 5]), [[0, 3], [1, 3], [1, 5], [2, 5]]);
-    // 3 days over 30 px: 10 px each, riser at the edge between two days, no curve command at all.
+test("a series is one smooth curve through the middle of each day, flat over the edges", () => {
+    assert.deepEqual(stepPoints([3, 5]), [[0, 3], [0.5, 3], [1.5, 5], [2, 5]]);
     const path = stepPath([5, 10, 0], box);
-    assert.equal(path, "M1.0 10.0H11.0V0.0H21.0V20.0H31.0");
-    assert.doesNotMatch(path, /[CQSTA]/);
+    assert.ok(path.startsWith("M1.0 10.0C"), path);
+    assert.ok(path.endsWith("31.0 20.0"), path);
+    assert.doesNotMatch(path, /[HV]/, "no step any more");
+});
+
+test("the curve never dips below zero nor rises above the highest day", () => {
+    const heights = [...stepPath([0, 10, 0, 0, 10, 10, 0], box).matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((pair) => Number(pair[2]));
+    assert.ok(heights.every((y) => y >= 0 && y <= 20), heights.join(" "));
 });
 
 test("a day without a measure breaks the line instead of drawing a zero", () => {
-    assert.equal(stepPath([5, null, 5], box), "M1.0 10.0H11.0M21.0 10.0H31.0");
-    assert.deepEqual(stepPoints([1, null]), [[0, 1], [1, 1], [1, null], [2, null]]);
+    assert.equal(stepPath([5, null, 5], box).match(/M/g).length, 2);
+    assert.deepEqual(stepPoints([1, null]), [[0, 1], [0.5, 1], [1, 1], [1.5, null]]);
 });
 
-test("the area closes on the baseline, from the first known step to the last", () => {
-    assert.equal(stepArea([5, 10], box), "M1.0 10.0H16.0V0.0H31.0V20.0H1.0Z");
+test("the area closes on the baseline under each run of measured days", () => {
+    const area = stepArea([5, 10], box);
+    assert.ok(area.startsWith("M1.0 10.0C"), area);
+    assert.ok(area.endsWith("V20.0H1.0Z"), area);
 });
 
 test("the dot of the present sits at the right end of the last known step", () => {
