@@ -80,6 +80,32 @@ class SchedulerTickTest extends TestCase
         return $this->ran->getArrayCopy();
     }
 
+    public function test_a_task_killed_before_it_ended_runs_after_the_others_on_the_next_pass(): void
+    {
+        $this->tickAt('2026-12-09 10:04:10');
+        // What a pass killed during "five" leaves behind: the attempt, and no handled occurrence.
+        $state = Cache::get('perysee:tick:handled');
+        Cache::forever('perysee:tick:handled', $state + ['~five' => true]);
+
+        $this->assertSame(['minute', 'five'], $this->tickAt('2026-12-09 10:05:10'));
+        $this->assertArrayNotHasKey('~five', Cache::get('perysee:tick:handled'));
+        $this->assertSame(['five', 'minute'], $this->tickAt('2026-12-09 10:10:10'));
+    }
+
+    public function test_the_attempt_is_noted_before_the_task_runs(): void
+    {
+        $seen = null;
+        $this->command('tick-test:peek', function () use (&$seen): int {
+            $seen = Cache::get('perysee:tick:handled');
+
+            return 0;
+        });
+
+        $this->tickAt('2026-12-09 10:04:10', [new Task('peek', 'tick-test:peek', '* * * * *')]);
+
+        $this->assertArrayHasKey('~peek', $seen);
+    }
+
     public function test_the_first_pass_records_past_occurrences_without_running_them(): void
     {
         $this->assertSame(['minute'], $this->tickAt('2026-12-09 10:07:10'));

@@ -58,34 +58,10 @@ class SiteHomeTest extends TestCase
         $this->get('/sites/'.$this->site->id.'?period=7d')->assertInertia(fn (Assert $page) => $page
             ->where('report.totals.pageviews', 3)
             ->has('series')
-            ->where('sources.0.value', 'google.com')
-            ->where('sources.0.count', 2)
             ->has('countries')
-            ->where('now.pageviews', 3)
-            ->has('now.feed', 3)
-            ->where('now.feed.0.label', fn (string $label) => in_array($label, ['/', '/pricing', '/docs'], true))
-            ->where('now.feed.0.age', 2)
-            ->has('now.feed.0.source')
-            ->has('now.minutes', 30)
-            ->where('goal', null)
             ->where('funnels.count', 0)->where('funnels.first', null)
-            ->where('changed', null));
-    }
-
-    public function test_the_live_tile_counts_the_last_thirty_minutes_and_ignores_older_events(): void
-    {
-        DB::table('events')->insert(['website_id' => $this->site->id, 'received_at' => now('UTC')->subMinutes(45), 'event_type' => 1, 'path' => '/old', 'consent_given' => true, 'tracking_mode' => 'pageviews']);
-        DB::table('events')->insert(['website_id' => $this->site->id, 'received_at' => now('UTC')->subMinutes(25), 'event_type' => 1, 'path' => '/recent', 'source_value' => 'newsletter', 'consent_given' => true, 'tracking_mode' => 'pageviews']);
-        DB::table('events')->insert(['website_id' => $this->site->id, 'received_at' => now('UTC')->subMinute(), 'event_type' => 2, 'event_name' => 'signup', 'path' => '/thanks', 'consent_given' => true, 'tracking_mode' => 'pageviews']);
-
-        $this->get('/sites/'.$this->site->id)->assertInertia(fn (Assert $page) => $page
-            ->where('now.pageviews', 1)
-            ->where('now.events', 2)
-            ->where('now.feed.0.label', 'signup')
-            ->where('now.feed.1.label', '/recent')
-            ->where('now.feed.1.source', 'newsletter')
-            ->where('now.minutes.4', 1)
-            ->where('now.minutes.28', 1));
+            // The screen shows none of these, so they are not computed.
+            ->missing('now')->missing('goal')->missing('changed')->missing('sources'));
     }
 
     public function test_the_funnel_tile_carries_the_conversion_and_the_steps_of_the_report_already_calculated(): void
