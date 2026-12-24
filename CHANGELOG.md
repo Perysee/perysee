@@ -4,6 +4,14 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> Sign-in and reverse proxy setups are better protected.
+
+### Security
+
+- Third-party libraries are updated to versions without known security flaws.
+- Sign-in attempts are now also limited per address and per account, without locking you out of an address you already use.
+- The Health page warns when a reverse proxy is not declared and all visitors count as one.
+
 ## [0.28.0] - 2026-12-23
 
 > A calmer interface: one hairline, a quieter sidebar, pages that fit on a phone.

@@ -4,6 +4,14 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> La connexion et les installations derrière un proxy sont mieux protégées.
+
+### Sécurité
+
+- Les bibliothèques tierces passent à des versions sans faille de sécurité connue.
+- Les essais de connexion sont aussi limités par adresse et par compte, sans vous bloquer depuis une adresse que vous utilisez déjà.
+- La page Santé signale un proxy inverse non déclaré, qui fait compter tous les visiteurs comme un seul.
+
 ## [0.28.0] - 2026-12-23
 
 > Une interface plus calme : un seul trait, une barre latérale discrète, des pages qui tiennent sur téléphone.
