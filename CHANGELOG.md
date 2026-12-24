@@ -4,7 +4,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
-> A ready-made token for WordPress.
+> Broken links, JavaScript errors and Web Vitals.
 
 ### Added
 
