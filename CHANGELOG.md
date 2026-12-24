@@ -4,6 +4,31 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-24
+
+> Safer sign-in, sturdier consolidation and a lighter first load.
+
+### Security
+
+- Third-party libraries are updated to versions without known security flaws.
+- Sign-in attempts are now also limited per address and per account, without locking you out of an address you already use.
+- The Health page warns when a reverse proxy is not declared and all visitors count as one.
+
+### Fixed
+
+- A page whose files the host refused waits a few seconds before reloading, instead of failing again at once.
+- A white-label name stays on one line on the sign-in screens, and the two-factor button stays level when a code is refused.
+- An event set aside no longer holds back session closing, purges, alerts or filtered reports.
+- The first page loads with half the JavaScript on an instance without modules.
+- Form errors are shown in red, an old invitation link explains itself, and the shared view keeps the site name on one line.
+- An event that cannot be consolidated no longer stops the reports of every site: it is set aside and shown on the Health page.
+- A scheduled task killed by the host no longer keeps the following ones from running.
+
+### Changed
+
+- Filtered reports answer much faster on a busy site (MariaDB).
+- Filtered reports load with fewer database queries.
+
 ## [0.28.0] - 2026-12-23
 
 > A calmer interface: one hairline, a quieter sidebar, pages that fit on a phone.

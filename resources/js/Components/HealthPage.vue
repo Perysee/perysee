@@ -15,7 +15,7 @@ import { usePage } from "@inertiajs/vue3";
 
 // What the instance is doing: collection, consolidation, e-mail, storage and modules. The settings are under
 // Settings (Data & storage, Mail, Updates); each warning here says where to act.
-const props = defineProps(["health", "hosting", "cron", "moduleCards", "moduleFailures"]);
+const props = defineProps(["health", "hosting", "cron", "moduleCards", "moduleFailures", "undeclaredProxy"]);
 // The limits of the hosting plan, with what to change when one gets in the way.
 const hostingStates = { good: { color: "success", label: "Good" }, watch: { color: "warning", label: "Watch" }, fix: { color: "error", label: "Fix" } };
 const hostingRows = computed(() => props.hosting ?? []);
@@ -109,6 +109,14 @@ const processing = computed(() =>
         title="Scheduler heartbeat missing or late"
         description="The scheduler has not reported in. Add the cron job shown under “Scheduled task” in your hosting panel, then allow up to five minutes: the heartbeat is recorded every five minutes. Unprocessed events are preserved."
     /><UAlert
+        v-if="undeclaredProxy"
+        class="mb-5"
+        color="warning"
+        variant="subtle"
+        icon="i-tabler-route"
+        title="Reverse proxy not declared"
+        :description="`All visitors reach Perysee from ${undeclaredProxy}: they share one collection limit and have no country. Set PERYSEE_TRUSTED_PROXIES=${undeclaredProxy} in the .env file, then restart Perysee.`"
+    /><UAlert
         v-if="health.aggregate_error"
         color="error"
         variant="subtle"
@@ -117,6 +125,15 @@ const processing = computed(() =>
             health.aggregate_error.type + ' · ' + health.aggregate_error.at
         "
         class="mb-5"
+    />
+    <UAlert
+        v-if="health.quarantined_events"
+        class="mb-5"
+        color="warning"
+        variant="subtle"
+        icon="i-tabler-alert-triangle"
+        :title="`${health.quarantined_events} ${health.quarantined_events === 1 ? 'event' : 'events'} set aside`"
+        description="These could not be consolidated and are not counted in the reports. They are kept and tried again after the next update. The reason is in storage/logs."
     />
     <UAlert
         v-if="storageWarning"

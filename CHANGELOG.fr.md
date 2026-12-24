@@ -4,6 +4,31 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-24
+
+> Connexion plus sûre, consolidation plus solide et première page plus légère.
+
+### Sécurité
+
+- Les bibliothèques tierces passent à des versions sans faille de sécurité connue.
+- Les essais de connexion sont aussi limités par adresse et par compte, sans vous bloquer depuis une adresse que vous utilisez déjà.
+- La page Santé signale un proxy inverse non déclaré, qui fait compter tous les visiteurs comme un seul.
+
+### Corrections
+
+- Une page dont l’hébergeur a refusé un fichier attend quelques secondes avant de se recharger, au lieu d’échouer de nouveau aussitôt.
+- Le nom en marque blanche reste sur une ligne sur les écrans de connexion, et le bouton de la double authentification reste aligné quand un code est refusé.
+- Un événement mis de côté ne retient plus la clôture des sessions, les purges, les alertes ni les rapports filtrés.
+- La première page charge deux fois moins de JavaScript sur une instance sans module.
+- Les erreurs de formulaire sont en rouge, un ancien lien d’invitation s’explique, et la vue partagée garde le nom du site sur une ligne.
+- Un événement impossible à consolider ne bloque plus les rapports de tous les sites : il est mis de côté et signalé sur la page Santé.
+- Une tâche planifiée interrompue par l’hébergeur n’empêche plus les suivantes de s’exécuter.
+
+### Changements
+
+- Les rapports filtrés répondent beaucoup plus vite sur un site très visité (MariaDB).
+- Les rapports filtrés se chargent avec moins de requêtes.
+
 ## [0.28.0] - 2026-12-23
 
 > Une interface plus calme : un seul trait, une barre latérale discrète, des pages qui tiennent sur téléphone.

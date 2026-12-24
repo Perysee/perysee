@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Analytics\Maintenance;
 
+use App\Analytics\Aggregation\Quarantine;
 use App\Analytics\Aggregation\Segments;
 use App\Analytics\Continuity\ContinuityLog;
 use App\Analytics\Reporting\ReportCache;
@@ -168,7 +169,7 @@ final class RetentionPurge
         $query = DB::table($table);
 
         return match ($table) {
-            'events' => $query->whereNotNull('processed_at')->where('received_at', '<', $cutoff),
+            'events' => $query->where('processed_at', '>', Quarantine::MARK)->where('received_at', '<', $cutoff),
             'goal_sessions' => $query->where('last_hit_at', '<', $cutoff),
             'measured_sessions' => $query->where('last_seen_at', '<', $date),
             'segment_sessions' => $query->where('first_seen_at', '<', $date),

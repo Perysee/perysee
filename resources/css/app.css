@@ -1253,7 +1253,8 @@ button.metric-cell:hover {
 .share-shell {
     background: var(--ui-bg-workspace);
 }
-.auth-card [data-slot="root"] {
+/* The card only: the form fields inside it are roots too. */
+.auth-card [data-slot="root"]:has(> [data-slot="body"]) {
     box-shadow: var(--brand-shadow-panel);
 }
 @media (max-width: 1023px) {

@@ -13,6 +13,7 @@
 
 namespace App\Analytics;
 
+use App\Analytics\Aggregation\Quarantine;
 use App\Analytics\Ingestion\Geolocation;
 use App\Mail\Outbox\OutboxDelivery;
 use App\Support\Coordination;
@@ -179,7 +180,7 @@ class InstanceHealth
             'segments_rebuild' => $this->get('segments_rebuild'),
             'geolocation' => app(Geolocation::class)->status(),
             'heartbeat' => $this->get('heartbeat'), 'aggregate_success' => $this->get('aggregate_success'),
-            'aggregate_error' => $this->get('aggregate_error'), 'backlog' => (clone $pending)->count(),
+            'aggregate_error' => $this->get('aggregate_error'), 'quarantined_events' => app(Quarantine::class)->count(), 'backlog' => (clone $pending)->count(),
             'oldest_pending' => (clone $pending)->min('received_at'), 'database_bytes' => $tables === null ? null : StorageMeter::total($tables),
             'largest_tables' => array_slice($tables ?? [], 0, 8),
             'storage_quota_bytes' => $projection['quota_bytes'],

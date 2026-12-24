@@ -62,10 +62,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run build
       - run: npm run test:charts
       - run: npm run test:tracker
       - run: npm run test:distribution
+      - run: npm run test:security
       - run: bash -n scripts/install.sh
       - name: Lint the shell installer
         run: shellcheck --severity=warning scripts/install.sh
@@ -154,6 +156,8 @@ jobs:
         run: cp .env.example .env
       - if: env.RUN == 'true'
         run: composer install --prefer-dist --no-interaction
+      - if: env.RUN == 'true' && matrix.php == '8.3' && matrix.mariadb == '11.4'
+        run: composer audit --locked
       - if: env.RUN == 'true'
         run: composer test
       - name: Configure isolated MariaDB test database

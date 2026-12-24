@@ -256,7 +256,7 @@ class Segments
         try {
             return DB::transaction(function () use ($limit, $through): int {
                 $latest = (int) DB::table('events')->max('id');
-                $missing = fn () => DB::table('events')->where('id', '>', $through)->whereNotNull('processed_at')->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'));
+                $missing = fn () => DB::table('events')->where('id', '>', $through)->where('processed_at', '>', Quarantine::MARK)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'));
                 $rows = $missing()->orderBy('id')->limit($limit)->get();
                 $sites = DB::table('websites')->whereIn('id', $rows->pluck('website_id')->unique())->whereNull('deleting_at')->get()->keyBy('id');
                 app(ReportCache::class)->bump($sites->keys());

@@ -14,6 +14,20 @@ import * as Inertia from "@inertiajs/vue3";
 import { createModuleHost } from "./module-host.mjs";
 import { confirmAction } from "./confirm.mjs";
 
+const prepared = new WeakMap();
+
+/**
+ * Registers the components modules use, fetched only on an instance that runs a module. To be awaited before the
+ * first module script runs.
+ */
+export function prepareModuleComponents(app) {
+    if (!prepared.has(app)) {
+        prepared.set(app, import("./module-components.js").then(({ registerModuleComponents }) => registerModuleComponents(app)));
+    }
+
+    return prepared.get(app);
+}
+
 export const moduleHost = createModuleHost({
     document,
     globals: window,
