@@ -360,7 +360,18 @@
 .st-why{margin-top:6px;font-weight:500;color:var(--dim)}
 
 /* All sites: a list in the language of the Sites cards. */
-.dir-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px}
+.dir-actions{order:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
+/* The table starts and ends where the header does, and every row has the same height. */
+.dir-table th:first-child,.dir-table td:first-child{padding-left:24px}
+.dir-table th:last-child,.dir-table td:last-child{padding-right:16px}
+.dir-table td{height:65px}
+.dir-status{display:inline-flex;margin-left:0}
+.dir-status:hover{color:var(--text)}
+.dir-status i{background:var(--ui-warning)!important}
+.dir-actions form,.dir-actions a{margin:0}
+.dir-actions input{height:40px}
+@media (max-width:640px){.dir-table th:first-child,.dir-table td:first-child{padding-left:16px}.dir-table .dir-domain{max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (max-width:640px){.dir-actions{width:100%}.dir-actions .dir-search{flex:1}}
 .dir-search{display:flex;align-items:center;gap:8px;min-width:0}
 .dir-site{display:flex;align-items:center;gap:12px;min-width:0}
 .dir-id{min-width:0}
@@ -370,7 +381,7 @@
 .dir-domain{display:block;font-size:12px;color:var(--dim)}
 .dir-mode{font-size:14px}
 .dir-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;background:var(--tileHover);font:11px var(--font-mono);color:var(--muted);text-transform:capitalize}
-.dir-tag.is-demo{background:var(--warnBg);color:var(--warnText);text-transform:none}
+.dir-tag.is-demo{padding:0;background:none;color:var(--dim);text-transform:none}
 .dir-pages{display:flex;justify-content:center;padding:16px;border-top:1px solid var(--hair)}
 .dir-search input{background:var(--ui-bg-accented)}
 @media (max-width:640px){.dir-hide-s{display:none}}

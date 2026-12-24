@@ -29,9 +29,10 @@ const search = () =>
         { preserveState: true, preserveScroll: true },
     );
 const columns = [
-    { accessorKey: "name", header: "Website", meta: { class: { th: "w-[46%]", td: "w-[46%]" } } },
+    { accessorKey: "name", header: "Website", meta: { class: { th: "w-[44%]", td: "w-[44%]" } } },
+    { id: "status", header: "Status" },
     { accessorKey: "tracking_mode", header: "Measurement", meta: { class: { th: "dir-hide-s", td: "dir-hide-s" } } },
-    { id: "role", header: "Access" },
+    { id: "role", header: "Access", meta: { class: { th: "dir-hide-s", td: "dir-hide-s" } } },
     { id: "actions", header: "", meta: { class: { th: "w-16", td: "w-16 text-right" } } },
 ];
 </script>
@@ -41,10 +42,7 @@ const columns = [
             <h1>{{ page.props.auth?.portal ? "Your sites" : "All sites" }}</h1>
             <p class="st-sub"><b>{{ websites.total }}</b> {{ websites.total === 1 ? "site" : "sites" }}</p>
         </div>
-        <Link v-if="page.props.links['sites.create']" class="st-addbtn" :href="page.props.links['sites.create']"><UIcon name="i-tabler-plus" class="st-plus" aria-hidden="true" />Add site</Link>
-    </header>
-    <div class="report-panel">
-        <div class="dir-toolbar">
+        <div class="dir-actions">
             <form class="dir-search" @submit.prevent="search">
                 <UInput
                     v-model="query"
@@ -52,7 +50,7 @@ const columns = [
                     variant="soft"
                     placeholder="Search by name or domain"
                     aria-label="Search sites"
-                    class="w-full sm:w-80"
+                    class="w-full sm:w-72"
                 />
                 <UButton
                     v-if="query"
@@ -65,8 +63,11 @@ const columns = [
                     "
                 />
             </form>
+            <Link v-if="page.props.links['sites.create']" class="st-addbtn" :href="page.props.links['sites.create']"><UIcon name="i-tabler-plus" class="st-plus" aria-hidden="true" />Add site</Link>
         </div>
-        <UTable v-if="websites.data.length" :data="websites.data" :columns="columns">
+    </header>
+    <div class="report-panel">
+        <UTable v-if="websites.data.length" class="dir-table" :data="websites.data" :columns="columns">
             <template #name-cell="{ row }"
                 ><div class="dir-site">
                     <span class="st-av" :class="`st-av-${row.index % 4}`" aria-hidden="true">{{ row.original.name.charAt(0).toUpperCase() }}</span>
@@ -74,21 +75,20 @@ const columns = [
                         <p>
                             <a class="dir-name" :href="row.original.url" @click.prevent="router.visit(row.original.url)">{{ row.original.name }}</a>
                             <span v-if="row.original.is_demo" class="dir-tag is-demo">Demonstration data</span>
-                            <UButton
-                                v-if="row.original.silent"
-                                :to="row.original.verify_url"
-                                icon="i-tabler-alert-triangle"
-                                label="Silent"
-                                title="No recent event: verify the installation"
-                                :aria-label="'Silent: verify the installation of ' + row.original.name"
-                                color="warning"
-                                variant="subtle"
-                                size="xs"
-                            />
                         </p>
                         <small class="dir-domain">{{ row.original.domain }}</small>
                     </div>
                 </div></template
+            >
+            <template #status-cell="{ row }"
+                ><Link
+                    v-if="row.original.silent"
+                    :href="row.original.verify_url"
+                    class="st-st is-silent dir-status"
+                    title="No recent event: verify the installation"
+                    :aria-label="'Silent: verify the installation of ' + row.original.name"
+                    ><i aria-hidden="true" />Silent</Link
+                ></template
             >
             <template #tracking_mode-cell="{ row }"
                 ><span class="dir-mode">{{ row.original.tracking_mode === "sessions" ? "Sessions" : "Pageviews" }}</span>

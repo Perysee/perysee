@@ -8,6 +8,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Changements
 
+- Tous les sites : la recherche est dans l’en-tête, les lignes ont la même hauteur et un site silencieux a sa colonne.
 - La liste des sites est une feuille d’un seul tenant, avec un trait entre les sites au lieu de cartes collées aux bords, et sa ligne de résumé se lit comme une phrase.
 
 ## [0.28.1] - 2026-12-24
