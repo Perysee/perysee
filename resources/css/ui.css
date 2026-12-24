@@ -2546,6 +2546,10 @@ a.fn-row:focus-visible {
     color: var(--dim);
     font-size: 14px !important;
 }
+/* A sentence, not a row of figures: the gap of a flex line would open holes around each number. */
+.st-sub {
+    display: block;
+}
 .report-head-actions,
 .st-head > .st-addbtn {
     order: 2;
