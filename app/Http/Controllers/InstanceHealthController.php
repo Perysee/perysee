@@ -47,7 +47,19 @@ class InstanceHealthController extends Controller
         $snapshot = $health->snapshot();
         $hosting = app(HostingReport::class);
 
-        return Ui::render('health', ['health' => $snapshot, 'hosting' => $hosting->rows($hosting->facts($snapshot['mail_queue'] ?? [])), 'moduleCards' => app(ModuleExtensions::class)->healthCards(), 'moduleFailures' => app(ModuleFailures::class)->summary(), 'cron' => app(CliPhp::class)->cronLine(base_path())]);
+        return Ui::render('health', ['health' => $snapshot, 'hosting' => $hosting->rows($hosting->facts($snapshot['mail_queue'] ?? [])), 'moduleCards' => app(ModuleExtensions::class)->healthCards(), 'moduleFailures' => app(ModuleFailures::class)->summary(), 'cron' => app(CliPhp::class)->cronLine(base_path()), 'undeclaredProxy' => $this->undeclaredProxy($request)]);
+    }
+
+    /**
+     * The address of a reverse proxy on a private network that forwards visitors without being listed in
+     * PERYSEE_TRUSTED_PROXIES: every visitor then counts as this one address. Nothing is trusted from it.
+     */
+    private function undeclaredProxy(Request $request): ?string
+    {
+        $peer = (string) $request->server('REMOTE_ADDR');
+        $public = filter_var($peer, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+
+        return $request->headers->has('X-Forwarded-For') && filter_var($peer, FILTER_VALIDATE_IP) !== false && ! $public && ! $request->isFromTrustedProxy() ? $peer : null;
     }
 
     /** Retention, storage quota and budget, and the country database: the settings that decide what is kept. */

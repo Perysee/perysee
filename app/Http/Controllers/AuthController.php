@@ -25,6 +25,7 @@ use App\Support\UserSessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -41,6 +42,17 @@ class AuthController extends Controller
 
     public const FAILED_LOGGED_PER_ADDRESS = 10;
 
+    /** Failed sign-ins from one address, whatever the account, before it waits a minute. */
+    public const FAILURES_PER_ADDRESS = 20;
+
+    /** Failed sign-ins on one account, whatever the address, before new addresses wait. */
+    public const FAILURES_PER_ACCOUNT = 30;
+
+    public const ACCOUNT_WINDOW_SECONDS = 900;
+
+    /** An address that signed in to an account keeps its access while others are guessing its password. */
+    public const KNOWN_ADDRESS_DAYS = 30;
+
     public function __construct(private readonly TwoFactor $twoFactor, private readonly UserSessions $sessions, private readonly SignInRecorder $signIns) {}
 
     public function create(): Response
@@ -53,7 +65,9 @@ class AuthController extends Controller
         $credentials = $request->validate(['email' => ['required', 'email', 'max:255'], 'password' => ['required', 'string']]);
         $credentials['email'] = Str::lower($credentials['email']);
         $key = 'login:'.hash('sha256', $credentials['email'].'|'.$request->ip());
-        abort_if(RateLimiter::tooManyAttempts($key, 5), 429, 'Too many sign-in attempts. Try again in a minute.');
+        abort_if(RateLimiter::tooManyAttempts($key, 5) || RateLimiter::tooManyAttempts($this->addressKey($request), self::FAILURES_PER_ADDRESS), 429, 'Too many sign-in attempts. Try again in a minute.');
+        $known = 'login:known:'.hash('sha256', $credentials['email'].'|'.$request->ip());
+        abort_if(RateLimiter::tooManyAttempts($this->accountKey($credentials['email']), self::FAILURES_PER_ACCOUNT) && ! Cache::has($known), 429, 'Too many sign-in attempts on this account. Try again in 15 minutes.');
         // An account with a second factor is never signed in here: the password only opens the challenge.
         $candidate = Auth::guard()->getProvider()->retrieveByCredentials(['email' => $credentials['email']]);
         if ($candidate && $this->twoFactor->enabled($candidate)) {
@@ -61,6 +75,7 @@ class AuthController extends Controller
                 return $this->failed($key, $credentials['email'], $candidate, $request);
             }
             RateLimiter::clear($key);
+            Cache::put($known, true, now()->addDays(self::KNOWN_ADDRESS_DAYS));
 
             return $this->openChallenge($candidate, $request);
         }
@@ -68,6 +83,7 @@ class AuthController extends Controller
             return $this->failed($key, $credentials['email'], $candidate, $request);
         }
         RateLimiter::clear($key);
+        Cache::put($known, true, now()->addDays(self::KNOWN_ADDRESS_DAYS));
         $request->session()->regenerate();
         $this->signIns->record($request->user(), $request);
 
@@ -107,6 +123,8 @@ class AuthController extends Controller
     private function failed(string $key, string $email, ?User $candidate, Request $request): never
     {
         RateLimiter::hit($key, 60);
+        RateLimiter::hit($this->addressKey($request), 60);
+        RateLimiter::hit($this->accountKey($email), self::ACCOUNT_WINDOW_SECONDS);
         // The journal is capped so that an unauthenticated visitor cannot fill the table: per address for unknown
         // accounts, per account for known ones, per hour.
         $room = $candidate
@@ -116,6 +134,16 @@ class AuthController extends Controller
             AccessLog::record(AccessLog::LOGIN_FAILED, $candidate, $request, ['stage' => 'password'], $email);
         }
         throw ValidationException::withMessages(['email' => __('These credentials do not match our records.')]);
+    }
+
+    private function addressKey(Request $request): string
+    {
+        return 'login:address:'.hash('sha256', (string) $request->ip());
+    }
+
+    private function accountKey(string $email): string
+    {
+        return 'login:account:'.hash('sha256', $email);
     }
 
     /** Keeps who passed the password in the session, but not signed in, until the second factor arrives. */
