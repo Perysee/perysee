@@ -14,6 +14,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Corrections
 
+- La première page charge deux fois moins de JavaScript sur une instance sans module.
+- Les erreurs de formulaire sont en rouge, un ancien lien d’invitation s’explique, et la vue partagée garde le nom du site sur une ligne.
 - Un événement impossible à consolider ne bloque plus les rapports de tous les sites : il est mis de côté et signalé sur la page Santé.
 - Une tâche planifiée interrompue par l’hébergeur n’empêche plus les suivantes de s’exécuter.
 

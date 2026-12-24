@@ -1,3 +1,17 @@
+# Files built by Vite carry their fingerprint in their name: a browser keeps them for good. The mark is lost when
+# the request is rewritten to PHP, so a missing file is never cached.
+<IfModule mod_setenvif.c>
+    <IfModule mod_headers.c>
+        SetEnvIf Request_URI "/build/assets/" PERYSEE_BUILD
+        Header set Cache-Control "public, max-age=31536000, immutable" env=PERYSEE_BUILD
+    </IfModule>
+</IfModule>
+<IfModule mod_deflate.c>
+    <IfModule mod_filter.c>
+        AddOutputFilterByType DEFLATE text/css text/javascript application/javascript image/svg+xml
+    </IfModule>
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
