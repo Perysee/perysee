@@ -4,7 +4,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
-> La connexion et les installations derrière un proxy sont mieux protégées.
+> Connexion plus sûre, consolidation plus solide et première page plus légère.
 
 ### Sécurité
 

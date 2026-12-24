@@ -4,7 +4,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
-> Sign-in and reverse proxy setups are better protected.
+> Safer sign-in, sturdier consolidation and a lighter first load.
 
 ### Security
 
