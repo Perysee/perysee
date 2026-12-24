@@ -9,66 +9,102 @@
  * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
  */
 
-// The signature of the interface: a series climbs by steps, one step per day, centred on its day, never smoothed.
+// A series is a smooth curve through the middle of each day, flat over the two half days at the edges. The curve is
+// monotone (Fritsch-Carlson): it never dips below zero nor rises above a value that was not measured.
 // A value that is null (a day the measure was not available) breaks the line instead of drawing a zero.
 
 const fixed = (value) => (Math.round(value * 10) / 10).toFixed(1);
+const known = (value) => value !== null && value !== undefined;
 
-/** The coordinates of a staircase on a value axis: day i spans [i, i + 1] at its own height. */
+/** The points an ECharts line goes through, on a value axis where day i spans [i, i + 1]. */
 export function stepPoints(values) {
     const points = [];
     values.forEach((value, index) => {
-        if (value === null || value === undefined) {
+        if (!known(value)) {
             // A gap: ECharts leaves the line open at a null.
-            points.push([index, null], [index + 1, null]);
+            points.push([index + 0.5, null]);
             return;
         }
-        points.push([index, value], [index + 1, value]);
+        if (!known(values[index - 1])) points.push([index, value]);
+        points.push([index + 0.5, value]);
+        if (!known(values[index + 1])) points.push([index + 1, value]);
     });
     return points;
 }
 
-/** The step path of a series, drawn left to right in a box; each day is a step of the same width. */
-export function stepPath(values, { x = 0, y = 0, width, height, max }) {
-    const days = values.length;
-    if (days === 0 || !(max > 0)) return "";
-    const step = width / days;
-    const top = (value) => fixed(y + height - (Math.min(value, max) / max) * height);
-    let path = "";
-    let previous = null;
+/** The runs of measured days, each as the points of its curve in the box. */
+function runs(values, { x = 0, y = 0, width, height, max }) {
+    const step = width / values.length;
+    const top = (value) => y + height - (Math.min(value, max) / max) * height;
+    const found = [];
+    let run = null;
     values.forEach((value, index) => {
-        const left = x + index * step;
-        const right = left + step;
-        if (value === null || value === undefined) {
-            previous = null;
+        if (!known(value)) {
+            run = null;
             return;
         }
-        path += previous === null ? `M${fixed(left)} ${top(value)}` : `V${top(value)}`;
-        path += `H${fixed(right)}`;
-        previous = value;
+        if (!run) found.push((run = [[x + index * step, top(value)]]));
+        run.push([x + (index + 0.5) * step, top(value)]);
+        if (!known(values[index + 1])) run.push([x + (index + 1) * step, top(value)]);
     });
-    return path;
+    return found;
 }
 
-/** The same staircase closed down to the baseline, for the soft area under it. */
+/** The cubic segments through points whose x only grows (or only shrinks), without a move to the first one. */
+function curve(points) {
+    const n = points.length;
+    const slopes = points.slice(1).map(([px, py], i) => (py - points[i][1]) / (px - points[i][0]));
+    const tangents = points.map((_, i) => {
+        if (i === 0) return slopes[0] ?? 0;
+        if (i === n - 1) return slopes[n - 2];
+        return slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2;
+    });
+    slopes.forEach((slope, i) => {
+        if (slope === 0) {
+            tangents[i] = 0;
+            tangents[i + 1] = 0;
+            return;
+        }
+        const length = Math.hypot(tangents[i] / slope, tangents[i + 1] / slope);
+        if (length > 3) {
+            tangents[i] *= 3 / length;
+            tangents[i + 1] *= 3 / length;
+        }
+    });
+    return slopes
+        .map((_, i) => {
+            const [ax, ay] = points[i];
+            const [bx, by] = points[i + 1];
+            const third = (bx - ax) / 3;
+            return `C${fixed(ax + third)} ${fixed(ay + tangents[i] * third)} ${fixed(bx - third)} ${fixed(by - tangents[i + 1] * third)} ${fixed(bx)} ${fixed(by)}`;
+        })
+        .join("");
+}
+
+const from = ([px, py]) => `M${fixed(px)} ${fixed(py)}`;
+
+/** The curve of a series, drawn left to right in a box. */
+export function stepPath(values, box) {
+    if (values.length === 0 || !(box.max > 0)) return "";
+
+    return runs(values, box)
+        .map((run) => from(run[0]) + curve(run))
+        .join("");
+}
+
+/** The same curve closed down to the baseline, for the soft area under it. */
 export function stepArea(values, box) {
-    const line = stepPath(values, box);
-    if (!line) return "";
-    const last = values.length - 1 - [...values].reverse().findIndex((value) => value !== null && value !== undefined);
-    const first = values.findIndex((value) => value !== null && value !== undefined);
-    const step = box.width / values.length;
-    const base = fixed(box.y + box.height);
-    const startX = fixed(box.x + first * step);
-    const endX = fixed(box.x + (last + 1) * step);
+    if (values.length === 0 || !(box.max > 0)) return "";
+    const base = fixed((box.y ?? 0) + box.height);
 
-    void endX;
-
-    return `${line}V${base}H${startX}Z`;
+    return runs(values, box)
+        .map((run) => `${from(run[0])}${curve(run)}V${base}H${fixed(run[0][0])}Z`)
+        .join("");
 }
 
-/** Where the "here, now" dot sits: the right end of the last known step. */
+/** Where the "here, now" dot sits: the right end of the last known day. */
 export function endDot(values, { x = 0, y = 0, width, height, max }) {
-    const last = values.length - 1 - [...values].reverse().findIndex((value) => value !== null && value !== undefined);
+    const last = values.length - 1 - [...values].reverse().findIndex(known);
     if (last < 0 || last > values.length - 1 || !(max > 0)) return null;
     const step = width / values.length;
 
@@ -81,25 +117,17 @@ export function cumulative(values) {
     return values.map((value) => (sum += value ?? 0));
 }
 
-/** Layers stacked step by step: one closed path per layer, the first at the foot. */
-export function stackedStepAreas(layers, { x = 0, y = 0, width, height, max }) {
+/** Layers stacked: one closed path per layer, the first at the foot. */
+export function stackedStepAreas(layers, box) {
     const days = layers[0]?.length ?? 0;
-    if (days === 0 || !(max > 0)) return [];
-    const step = width / days;
-    const at = (value) => fixed(y + height - (Math.min(value, max) / max) * height);
+    if (days === 0 || !(box.max > 0)) return [];
     const sums = layers.map((_, level) => Array.from({ length: days }, (__, day) => layers.slice(0, level + 1).reduce((sum, layer) => sum + (layer[day] ?? 0), 0)));
 
     return layers.map((_, level) => {
-        const upper = sums[level];
-        const lower = level === 0 ? Array(days).fill(0) : sums[level - 1];
-        let path = `M${fixed(x)} ${at(upper[0])}`;
-        upper.forEach((value, day) => {
-            path += `${day === 0 ? "" : `V${at(value)}`}H${fixed(x + (day + 1) * step)}`;
-        });
-        path += `V${at(lower[days - 1])}`;
-        for (let day = days - 1; day >= 0; day -= 1) path += `H${fixed(x + day * step)}${day === 0 ? "" : `V${at(lower[day - 1])}`}`;
+        const upper = runs(sums[level], box)[0];
+        const lower = runs(level === 0 ? Array(days).fill(0) : sums[level - 1], box)[0].reverse();
 
-        return `${path}Z`;
+        return `${from(upper[0])}${curve(upper)}L${fixed(lower[0][0])} ${fixed(lower[0][1])}${curve(lower)}Z`;
     });
 }
 

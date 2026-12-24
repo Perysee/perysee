@@ -12,6 +12,7 @@
 import { computed } from "vue";
 import { Link, router } from "@inertiajs/vue3";
 import EmptyState from "./EmptyState.vue";
+import SectionTitle from "./ui/SectionTitle.vue";
 import PixelsPage from "./PixelsPage.vue";
 import { proxiedShare } from "../emails.mjs";
 const props = defineProps(["website", "period", "emailReport", "pixelPage", "siteLinks"]);
@@ -34,70 +35,66 @@ const named = computed(() => props.emailReport.campaigns.filter((row) => row.cam
     <div class="page-heading">
         <div>
             <h1>E-mail campaigns</h1>
-            <p class="text-sm text-muted">The opens of your e-mails, counted by their pixels, and the visits their links bring, campaign by campaign.</p>
+            <p class="text-sm text-muted">{{ day(period.from) }} to {{ day(period.to) }}</p>
         </div>
-        <div class="flex gap-1" role="group" aria-label="Period">
-            <UButton
-                v-for="option in periods"
-                :key="option.value"
-                :label="option.label"
-                size="sm"
-                :color="(option.value === '30d') === (days > 7) ? 'primary' : 'neutral'"
-                :variant="(option.value === '30d') === (days > 7) ? 'soft' : 'ghost'"
-                @click="choose(option.value)"
-            />
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="flex gap-1" role="group" aria-label="Period">
+                <UButton
+                    v-for="option in periods"
+                    :key="option.value"
+                    :label="option.label"
+                    size="sm"
+                    :color="(option.value === '30d') === (days > 7) ? 'primary' : 'neutral'"
+                    :variant="(option.value === '30d') === (days > 7) ? 'soft' : 'ghost'"
+                    @click="choose(option.value)"
+                />
+            </div>
+            <UButton v-if="siteLinks['email-links']" :to="siteLinks['email-links']" label="Build a link" icon="i-tabler-link" color="neutral" variant="outline" size="sm" />
         </div>
     </div>
 
-    <UCard class="mb-5">
-        <div class="flex flex-wrap items-end gap-x-10 gap-y-4">
-            <div>
-                <p class="text-xs text-muted">Opens</p>
-                <p class="text-2xl font-semibold tabular-nums">{{ number.format(emailReport.totals.loads) }}</p>
-            </div>
-            <div>
-                <p class="text-xs text-muted">Through a mail proxy</p>
-                <p class="text-2xl font-semibold tabular-nums">{{ proxiedShare(emailReport.totals) }} %</p>
-            </div>
-            <div>
-                <p class="text-xs text-muted">Campaigns</p>
-                <p class="text-2xl font-semibold tabular-nums">{{ number.format(named.length) }}</p>
-            </div>
-            <div class="email-bars" role="img" :aria-label="`Opens per day from ${day(period.from)} to ${day(period.to)}`">
-                <span v-for="bar in bars" :key="bar.date" :class="{ empty: !bar.loads }" :style="{ height: bar.loads ? bar.height + '%' : '2px' }" :title="`${day(bar.date)}: ${number.format(bar.loads)}`" />
-            </div>
+    <div class="mail-strip">
+        <div>
+            <small>Opens</small>
+            <b>{{ number.format(emailReport.totals.loads) }}</b>
         </div>
-        <p class="mt-3 text-xs text-muted">From {{ day(period.from) }} to {{ day(period.to) }}. Opens are loads, not readers: an e-mail opened twice counts twice, and some mail apps load the images before anyone reads them.</p>
-    </UCard>
+        <div>
+            <small>Through a mail proxy</small>
+            <b>{{ proxiedShare(emailReport.totals) }} %</b>
+        </div>
+        <div>
+            <small>Campaigns</small>
+            <b>{{ number.format(named.length) }}</b>
+        </div>
+    </div>
+    <section v-if="emailReport.totals.loads" class="sect" aria-label="Opens per day">
+        <SectionTitle title="Opens per day" />
+        <div class="email-bars" role="img" :aria-label="`Opens per day from ${day(period.from)} to ${day(period.to)}`">
+            <span v-for="bar in bars" :key="bar.date" :class="{ empty: !bar.loads }" :style="{ height: bar.loads ? bar.height + '%' : '2px' }" :title="`${day(bar.date)}: ${number.format(bar.loads)}`" />
+        </div>
+    </section>
 
-    <UCard>
-        <template #header><h2 class="text-sm font-medium">By campaign</h2></template>
-        <EmptyState
-            v-if="!emailReport.campaigns.length"
-            inset
-            icon="i-tabler-mail"
-            title="No e-mail opened in this period"
-            description="Put an e-mail pixel in your e-mails, with the name of the campaign, and tag their links with the same name."
-            :actions="siteLinks['email-links'] ? [{ label: 'Build campaign links', to: siteLinks['email-links'], color: 'neutral', variant: 'outline' }] : []"
-        />
-        <table v-else class="w-full text-sm">
+    <section class="sect" aria-label="By campaign">
+        <SectionTitle title="By campaign" meta="?c= in the pixel, utm_campaign in the links" />
+        <p v-if="!emailReport.campaigns.length" class="text-sm text-muted">No e-mail opened in this period. Put a pixel in your e-mails and tag their links with the same campaign name.</p>
+        <table v-else class="data-table">
             <thead>
-                <tr class="text-left text-xs text-muted">
-                    <th class="py-2 pr-3 font-medium">Campaign</th>
-                    <th class="py-2 pr-3 text-right font-medium">Opens</th>
-                    <th class="hidden py-2 pr-3 text-right font-medium sm:table-cell">Through a proxy</th>
-                    <th class="py-2 text-right font-medium">Pageviews from its links</th>
+                <tr>
+                    <th>Campaign</th>
+                    <th class="num">Opens</th>
+                    <th class="num hide-phone">Through a proxy</th>
+                    <th class="num">Pageviews from its links</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-default">
+            <tbody>
                 <tr v-for="row in emailReport.campaigns" :key="row.campaign">
-                    <td class="py-2.5 pr-3">
+                    <td>
                         <code v-if="row.campaign">{{ row.campaign }}</code>
                         <span v-else class="text-muted">Without a campaign</span>
                     </td>
-                    <td class="py-2.5 pr-3 text-right tabular-nums">{{ number.format(row.loads) }}</td>
-                    <td class="hidden py-2.5 pr-3 text-right tabular-nums sm:table-cell">{{ proxiedShare(row) }} %</td>
-                    <td class="py-2.5 text-right tabular-nums">
+                    <td class="num">{{ number.format(row.loads) }}</td>
+                    <td class="num hide-phone">{{ proxiedShare(row) }} %</td>
+                    <td class="num">
                         <template v-if="row.visits === null">—</template>
                         <Link v-else-if="siteLinks.campaigns && row.visits" :href="`${siteLinks.campaigns}?value=${encodeURIComponent(row.campaign)}`" class="hover:underline">{{ number.format(row.visits) }}</Link>
                         <template v-else>{{ number.format(row.visits) }}</template>
@@ -105,10 +102,7 @@ const named = computed(() => props.emailReport.campaigns.filter((row) => row.cam
                 </tr>
             </tbody>
         </table>
-        <p v-if="emailReport.campaigns.length" class="mt-4 text-xs text-muted">
-            A campaign is matched by its name: <code>?c=</code> in the address of the pixel, <code>utm_campaign</code> in its links.
-        </p>
-    </UCard>
+    </section>
 
     <PixelsPage v-if="pixelPage" :embedded="true" screen="sites.pixels" :website="website" v-bind="pixelPage" />
 </template>
@@ -116,14 +110,12 @@ const named = computed(() => props.emailReport.campaigns.filter((row) => row.cam
 .email-bars {
     display: flex;
     align-items: flex-end;
-    gap: 2px;
-    height: 3rem;
-    flex: 1 1 14rem;
-    max-width: 28rem;
+    gap: 3px;
+    height: 5rem;
 }
 .email-bars span {
     flex: 1;
-    border-radius: 1px;
+    border-radius: 2px;
     background: color-mix(in srgb, var(--ui-primary) 70%, transparent);
 }
 .email-bars span.empty {

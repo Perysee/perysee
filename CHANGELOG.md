@@ -4,6 +4,23 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-24
+
+> Smooth curves, a living map and tidier e-mail screens.
+
+### Added
+
+- The world map is alive: traces fly from the countries that visit the most to your site, the busier the country the more often. It replays the visits of the period shown, and stays still for people who ask their system for less motion.
+
+### Changed
+
+- Charts draw smooth curves instead of steps, without ever going below zero or inventing a peak.
+- The e-mail screens are tidier: a new pixel is created in a side panel, each pixel is a line that unfolds to its code, and the link builder shows the link beside the form.
+
+### Fixed
+
+- With the Perysee colours, the area under a chart is a light tint again instead of a solid block.
+
 ## [0.29.0] - 2026-12-24
 
 > WordPress in one click, and a sidebar in two columns.

@@ -44,11 +44,12 @@ export function readTheme(root = typeof document === "undefined" ? null : docume
     return Object.fromEntries(Object.entries(NAMES).map(([key, name]) => [key, style.getPropertyValue(name).trim() || FALLBACK[key]]));
 }
 
-/** "#0066CC" at 22 % as rgba(); anything that is not a six-digit hex is returned as it is. */
+/** "#0066CC" at 22 % as rgba(); the build shortens it to "#06c". Anything that is not a hex colour is returned as it is. */
 export function withAlpha(colour, alpha) {
-    const match = /^#([0-9a-f]{6})$/i.exec(colour);
+    const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(colour);
     if (!match) return colour;
-    const [r, g, b] = [0, 2, 4].map((at) => parseInt(match[1].slice(at, at + 2), 16));
+    const hex = match[1].length === 3 ? match[1].replace(/./g, "$&$&") : match[1];
+    const [r, g, b] = [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16));
 
     return `rgba(${r},${g},${b},${alpha})`;
 }
