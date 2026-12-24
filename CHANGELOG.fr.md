@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-24
+
 > Connexion plus sûre, consolidation plus solide et première page plus légère.
 
 ### Sécurité
