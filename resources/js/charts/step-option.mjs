@@ -76,7 +76,7 @@ export function stepOption({ values, previous = null, labels, theme, reduced = f
         },
         series: [
             ...(previous
-                ? [{ id: "previous", type: "line", silent: true, symbol: "none", z: 2, data: stepPoints(previous), lineStyle: { width: 1.25, color: theme.ghost } }]
+                ? [{ id: "previous", type: "line", silent: true, symbol: "none", z: 2, data: stepPoints(previous), smooth: 0.35, smoothMonotone: "x", lineStyle: { width: 1.25, color: theme.ghost } }]
                 : []),
             {
                 id: "current",
@@ -85,7 +85,9 @@ export function stepOption({ values, previous = null, labels, theme, reduced = f
                 symbol: "none",
                 z: 3,
                 data: stepPoints(values),
-                lineStyle: { width: 2, color: theme.blue, cap: "butt", join: "miter" },
+                smooth: 0.35,
+                smoothMonotone: "x",
+                lineStyle: { width: 2.25, color: theme.blue, cap: "round", join: "round" },
                 areaStyle: { color: area, origin: "start" },
                 markPoint:
                     end >= 0
