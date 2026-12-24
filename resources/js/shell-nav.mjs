@@ -11,16 +11,36 @@
 
 import { sectionList } from "./navigation.mjs";
 
-// The sidebar of a site: the groups of the design, in order. Each entry is a report key of navigation.mjs; the
-// ones the mockups do not show (Pages, Devices, Sessions, e-mail, recent activity) keep their place in the same list.
+// The sidebar of a site: the groups of the design, in order. Each entry is a report key of navigation.mjs.
 const LAYOUT = [
-    { key: "reports", label: "Reports", keys: ["home", "overview", "pages", "sources", "campaigns", "countries", "devices", "sessions"], modules: ["traffic", "audience"] },
+    { key: "home", label: "Overview", keys: ["home", "realtime"] },
+    { key: "reports", label: "Reports", keys: ["overview", "pages", "sources", "campaigns"], modules: ["traffic"] },
+    { key: "audience", label: "Audience", keys: ["countries", "devices", "sessions"], modules: ["audience"] },
     { key: "behaviour", label: "Behaviour", keys: ["events", "goals", "funnels", "journeys"], modules: ["behavior"] },
     { key: "email", label: "Email", keys: ["emails", "email-links"], modules: ["email"] },
-    { key: "live", label: "Live", keys: ["realtime"], modules: ["reports"] },
 ];
 // What a report is called in the sidebar, where it differs from the one-line menus of the palette.
 const NAMES = { overview: "Traffic" };
+// The rail beside the menu: one button per section, each showing its groups.
+const SECTIONS = [
+    { key: "workspace", label: "Workspace", icon: "i-tabler-layout-grid", groups: ["workspace"] },
+    { key: "home", label: "Overview", icon: "i-tabler-home", groups: ["home"] },
+    { key: "analytics", label: "Analytics", icon: "i-tabler-chart-line", groups: ["reports", "audience"] },
+    { key: "behaviour", label: "Behaviour", icon: "i-tabler-target", groups: ["behaviour"] },
+    { key: "business", label: "Business", icon: "i-tabler-briefcase", groups: ["modules"] },
+    { key: "email", label: "Email", icon: "i-tabler-mail", groups: ["email"] },
+    { key: "manage", label: "Manage", icon: "i-tabler-adjustments-horizontal", groups: ["manage"], bottom: true },
+];
+
+/** The sections of the rail that have something to show, with whether the page on screen or a warning is in them. */
+export function railSections(groups) {
+    return SECTIONS.map((section) => {
+        const own = section.groups.map((key) => groups.find((group) => group.key === key)).filter(Boolean);
+        const items = own.flatMap((group) => group.items);
+
+        return { key: section.key, label: section.label, icon: section.icon, bottom: !!section.bottom, groups: own, active: items.some((item) => item.active), flag: items.some((item) => item.flag) };
+    }).filter((section) => section.groups.length);
+}
 
 /**
  * @param home      the entry of the site home ({ label, to, active }) or null
@@ -38,12 +58,12 @@ export function sidebarGroups({ home, href, active, modules = {}, menu = [], man
         const to = section ? href(key) : null;
         return to ? { key, label: NAMES[key] ?? section.label, to, active: !!active(key), live: key === "realtime" } : null;
     };
-    const groups = LAYOUT.map(({ key, label, keys, modules: zones }) => ({
+    const groups = LAYOUT.map(({ key, label, keys, modules: zones = [] }) => ({
         key,
         label,
         items: [...keys.map(entry).filter(Boolean), ...zones.flatMap((zone) => modules[zone] ?? [])],
     }));
-    groups.push({ key: "modules", label: "Modules", items: menu }, { key: "manage", label: "Manage", items: manage });
+    groups.push({ key: "modules", label: "Business", items: [...(modules.reports ?? []), ...menu] }, { key: "manage", label: "Manage", items: manage });
 
     return groups.filter((group) => group.items.length);
 }

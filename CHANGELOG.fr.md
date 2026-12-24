@@ -4,10 +4,11 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
-> Une liste des sites plus nette.
+> Une barre latérale en deux colonnes et une liste des sites plus nette.
 
 ### Changements
 
+- La barre latérale passe en deux colonnes : une barre de rubriques avec la recherche, le thème et le compte, et à côté les pages de la rubrique ouverte. Le bouton de l’assistant rejoint cette barre sur grand écran.
 - Tous les sites : la recherche est dans l’en-tête, les lignes ont la même hauteur et un site silencieux a sa colonne.
 - La liste des sites est une feuille d’un seul tenant, avec un trait entre les sites au lieu de cartes collées aux bords, et sa ligne de résumé se lit comme une phrase.
 
