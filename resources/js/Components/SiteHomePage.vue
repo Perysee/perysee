@@ -27,7 +27,7 @@ import { count, ratio } from "../format.mjs";
 import { worthLegend } from "../charts/worth.mjs";
 import { queryUrl } from "../interface-query.mjs";
 
-const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "countries", "countryCount", "funnels", "topPages", "channels", "pagesPerSession", "worth", "moduleMarkers", "gettingStarted", "snippet", "filtered"]);
+const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "countries", "countryCount", "funnels", "topPages", "channels", "pagesPerSession", "worth", "moduleMarkers", "gettingStarted", "snippet", "filtered", "signals"]);
 const page = usePage();
 const to = (url) => queryUrl(url, { from: props.period.from, to: props.period.to });
 const subject = computed(() => {
@@ -89,7 +89,15 @@ const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: r
             </section>
         </template>
         <template #side>
-            <section v-if="worth" class="sect is-first">
+            <section v-if="signals?.length" class="sect is-first" aria-label="To look at">
+                <SectionTitle title="To look at" meta="last 7 days" />
+                <ul class="divide-y divide-default">
+                    <li v-for="signal in signals" :key="signal.key">
+                        <Link :href="signal.url" class="flex items-center justify-between gap-3 py-2 text-sm">{{ signal.label }}<UIcon name="i-tabler-arrow-right" class="size-4 text-muted" /></Link>
+                    </li>
+                </ul>
+            </section>
+            <section v-if="worth" class="sect" :class="{ 'is-first': !signals?.length }">
                 <WorthKnowing :title="worth.title" :body="worth.body" :action="worthAction" :legend="worthLegend(worth.chart)">
                     <WorthChart v-if="worth.chart" :chart="worth.chart" />
                 </WorthKnowing>

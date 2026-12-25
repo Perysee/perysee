@@ -18,6 +18,7 @@ use App\Analytics\Reporting\Reports;
 use App\Models\Website;
 use App\Support\CsvSafe;
 use App\Support\Ui;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Response;
@@ -44,7 +45,16 @@ class JsErrorController extends Controller
     {
         [$period, $report] = $this->load($request, $website, $reports, $errors);
 
-        return Ui::render('sites.errors', ['website' => $website, 'period' => $period, 'report' => $report, 'exportUrl' => route('sites.errors.export', ['website' => $website] + $request->only(['period', 'from', 'to']))]);
+        return Ui::render('sites.errors', ['website' => $website, 'period' => $period, 'report' => $report, 'resolveUrl' => Gate::allows('manageMeasurement', $website) ? route('sites.errors.resolve', $website) : null, 'exportUrl' => route('sites.errors.export', ['website' => $website] + $request->only(['period', 'from', 'to']))]);
+    }
+
+    public function resolve(Request $request, Website $website, JsErrorReports $errors): RedirectResponse
+    {
+        Gate::authorize('manageMeasurement', $website);
+        abort_if($website->deleting_at, 404);
+        $errors->resolve($website, $request->validate(['hash' => ['required', 'string', 'size:64', 'regex:/^[a-f0-9]+$/']])['hash']);
+
+        return back();
     }
 
     public function export(Request $request, Website $website, Reports $reports, JsErrorReports $errors): StreamedResponse

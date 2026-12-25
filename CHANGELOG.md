@@ -4,6 +4,13 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Changed
+
+- Broken links, Errors and Performance open on a total, its change on the period before and a curve per day. A click on a line opens its detail.
+- Errors: new ones are flagged, first seen is shown, and an error can be marked as resolved; it comes back if it happens again.
+- Performance: the worst pages come first, each measure shows its change and a hint, and the report exports to CSV.
+- The home of a site lists new errors, new broken links and slower pages of the last seven days.
+
 ## [0.31.0] - 2026-12-24
 
 > Broken links, JavaScript errors and Web Vitals.

@@ -13,19 +13,24 @@ import { computed } from "vue";
 import DateRange from "./DateRange.vue";
 import ReportHeader from "./ReportHeader.vue";
 import EmptyState from "./EmptyState.vue";
+import Trend from "./Home/Trend.vue";
 
-const props = defineProps(["website", "siteLinks", "period", "today", "report"]);
+const props = defineProps(["website", "siteLinks", "period", "today", "report", "exportUrl"]);
 const METRICS = [
-    { key: "lcp", label: "Loading", help: "Largest Contentful Paint: good up to 2.5 s" },
-    { key: "inp", label: "Reaction", help: "Interaction to Next Paint: good up to 200 ms" },
-    { key: "cls", label: "Stability", help: "Cumulative Layout Shift: good up to 0.1" },
+    { key: "lcp", label: "Loading", help: "Largest Contentful Paint: good up to 2.5 s", tip: "Shrink the largest image or text block of the page and load it first." },
+    { key: "inp", label: "Reaction", help: "Interaction to Next Paint: good up to 200 ms", tip: "Do less JavaScript work when the visitor taps or types." },
+    { key: "cls", label: "Stability", help: "Cumulative Layout Shift: good up to 0.1", tip: "Give images, ads and embeds a fixed size so the page stops jumping." },
 ];
 const RATINGS = { good: { label: "Good", color: "success" }, improve: { label: "To improve", color: "warning" }, poor: { label: "Poor", color: "error" } };
 const columns = [{ accessorKey: "path", header: "Page" }, ...METRICS.map((metric) => ({ accessorKey: metric.key, header: metric.label })), { accessorKey: "views", header: "Views measured" }];
+const change = (key) => (props.report.all[key] && props.report.previous[key] ? props.report.all[key].good - props.report.previous[key].good : null);
+const trend = (key) => props.report.series.map((point) => ({ pageviews: point[key] }));
 const rows = computed(() => props.report.rows.map((row) => ({ ...row, path: row.path === "(other)" ? "Other pages" : row.path })));
 </script>
 <template>
-    <ReportHeader title="Performance" :demo="website.is_demo" :meta="[website.domain, 'Web Vitals on the devices of your visitors']" />
+    <ReportHeader title="Performance" :demo="website.is_demo" :meta="[website.domain, 'Web Vitals on the devices of your visitors']">
+        <UButton v-if="report.rows.length" :href="exportUrl" external label="Export CSV" icon="i-tabler-download" color="neutral" variant="outline" size="sm" />
+    </ReportHeader>
     <div class="legacy-body">
         <div class="mb-4"><DateRange :period="period" :today="today" :timezone="website.timezone" /></div>
         <template v-if="!report.rows.length">
@@ -47,6 +52,9 @@ const rows = computed(() => props.report.rows.map((row) => ({ ...row, path: row.
                         <UBadge v-bind="RATINGS[report.all[metric.key].rating]" variant="subtle" size="sm" />
                     </dd>
                     <dd v-else class="mt-1 text-muted text-sm">Not measured</dd>
+                    <dd v-if="change(metric.key) !== null" class="text-xs text-muted">{{ change(metric.key) > 0 ? "+" : "" }}{{ change(metric.key) }} points on the period before</dd>
+                    <dd v-if="report.all[metric.key] && report.series.length > 1" class="relative mt-2 h-18 overflow-hidden"><Trend :series="trend(metric.key)" :label="`${metric.label}, share of good page views per day`" /></dd>
+                    <dd v-if="report.all[metric.key] && report.all[metric.key].rating !== 'good'" class="mt-2 text-xs">{{ metric.tip }}</dd>
                 </div>
             </dl>
             <p class="text-sm text-muted mb-4">Share of page views that were good. A browser that cannot measure a value is left out of it, not counted as poor.</p>

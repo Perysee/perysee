@@ -25,8 +25,10 @@ class BrokenLinkReports
 {
     public const ROWS = 100;
 
+    public function __construct(private readonly DailyTotals $totals) {}
+
     /**
-     * @return array{total: int, rows: list<array{path: string, source: string, count: int}>, limit: int}
+     * @return array{total: int, previous: int, series: list<array{date: string, count: int}>, rows: list<array{path: string, source: string, count: int}>, limit: int}
      */
     public function report(Website $site, array $period): array
     {
@@ -35,6 +37,6 @@ class BrokenLinkReports
             ->orderByDesc(DB::raw('SUM(metric_count)'))->orderBy(DB::raw('MIN(path)'))->limit(self::ROWS)->get()
             ->map(fn (object $row): array => ['path' => $row->path, 'source' => $row->source, 'count' => (int) $row->total])->all();
 
-        return ['total' => (int) $query()->sum('metric_count'), 'rows' => $rows, 'limit' => self::ROWS];
+        return $this->totals->of('stats_broken_link_daily', $site, $period) + ['rows' => $rows, 'limit' => self::ROWS];
     }
 }

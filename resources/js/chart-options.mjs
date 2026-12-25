@@ -17,6 +17,8 @@ export const metricLabels = {
     custom_events: "Custom events",
     conversions: "Goal conversions",
     hits: "Goal hits",
+    views: "Views",
+    errors: "Errors",
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // The axis shows "Nov 3" for a daily label; the tooltip keeps the full date of the data.
@@ -42,6 +44,7 @@ export function lineOption(
         hair = border,
         comparison = null,
         markers = [],
+        smooth = false,
     } = {},
 ) {
     // The same four round steps as the home chart, high enough for the previous period too.
@@ -108,7 +111,8 @@ export function lineOption(
                 type: "line",
                 data: series.map((point) => point[metric] ?? null),
                 connectNulls: false,
-                smooth: false,
+                smooth,
+                smoothMonotone: smooth ? "x" : undefined,
                 showSymbol: series.length === 1,
                 symbol: "circle",
                 symbolSize: 8,
