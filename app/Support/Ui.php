@@ -117,6 +117,7 @@ class Ui
         $links['errors'] = route('sites.errors', $site);
         $links['performance'] = route('sites.performance', $site);
         $links['reading'] = route('sites.reading', $site);
+        $links['crawlers'] = route('sites.crawlers', $site);
         // Installation check
         $links['verify'] = $can['seeSetup'] ? route('sites.verify', $site) : null;
         $links['pixels'] = $can['seeSetup'] ? route('sites.emails', $site) : null;

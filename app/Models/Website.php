@@ -34,6 +34,8 @@ class Website extends Model
         });
     }
 
+    protected $hidden = ['crawl_key_hash'];
+
     protected function casts(): array
     {
         return ['allowed_domains' => 'array', 'consent_required' => 'boolean', 'is_demo' => 'boolean', 'excluded_paths' => 'array', 'blocked_referrers' => 'array', 'first_collected_at' => 'datetime', 'deleting_at' => 'datetime', 'track_outbound' => 'boolean', 'track_downloads' => 'boolean', 'track_404' => 'boolean', 'track_forms' => 'boolean', 'track_errors' => 'boolean', 'track_vitals' => 'boolean', 'track_reading' => 'boolean'];
