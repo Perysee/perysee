@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-25
+
 > Bounce rate and daily visitors, without cookie.
 
 ### Added
