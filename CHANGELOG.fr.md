@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Lecture des pages, robots d’IA, objectifs chiffrés et filtre du trafic parasite.
+
 ### Ajouté
 
 - Un rapport Robots IA : quels robots des services d’IA lisent vos pages, comptés côté serveur par l’extension WordPress.

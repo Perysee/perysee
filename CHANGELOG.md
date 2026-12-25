@@ -4,6 +4,9 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> Reading, AI crawlers, monthly goal targets and a filter for unwanted traffic.
+
+
 ### Added
 
 - An AI crawlers report: which robots of AI services read your pages, counted by the WordPress plugin on the server.
