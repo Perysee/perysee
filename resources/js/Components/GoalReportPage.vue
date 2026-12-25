@@ -21,8 +21,9 @@ import StatStrip from "./ui/StatStrip.vue";
 import StepChart from "./ui/StepChart.vue";
 import RankList from "./ui/RankList.vue";
 import GoalEditor from "./GoalEditor.vue";
+import TargetBar from "./TargetBar.vue";
 
-const props = defineProps(["website", "siteLinks", "canUpdate", "can", "period", "today", "goal", "definition", "report", "version", "versions", "updateUrl", "previewUrl", "archiveUrl", "exportUrl", "schedulerStopped"]);
+const props = defineProps(["website", "siteLinks", "canUpdate", "can", "period", "today", "goal", "definition", "report", "version", "versions", "target", "targetUrl", "updateUrl", "previewUrl", "archiveUrl", "exportUrl", "schedulerStopped"]);
 const page = usePage();
 const editing = ref(false);
 const sessions = computed(() => props.report.mode === "sessions");
@@ -60,6 +61,8 @@ const archive = async () => {
     if (await confirmAction({ title: "Archive this goal?", description: "Its figures remain available.", confirmLabel: "Archive" })) router.delete(props.archiveUrl);
 };
 const manage = computed(() => props.can?.manageMeasurement && !props.goal.archived_at);
+const monthly = ref(props.target?.monthly ?? "");
+const saveTarget = () => router.put(props.targetUrl, { monthly: monthly.value === "" ? null : monthly.value }, { preserveScroll: true });
 </script>
 <template>
     <ReportFrame :title="goal.name" :period="period" :today="today" :site-links="siteLinks" :detail="detail" :exportable="false">
@@ -86,6 +89,15 @@ const manage = computed(() => props.can?.manageMeasurement && !props.goal.archiv
                     <a class="btn-line" :href="exportUrl" download>Export CSV</a>
                     <template v-if="manage"><button type="button" class="btn-line" @click="editing = !editing">Edit goal</button><button type="button" class="btn-line" @click="archive">Archive</button></template>
                 </div>
+            </section>
+            <section v-if="target || manage" class="sect" aria-label="Monthly target">
+                <SectionTitle title="Monthly target" />
+                <TargetBar v-if="target" :target="target" />
+                <form v-if="manage" class="mt-3 flex gap-2" @submit.prevent="saveTarget">
+                    <UInput v-model="monthly" type="number" min="1" :placeholder="sessions ? 'Conversions per month' : 'Hits per month'" aria-label="Monthly target" class="flex-1" />
+                    <UButton type="submit" label="Save" color="neutral" variant="outline" />
+                </form>
+                <p v-if="manage" class="side-note">Leave empty for no target.</p>
             </section>
             <section v-for="group in groups" :key="group.key" class="sect" :aria-label="`By ${group.title.toLowerCase()}`">
                 <SectionTitle :title="`By ${group.title.toLowerCase()}`" :meta="`${sessions ? 'conversions' : 'hits'} · first touch`" />

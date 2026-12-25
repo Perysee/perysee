@@ -14,6 +14,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Analytics\Reporting\GoalReports;
+use App\Analytics\Reporting\GoalTargets;
 use App\Analytics\Reporting\Reports;
 use App\Http\Api\ApiError;
 use App\Http\Api\ApiScopes;
@@ -42,7 +43,7 @@ class GoalController extends Controller
         $versions = DB::table('goal_versions')->where('website_id', $site->id)->get()->keyBy(fn ($row) => $row->goal_id.'|'.$row->version);
         $data = DB::table('goals')->where('website_id', $site->id)->orderBy('name')->orderBy('id')->get()
             ->filter(fn ($goal) => $versions->has($goal->id.'|'.$goal->current_version))
-            ->map(fn ($goal): array => $this->describe($goal, $versions->get($goal->id.'|'.$goal->current_version)))->values()->all();
+            ->map(fn ($goal): array => $this->describe($goal, $versions->get($goal->id.'|'.$goal->current_version)) + array_filter(['target' => app(GoalTargets::class)->progress($site, $goal)]))->values()->all();
 
         return response()->json(['data' => $data, 'meta' => ['api_version' => 1]]);
     }
@@ -66,7 +67,7 @@ class GoalController extends Controller
         $report['breakdown'] = array_filter($report['breakdown'] ?? [], fn (string $dimension): bool => ApiScopes::token($request)->allows(self::BREAKDOWN_SCOPES[$dimension] ?? '-'), ARRAY_FILTER_USE_KEY);
 
         return response()->json(['data' => [
-            'goal' => $this->describe($definition, $version),
+            'goal' => $this->describe($definition, $version) + array_filter(['target' => app(GoalTargets::class)->progress($site, $definition)]),
             'period' => ['from' => $period['from'], 'to' => $period['to']],
             'report' => $report,
         ], 'meta' => ['api_version' => 1]]);

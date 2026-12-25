@@ -108,6 +108,7 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/goals/preview', [GoalController::class, 'preview'])->name('sites.goals.preview');
         Route::get('/sites/{website}/goals/{goal}', [GoalController::class, 'show'])->name('sites.goals.show');
         Route::put('/sites/{website}/goals/{goal}', [GoalController::class, 'update'])->name('sites.goals.update');
+        Route::put('/sites/{website}/goals/{goal}/target', [GoalController::class, 'target'])->name('sites.goals.target');
         Route::delete('/sites/{website}/goals/{goal}', [GoalController::class, 'archive'])->name('sites.goals.archive');
         Route::get('/sites/{website}/goals/{goal}/export', [GoalController::class, 'export'])->name('sites.goals.export');
         Route::get('/api/sites/{website}/goals/{goal}', [GoalController::class, 'api'])->name('sites.goals.api');

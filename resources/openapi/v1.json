@@ -1817,6 +1817,29 @@
               "wildcard"
             ],
             "description": "How a path goal compares its value with the page path: exact, prefix (starts with) or wildcard (each * is one path segment or more). Always exact for an event goal. Added in 0.13.0."
+          },
+          "target": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "monthly": {
+                "type": "integer"
+              },
+              "done": {
+                "type": "integer"
+              },
+              "expected": {
+                "type": "integer"
+              },
+              "projected": {
+                "type": "integer"
+              },
+              "month": {
+                "type": "string"
+              }
+            }
           }
         }
       },
