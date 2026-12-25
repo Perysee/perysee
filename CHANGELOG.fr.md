@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-25
+
 > Le taux de rebond et les visiteurs par jour, sans cookie.
 
 ### Ajouté
