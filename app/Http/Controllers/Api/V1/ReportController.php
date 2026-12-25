@@ -20,6 +20,7 @@ use App\Analytics\Reporting\JsErrorReports;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\ReportSections;
+use App\Analytics\Reporting\ReadingReports;
 use App\Analytics\Reporting\VitalReports;
 use App\Http\Api\ApiError;
 use App\Http\Api\ApiScopes;
@@ -122,6 +123,15 @@ class ReportController extends Controller
         $period = $this->period($request, 'events');
 
         return response()->json(['data' => ['period' => ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone]] + $vitals->report($site, $period), 'meta' => ['api_version' => 1]]);
+    }
+
+    /** How the pages were read in the period. */
+    public function reading(Request $request, ReadingReports $reading): JsonResponse
+    {
+        $site = $this->site($request);
+        $period = $this->period($request, 'events');
+
+        return response()->json(['data' => ['period' => ['from' => $period['from'], 'to' => $period['to'], 'timezone' => $site->timezone]] + $reading->report($site, $period), 'meta' => ['api_version' => 1]]);
     }
 
     public function dimension(Request $request, string $dimension): JsonResponse

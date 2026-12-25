@@ -13,6 +13,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\Ingestion\ReadingStats;
 use App\Analytics\Ingestion\VitalStats;
 use App\Analytics\Privacy\NormalizePath;
 use App\Installation\InstallationState;
@@ -23,12 +24,12 @@ use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * POST /api/vitals: the grades of one page view, sent once when it is left (tracker 1.5.0). The same site, domain,
- * consent, excluded path and quota rules as the collector; never retried by the tracker.
+ * POST /api/vitals: what is measured until a page is left: its Web Vitals grades (tracker 1.5.0) and its reading
+ * (tracker 1.6.0), each counted only when its option is on. The same site, domain, consent, excluded path and quota rules as the collector; never retried by the tracker.
  */
 class VitalCollectController extends Controller
 {
-    public function __invoke(Request $request, NormalizePath $normalize, VitalStats $stats): Response
+    public function __invoke(Request $request, NormalizePath $normalize, VitalStats $stats, ReadingStats $reading): Response
     {
         abort_unless(app(InstallationState::class)->isLocked(), 503);
         abort_if(strlen($request->getContent()) > 2048, 413);
@@ -38,13 +39,17 @@ class VitalCollectController extends Controller
             'site' => ['required', 'uuid'], 'host' => ['required', 'string', 'max:253'],
             'path' => ['required', 'string', 'max:512', 'regex:/^\/(?!\/)/'], 'consent' => ['required', 'boolean'],
             'lcp' => ['sometimes', 'required', 'in:g,m,p'], 'inp' => ['sometimes', 'required', 'in:g,m,p'], 'cls' => ['sometimes', 'required', 'in:g,m,p'],
+            'time' => ['sometimes', 'required', 'integer', 'between:0,1800'], 'depth' => ['required_with:time', 'integer', 'between:0,100'],
+            'from' => ['required_with:time', 'integer', 'between:0,100'], 'first' => ['required_with:time', 'boolean'],
         ])->validate();
         $grades = array_intersect_key($data, array_flip(VitalStats::METRICS));
-        abort_if($grades === [], 422);
+        abort_if($grades === [] && ! isset($data['time']), 422);
         $site = Website::where('public_id', $data['site'])->first();
         abort_unless($site && ! $site->deleting_at, 404);
         $host = strtolower(parse_url($request->header('Origin', ''), PHP_URL_HOST) ?? '');
-        abort_unless($site->track_vitals && $host === strtolower($data['host']) && in_array($host, $site->allowed_domains, true), 403);
+        $grades = $site?->track_vitals ? $grades : [];
+        $read = isset($data['time']) && $site->track_reading;
+        abort_unless(($grades !== [] || $read) && $host === strtolower($data['host']) && in_array($host, $site->allowed_domains, true), 403);
         abort_if($site->consent_required && ! $data['consent'], 403);
         $path = $normalize($data['path']);
         foreach ($site->excluded_paths ?? [] as $rule) {
@@ -52,7 +57,12 @@ class VitalCollectController extends Controller
         }
         $key = 'vitals:'.$site->id.':'.hash_hmac('sha256', $request->ip() ?? '', config('app.key'));
         abort_unless(app(Coordination::class)->throttle($key, (int) config('perysee.collect.rate_limit.max_attempts'), (int) config('perysee.collect.rate_limit.decay_seconds')), 429);
-        $stats->record($site, $path, $grades);
+        if ($grades !== []) {
+            $stats->record($site, $path, $grades);
+        }
+        if ($read) {
+            $reading->record($site, $path, (int) $data['time'], (int) $data['depth'], (int) $data['from'], (bool) $data['first']);
+        }
 
         return response('', 204, ['Access-Control-Allow-Origin' => '*', 'Cache-Control' => 'no-store']);
     }

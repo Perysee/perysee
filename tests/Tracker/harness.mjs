@@ -42,7 +42,7 @@ export function browser(source, {
     // Extra script attributes by their dataset name, e.g. { outbound: 'true', allowedDomains: 'shop.example.com' }.
     const dataset = { site, mode, consentRequired: String(required), ...(debug ? { debug: 'true' } : {}), ...attributes };
     const document = {
-        currentScript: { dataset, src: 'https://stats.example.com/lueur.js' }, visibilityState: 'visible', referrer,
+        currentScript: { dataset, src: 'https://stats.example.com/lueur.js' }, visibilityState: 'visible', referrer, documentElement: { scrollHeight: 3200 },
         addEventListener(name, callback, capture) { (documentListeners[name] ??= []).push({ callback, capture }); },
         // Only the status meta tag of a page is modelled: <meta name="perysee:status" content="...">.
         querySelector(selector) {
@@ -69,6 +69,7 @@ export function browser(source, {
     class Blob { constructor(parts, options = {}) { this.text = parts.join(''); this.type = options.type; this.size = Buffer.byteLength(this.text); } }
     const context = { document, location, history, navigator, URL, Uint8Array, Blob, Date: class extends Date { static now() { return time.now; } } };
     context.window = {
+        scrollY: 0, innerHeight: 800,
         lueur: queue, console: { warn: message => warnings.push(message) },
         crypto: { getRandomValues(bytes) { for (let i = 0; i < bytes.length; i++) bytes[i] = (entropy++ % 256); } },
         fetch(url, options) {
@@ -115,6 +116,8 @@ export function browser(source, {
             return page;
         },
         hide() { document.visibilityState = 'hidden'; page.dispatch('visibilitychange'); },
+        show() { document.visibilityState = 'visible'; page.dispatch('visibilitychange'); return page; },
+        scroll(y) { context.window.scrollY = y; page.dispatch('scroll'); return page; },
         /** Moves the clock, running the timers that fall due in order. */
         advance(milliseconds) {
             const end = time.now + milliseconds;

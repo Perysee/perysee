@@ -36,6 +36,7 @@ export const sectionGroups = [
             { key: "broken-links", description: "Pages not found, and where their links are", label: "Broken links", icon: "i-tabler-unlink", keywords: ["404", "not found", "liens", "casses", "introuvable"] },
             { key: "errors", description: "JavaScript errors your visitors met", label: "Errors", icon: "i-tabler-bug", keywords: ["javascript", "erreurs", "bugs", "exceptions", "console"] },
             { key: "performance", description: "Web Vitals on the devices of your visitors", label: "Performance", icon: "i-tabler-gauge", keywords: ["web vitals", "lcp", "inp", "cls", "vitesse", "speed", "lent"] },
+            { key: "reading", description: "How long pages stay on screen and how far they are read", label: "Reading", icon: "i-tabler-book", keywords: ["lecture", "scroll", "temps", "time on page", "depth"] },
             { key: "journeys", description: "The paths visitors take through the site", label: "Journeys", icon: "i-tabler-route", keywords: ["parcours", "paths", "flow", "sankey"] },
         ],
     },

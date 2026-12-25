@@ -4,6 +4,11 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Added
+
+- Broken links, Errors and Performance now use the same frame as the other reports: period buttons, figures strip, curve and side column.
+- A Reading report: the time each page stays on screen and how far down it is read. Off by default, per site.
+
 ### Changed
 
 - Badges are soft pills everywhere: a tint and a dot for the state, no border.

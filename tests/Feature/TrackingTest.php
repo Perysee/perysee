@@ -96,7 +96,7 @@ class TrackingTest extends TestCase
         $plain = $this->get('/lueur.js')->assertOk()->assertHeader('Content-Type', 'application/javascript; charset=UTF-8');
         $compressed = $this->withHeader('Accept-Encoding', 'gzip')->get('/lueur.js')->assertOk()->assertHeader('Content-Encoding', 'gzip')->assertHeader('Vary', 'Accept-Encoding');
         $this->assertSame($plain->getContent(), gzdecode($compressed->getContent()));
-        $this->assertLessThan(5120, strlen($compressed->getContent()));
+        $this->assertLessThan(6144, strlen($compressed->getContent()));
         $this->withHeader('Accept-Encoding', 'gzip;q=0')->get('/lueur.js')->assertHeaderMissing('Content-Encoding');
         $this->assertEmpty($compressed->headers->getCookies());
     }
