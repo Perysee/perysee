@@ -6,7 +6,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
-- Badges are quiet pills everywhere: a hairline edge and a dot for the state.
+- Badges are soft pills everywhere: a tint and a dot for the state, no border.
 - Broken links, Errors and Performance open on a total, its change on the period before and a curve per day. A click on a line opens its detail.
 - Errors: new ones are flagged, first seen is shown, and an error can be marked as resolved; it comes back if it happens again.
 - Performance: the worst pages come first, each measure shows its change and a hint, and the report exports to CSV.
