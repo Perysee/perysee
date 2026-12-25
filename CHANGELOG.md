@@ -6,6 +6,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Added
 
+- Daily visitors, off by default per site: counted without cookie with a salt destroyed every day; a period is the sum of its days.
 - The bounce rate of a site that measures sessions: on the home and the traffic report, per entry page and per source, and in the API.
 
 ## [0.32.0] - 2026-12-25

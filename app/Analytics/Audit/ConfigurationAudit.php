@@ -84,7 +84,7 @@ final class ConfigurationAudit
      *
      * @api Part of module API 1, see {@see self::forSite()}.
      *
-     * @return array{tracking_mode: string, consent_required: bool, cookie: bool, cookie_max_age_seconds: int, session_lifetime_hours: int, excluded_paths: list<string>, allowed_domains: list<string>, respects_do_not_track: bool, respects_global_privacy_control: bool, stores_visitor_addresses: bool, raw_retention_days: int, stats_retention_days: int}
+     * @return array{tracking_mode: string, consent_required: bool, cookie: bool, cookie_max_age_seconds: int, session_lifetime_hours: int, excluded_paths: list<string>, allowed_domains: list<string>, respects_do_not_track: bool, respects_global_privacy_control: bool, stores_visitor_addresses: bool, counts_daily_visitors: bool, raw_retention_days: int, stats_retention_days: int}
      */
     public function measurementOf(Website $site): array
     {
@@ -104,6 +104,8 @@ final class ConfigurationAudit
             'respects_do_not_track' => true,
             'respects_global_privacy_control' => true,
             'stores_visitor_addresses' => false,
+            // A hash of address and browser under a salt of the day (ADR 022).
+            'counts_daily_visitors' => (bool) $site->track_visitors,
             'raw_retention_days' => $retention('raw_retention_days'),
             'stats_retention_days' => $retention('stats_retention_days'),
         ];

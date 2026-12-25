@@ -13,6 +13,7 @@
 
 namespace App\Console\Commands;
 
+use App\Analytics\Ingestion\VisitorCounter;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\ReportCache;
 use Illuminate\Console\Command;
@@ -41,6 +42,8 @@ class PruneEventValues extends Command
         foreach ($orders->groupBy('website_id') as $site => $rows) {
             DB::table('event_order_ids')->where('website_id', $site)->whereIn('order_hash', $rows->pluck('order_hash'))->delete();
         }
+
+        VisitorCounter::forgetWhenIdle();
 
         // Same cutoff and same guard as the other statistics: a pending event can still land in an old day.
         $cutoff = now('UTC')->subDays($health->retentionDays('stats_retention_days') + 1)->toDateString();

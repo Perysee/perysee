@@ -43,7 +43,7 @@ final class ContinuityLog
 
     public const SCOPES = ['all', 'sessions', 'pageviews', 'events', 'goals', 'segments'];
 
-    public const KINDS = ['tracking_mode', 'consent', 'allowed_domains', 'excluded_paths', 'blocked_referrers', 'currency', 'timezone', 'retention_change', 'retention_purge', 'storage_tier', 'core_version', 'tracker_version', 'rebuild', 'measurement_start', 'auto_outbound', 'auto_downloads', 'auto_not_found', 'auto_forms', 'auto_errors', 'auto_search'];
+    public const KINDS = ['tracking_mode', 'consent', 'allowed_domains', 'excluded_paths', 'blocked_referrers', 'currency', 'timezone', 'retention_change', 'retention_purge', 'storage_tier', 'core_version', 'tracker_version', 'rebuild', 'measurement_start', 'auto_outbound', 'auto_downloads', 'auto_not_found', 'auto_forms', 'auto_errors', 'auto_search', 'daily_visitors'];
 
     /** Days an entry is kept (the statistics retention default), and the rows kept per site or for the instance. */
     public const RETENTION_DAYS = 1095;
@@ -72,6 +72,7 @@ final class ContinuityLog
         'track_404' => ['auto_not_found', 'events'],
         'track_forms' => ['auto_forms', 'events'],
         'track_errors' => ['auto_errors', 'events'],
+        'track_visitors' => ['daily_visitors', 'all'],
         'search_params' => ['auto_search', 'events'],
     ];
 
@@ -262,7 +263,7 @@ final class ContinuityLog
     private function normalise(string $field, mixed $value): mixed
     {
         return match ($field) {
-            'consent_required', 'track_outbound', 'track_downloads', 'track_404', 'track_forms', 'track_errors' => (bool) $value,
+            'consent_required', 'track_outbound', 'track_downloads', 'track_404', 'track_forms', 'track_errors', 'track_visitors' => (bool) $value,
             'allowed_domains', 'excluded_paths', 'blocked_referrers' => $this->set($value),
             default => $value === null ? null : (string) $value,
         };
