@@ -50,6 +50,8 @@ final class SiteTables
         'stats_vital_daily' => ['stat_date', 'path_hash'],
         'js_error_states' => ['error_hash'],
         'stats_crawler_daily' => ['stat_date', 'row_hash'],
+        'visitor_seen' => ['stat_date', 'visitor_hash'],
+        'stats_visitor_daily' => ['stat_date'],
         'stats_reading_daily' => ['stat_date', 'path_hash'],
         'event_order_ids' => ['order_hash'],
         'collection_diagnostics' => ['bucket_start', 'cause'],

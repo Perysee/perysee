@@ -23,6 +23,7 @@ use App\Analytics\Reporting\ReadingReports;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\ReportSections;
+use App\Analytics\Reporting\VisitorReports;
 use App\Analytics\Reporting\VitalReports;
 use App\Http\Api\ApiError;
 use App\Http\Api\ApiScopes;
@@ -63,6 +64,9 @@ class ReportController extends Controller
         $bounce = app(BounceReports::class)->report($site, $period);
         if ($bounce['rate'] !== null) {
             $data['bounce_rate'] = $bounce['rate'];
+        }
+        if ($visitors = app(VisitorReports::class)->report($site, $period)) {
+            $data['visitors'] = $visitors['total'];
         }
         if ($period['compare'] === 'previous') {
             $data['comparison'] = $this->presenter->apiComparisonOf($this->reports->comparison($site, $period, $overview));

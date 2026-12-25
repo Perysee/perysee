@@ -14,6 +14,7 @@ import { useForm, usePage } from "@inertiajs/vue3";
 import SettingsSection from "./ui/SettingsSection.vue";
 
 const ERRORS_HELP = "Event js_error with the message of an error and the file and line, at most five per page. Addresses, e-mails and long numbers are removed from the message; no stack trace is read.";
+const VISITORS_HELP = "Counts visitors per day without a cookie: the address and browser are hashed with a salt destroyed every day. This still processes personal data; check what your privacy notice and consent say.";
 const READING_HELP = "Time each page stays on screen and how far down it is seen, added to daily counters. No event is stored.";
 const VITALS_HELP = "Loading, reaction and stability of each page, graded in the browser and added to daily counters. No event is stored; audience figures do not change.";
 const FORMS_HELP = "Events form_start, form_submit, form_error and form_abandon, with the name of the form and of the field, never what is typed. A form marked data-perysee-ignore, a password field and a search form are left alone.";
@@ -38,6 +39,7 @@ const form = useForm({
     track_errors: props.website.track_errors ?? false,
     track_vitals: props.website.track_vitals ?? false,
     track_reading: props.website.track_reading ?? false,
+    track_visitors: props.website.track_visitors ?? false,
     search_params: props.website.search_params || "",
     search_empty: props.website.search_empty || "",
 });
@@ -77,6 +79,7 @@ const submit = () =>
                 <UFormField name="track_downloads" :error="form.errors.track_downloads"><USwitch v-model="form.track_downloads" label="Downloads" description="Event download for PDF, ZIP, Office, CSV, MP3, MP4, DMG and EXE links, with the extension and the file name." /></UFormField>
                 <UFormField name="track_404" :error="form.errors.track_404"><USwitch v-model="form.track_404" label="Pages not found" description='Event not_found with the path, on pages that declare &lt;meta name="perysee:status" content="404"&gt;.' /></UFormField>
                 <UFormField name="track_errors" :error="form.errors.track_errors"><USwitch v-model="form.track_errors" label="JavaScript errors" :description="ERRORS_HELP" /></UFormField>
+                <UFormField name="track_visitors" :error="form.errors.track_visitors"><USwitch v-model="form.track_visitors" label="Daily visitors" :description="VISITORS_HELP" /></UFormField>
                 <UFormField name="track_reading" :error="form.errors.track_reading"><USwitch v-model="form.track_reading" label="Reading" :description="READING_HELP" /></UFormField>
                 <UFormField name="track_vitals" :error="form.errors.track_vitals"><USwitch v-model="form.track_vitals" label="Performance" :description="VITALS_HELP" /></UFormField>
                 <UFormField name="track_forms" :error="form.errors.track_forms"><USwitch v-model="form.track_forms" label="Forms" :description="FORMS_HELP" /></UFormField>

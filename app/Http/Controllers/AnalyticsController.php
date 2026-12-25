@@ -13,6 +13,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\Reporting\VisitorReports;
 use App\Analytics\Continuity\ContinuityLog;
 use App\Analytics\Reporting\Filters;
 use App\Analytics\Reporting\Reports;
@@ -98,10 +99,13 @@ class AnalyticsController extends Controller
                     fputcsv($stream, CsvSafe::row([$row['value'], $row['count']]), escape: '');
                 }
             } else {
-                fputcsv($stream, ['date', 'pageviews', 'custom_events', 'sessions_started', 'session_availability'], escape: '');
                 $daily = array_merge($period, ['granularity' => 'day']);
+                // Visitors of each day, for a site that counts them.
+                $visitors = app(VisitorReports::class)->report($website, $daily);
+                $byDay = $visitors === null ? null : array_column($visitors['series'], 'count', 'date');
+                fputcsv($stream, ['date', 'pageviews', 'custom_events', 'sessions_started', 'session_availability', ...($byDay === null ? [] : ['visitors'])], escape: '');
                 foreach ($reports->series($website, $daily) as $row) {
-                    fputcsv($stream, [$row['date'], $row['pageviews'], $row['custom_events'], $row['sessions'], $row['session_availability']], escape: '');
+                    fputcsv($stream, [$row['date'], $row['pageviews'], $row['custom_events'], $row['sessions'], $row['session_availability'], ...($byDay === null ? [] : [$byDay[$row['date']] ?? 0])], escape: '');
                 }
             }
             fclose($stream);

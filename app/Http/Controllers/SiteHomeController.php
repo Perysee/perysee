@@ -44,6 +44,8 @@ class SiteHomeController extends Controller
             app(RowTrends::class)->seed($website, $period, $comparison);
         }
         $props = ['website' => $website, 'period' => $period, 'report' => $report, 'series' => $series, 'continuity' => $reports->continuity($website, $period), 'moduleMarkers' => app(ModuleExtensions::class)->markers($website, $period['from'], $period['to'])] + $home->tiles($website, $period) + $sections->traffic($website, $period, $report, $series);
+        // Behind an undeclared proxy every visitor has the same address.
+        $props['proxyWarning'] = $website->track_visitors && InstanceHealthController::undeclaredProxy($request) !== null;
         $props['signals'] = app(HealthSignals::class)->for($website);
         if ($comparison !== null) {
             $props['comparison'] = $comparison;

@@ -721,7 +721,11 @@ button.sb-site:hover {
     border-bottom: 1px solid var(--line);
 }
 .strip-cell {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    text-align: left;
     padding: 16px 20px 14px;
     border-right: 1px solid var(--line);
     background: var(--soft);

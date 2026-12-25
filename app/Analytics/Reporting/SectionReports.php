@@ -163,6 +163,7 @@ class SectionReports
         }
         $props += $this->traffic->props($site, $period, $report, $series);
         $props['bounce'] = app(BounceReports::class)->report($site, $period);
+        $props['visitors'] = app(VisitorReports::class)->report($site, $period);
         if ($withSources) {
             $props['worth'] = (new DaysAhead)($site, $period, $props['gap']);
         }
