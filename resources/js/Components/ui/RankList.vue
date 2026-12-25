@@ -17,7 +17,7 @@ import Sparkline from "./Sparkline.vue";
 // A ranking: a soft bar behind each row, as long as the row is against the first. No notch, radius 5.
 const props = defineProps({
     rows: { type: Array, required: true },
-    // row: { label, value, share?, change?, series?, href?, color? }
+    // row: { label, value, share?, change?, series?, href?, color?, extra? }
     valueKey: { type: String, default: "value" },
     format: { type: Function, default: null },
     dots: { type: Boolean, default: false },
@@ -38,7 +38,8 @@ const width = (row) => `${Math.max(2, ((row[props.valueKey] ?? 0) / top.value) *
                 <i v-if="dots" class="rank-dot" :style="{ background: row.color }" />
                 <span class="rank-label" :title="row.label">{{ row.label }}</span>
                 <Sparkline v-if="sparks && row.series" class="rank-spark" :values="row.series" :max="shared" tone="ghost" />
-                <b class="rank-value">{{ shown(row) }}</b>
+                <small v-if="row.extra" class="relative ml-auto whitespace-nowrap text-muted">{{ row.extra }}</small>
+                <b class="rank-value" :class="{ '!ml-0': row.extra }">{{ shown(row) }}</b>
                 <span class="rank-change"><Delta :value="row.change ?? null" /></span>
                 <span v-if="row.action" class="rank-action" aria-hidden="true">{{ row.action }}</span>
             </component>

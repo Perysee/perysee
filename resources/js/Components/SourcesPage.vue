@@ -24,7 +24,7 @@ import { count } from "../format.mjs";
 import { filterHref } from "../report-links.mjs";
 
 // Sources: the six channels on one scale, then every source with its line, its views and its change.
-const props = defineProps(["website", "siteLinks", "period", "today", "channels", "whatGrew", "dimensionReport", "days", "worth", "section"]);
+const props = defineProps(["website", "siteLinks", "period", "today", "channels", "whatGrew", "dimensionReport", "days", "worth", "section", "bounce"]);
 const page = usePage();
 const rows = computed(() => props.dimensionReport?.data ?? []);
 const peak = computed(() => Math.max(1, ...rows.value.flatMap((row) => row.series ?? [])));
@@ -32,6 +32,7 @@ const href = (row) => filterHref(page.props.currentUrl ?? page.url, page.url, pr
 const label = (row) => (row.category === "direct" ? "Direct" : (row.label ?? row.value));
 const grew = computed(() => (props.whatGrew ?? []).map((row) => ({ label: row.value === "Direct" ? "Direct" : (row.label ?? row.value), value: row.gain, format: (item) => count(item.value) })));
 const worthAction = computed(() => (props.worth?.action ? { label: props.worth.action.label, href: props.worth.action.url } : null));
+const bounces = computed(() => Object.keys(props.bounce?.sources ?? {}).length > 0);
 const span = computed(() => `${props.days?.length ?? 0} days`);
 </script>
 <template>
@@ -50,6 +51,7 @@ const span = computed(() => `${props.days?.length ?? 0} days`);
                             <th scope="col">Type</th>
                             <th v-if="rows[0]?.series" scope="col" class="col-spark">{{ span }}</th>
                             <th scope="col" class="is-num">Views</th>
+                            <th v-if="bounces" scope="col" class="is-num">Bounce</th>
                             <th scope="col" class="is-num">Change</th>
                         </tr>
                     </thead>
@@ -59,6 +61,7 @@ const span = computed(() => `${props.days?.length ?? 0} days`);
                             <td class="is-dim">{{ row.channelLabel }}</td>
                             <td v-if="rows[0]?.series" class="col-spark"><Sparkline v-if="row.series" :values="row.series" :max="peak" :width="150" :label="`${label(row)}, day by day`" /></td>
                             <td class="is-num">{{ count(row.count) }}</td>
+                            <td v-if="bounces" class="is-num">{{ bounce.sources[row.value] === undefined ? "—" : `${bounce.sources[row.value]} %` }}</td>
                             <td class="is-num"><Delta :value="row.change ?? null" /></td>
                         </tr>
                     </tbody>

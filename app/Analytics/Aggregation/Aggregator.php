@@ -186,9 +186,10 @@ class Aggregator
                     // new session in the same row; anything else that arrives for it changes nothing more.
                     $resumed = $session && $session->closed_at !== null && $event->event_type === 1
                         && $received->gt(Carbon::parse($session->last_seen_at)->addMinutes(SessionCloser::IDLE_MINUTES));
+                    $from = $event->event_type === 1 && $event->dimensions_available ? ($event->source_value ?? ($event->referrer_host ?: 'Direct')) : null;
                     if ($event->event_type === 1 && (! $session || $resumed)) {
                         $measured[$slot] = (object) ['website_id' => $site->id, 'session_key' => $event->session_key, 'first_seen_at' => $event->received_at, 'last_seen_at' => $event->received_at,
-                            'entry_path' => $event->path, 'last_path' => $event->path, 'pageviews' => 1, 'named_events' => 0, 'closed_at' => null];
+                            'entry_path' => $event->path, 'entry_source' => $from, 'last_path' => $event->path, 'pageviews' => 1, 'named_events' => 0, 'closed_at' => null];
                         $touched[$slot] = true;
                         $this->sessionDelta($sessionDeltas, $site->id, $date, $hour, 1);
                         $dimensions->add($site->id, $date, 'entry_path', $event->path);
@@ -205,6 +206,7 @@ class Aggregator
                                 $session->entry_path = $event->path;
                             }
                             $session->first_seen_at = $event->received_at;
+                            $session->entry_source = $from;
                         }
                         if (! $received->lt(Carbon::parse($session->last_seen_at))) {
                             $session->last_seen_at = $event->received_at;
@@ -279,7 +281,7 @@ class Aggregator
     {
         $rows = array_map(fn (string $slot): array => (array) $measured[$slot], array_keys($touched));
         foreach (array_chunk($rows, 200) as $chunk) {
-            DB::table('measured_sessions')->upsert($chunk, ['website_id', 'session_key'], ['first_seen_at', 'last_seen_at', 'entry_path', 'last_path', 'pageviews', 'named_events', 'closed_at']);
+            DB::table('measured_sessions')->upsert($chunk, ['website_id', 'session_key'], ['first_seen_at', 'last_seen_at', 'entry_path', 'entry_source', 'last_path', 'pageviews', 'named_events', 'closed_at']);
         }
     }
 
