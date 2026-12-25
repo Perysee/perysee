@@ -4,6 +4,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Added
+
+- The bounce rate of a site that measures sessions: on the home and the traffic report, per entry page and per source, and in the API.
+
 ## [0.32.0] - 2026-12-25
 
 > Reading, AI crawlers, monthly goal targets and a filter for unwanted traffic.

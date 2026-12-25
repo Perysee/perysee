@@ -27,7 +27,7 @@ import { count, ratio } from "../format.mjs";
 import { worthLegend } from "../charts/worth.mjs";
 import { queryUrl } from "../interface-query.mjs";
 
-const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "countries", "countryCount", "funnels", "topPages", "channels", "pagesPerSession", "worth", "moduleMarkers", "gettingStarted", "snippet", "filtered", "signals"]);
+const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "countries", "countryCount", "funnels", "topPages", "channels", "pagesPerSession", "worth", "moduleMarkers", "gettingStarted", "snippet", "filtered", "signals", "bounce"]);
 const page = usePage();
 const to = (url) => queryUrl(url, { from: props.period.from, to: props.period.to });
 const subject = computed(() => {
@@ -58,7 +58,7 @@ const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: r
     </ReportFrame>
     <ReportFrame v-else-if="filtered" title="Home" :period="period" :today="today" :site-links="siteLinks">
         <template #main>
-            <HeadlineChart :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" :all-views="filtered.allViews" :subject="subject" />
+            <HeadlineChart :bounce="filtered ? null : bounce" :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" :all-views="filtered.allViews" :subject="subject" />
             <section class="sect is-last" aria-label="Pages they read">
                 <SectionTitle title="Pages they read" />
                 <table v-if="topPages.length" class="dtable">
@@ -79,7 +79,7 @@ const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: r
     </ReportFrame>
     <ReportFrame v-else title="Home" :period="period" :today="today" :site-links="siteLinks">
         <template #main>
-            <HeadlineChart :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" />
+            <HeadlineChart :bounce="filtered ? null : bounce" :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" />
             <section class="sect is-last" aria-label="Countries">
                 <SectionTitle title="Where they are">
                     <template #meta>{{ countryCount }} {{ countryCount === 1 ? "country" : "countries" }}</template>

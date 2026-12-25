@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Ajouté
+
+- Le taux de rebond d’un site qui mesure les sessions : sur l’accueil et le trafic, par page d’entrée et par source, et dans l’API.
+
 ## [0.32.0] - 2026-12-25
 
 > Lecture des pages, robots d’IA, objectifs chiffrés et filtre du trafic parasite.

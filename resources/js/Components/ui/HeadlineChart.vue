@@ -31,29 +31,41 @@ const props = defineProps({
     // A filtered report: all the views of the period without the filter, and what the filter is about.
     allViews: { type: Number, default: null },
     subject: { type: String, default: "" },
+    // The bounce rate of the period (sessions mode), from the sessions that ended.
+    bounce: { type: Object, default: null },
 });
 const metric = ref(props.initial);
-const names = { pageviews: "Pageviews", sessions: "Sessions", custom_events: "Events" };
-const units = { pageviews: ["views", "view"], sessions: ["sessions", "session"], custom_events: ["events", "event"] };
+const names = { pageviews: "Pageviews", sessions: "Sessions", custom_events: "Events", bounce: "Bounce rate" };
+const units = { pageviews: ["views", "view"], sessions: ["sessions", "session"], custom_events: ["events", "event"], bounce: ["%", "%"] };
 const waiting = computed(() => isWaiting(props.website));
 const site = computed(() => ({ ...props.website, tracking_url: props.siteLinks.tracking, verify_url: props.siteLinks.verify }));
 const metrics = computed(() => Object.fromEntries(siteMetrics(props.report, props.comparison ?? null).map((item) => [item.key, item])));
 const delta = (key) => (metrics.value[key]?.variation?.percent ? changeOf(props.report.totals[key], props.comparison?.totals?.[key]) : null);
 const note = (key) => (metrics.value[key]?.unavailable ? "Unavailable on this site" : metrics.value[key]?.variation?.percent ? "" : (metrics.value[key]?.variation?.reasonText ?? ""));
 const share = computed(() => (props.allViews ? { key: "share", label: "Share of all views", value: `${Math.round((props.report.totals.pageviews / props.allViews) * 100)}\u00a0%` } : null));
+const bounceNote = computed(() => {
+    const { rate, previous } = props.bounce ?? {};
+    if (rate === null || rate === undefined) return props.website.tracking_mode === "sessions" ? "No session has ended yet" : "Needs sessions mode";
+    if (previous === null || previous === undefined) return "Of the sessions that ended";
+
+    return `${rate > previous ? "+" : ""}${rate - previous} points on the period before`;
+});
+const bounceCell = computed(() => (props.bounce ? { key: "bounce", label: "Bounce rate", value: props.bounce.rate === null ? "Unavailable" : `${props.bounce.rate} %`, note: bounceNote.value } : null));
 const strip = computed(() =>
     [
         { key: "pageviews", label: "Pageviews", value: count(props.report.totals.pageviews), change: delta("pageviews"), note: note("pageviews") },
         { key: "sessions", label: "Sessions", value: count(props.report.totals.sessions), change: delta("sessions"), note: note("sessions") },
         { key: "pages", label: "Pages / session", value: ratio(props.pagesPerSession?.value ?? null), change: props.pagesPerSession?.percent_allowed ? (props.pagesPerSession.change ?? null) : null },
+        bounceCell.value,
         share.value ?? { key: "custom_events", label: "Events", value: count(props.report.totals.custom_events), change: delta("custom_events"), note: note("custom_events") },
-    ].map((item) => ({ ...item, selectable: !['pages', 'share'].includes(item.key) && !metrics.value[item.key]?.unavailable, active: item.key === metric.value })),
+    ].filter(Boolean).map((item) => ({ ...item, selectable: item.key === 'bounce' ? props.bounce.rate !== null && props.bounce.series.length > 1 : !['pages', 'share'].includes(item.key) && !metrics.value[item.key]?.unavailable, active: item.key === metric.value })),
 );
 const hourly = computed(() => props.period.granularity === "hour");
-const title = computed(() => (props.subject && metric.value === "pageviews" ? `Pageviews ${props.subject}` : `${names[metric.value]} per ${hourly.value ? "hour" : "day"}`));
-const dates = computed(() => props.series.map((point) => point.label ?? point.date));
-const values = computed(() => props.series.map((point) => point[metric.value]));
-const previous = computed(() => (props.comparison?.series?.length ? props.comparison.series.map((point) => point[metric.value]) : null));
+const bounced = computed(() => metric.value === "bounce");
+const title = computed(() => (props.subject && metric.value === "pageviews" ? `Pageviews ${props.subject}` : `${names[metric.value]} per ${hourly.value && !bounced.value ? "hour" : "day"}`));
+const dates = computed(() => (bounced.value ? props.bounce.series.map((point) => point.date) : props.series.map((point) => point.label ?? point.date)));
+const values = computed(() => (bounced.value ? props.bounce.series.map((point) => point.rate) : props.series.map((point) => point[metric.value])));
+const previous = computed(() => (!bounced.value && props.comparison?.series?.length ? props.comparison.series.map((point) => point[metric.value]) : null));
 </script>
 <template>
     <StatStrip :items="strip" @pick="metric = $event" />

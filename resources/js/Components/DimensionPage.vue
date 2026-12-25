@@ -21,7 +21,7 @@ import RankList from "./ui/RankList.vue";
 
 // The reports that rank one dimension: the pages people read (popular, entry, exit) and the devices they read on
 // (types, brands, browsers). A row filters the whole report on its value.
-const props = defineProps(["website", "siteLinks", "section", "report", "period", "today", "dimension", "dimensionReport", "technologyCoverage", "comparison"]);
+const props = defineProps(["website", "siteLinks", "section", "report", "period", "today", "dimension", "dimensionReport", "technologyCoverage", "comparison", "bounce"]);
 const page = usePage();
 const tabs = computed(() =>
     props.section === "pages"
@@ -48,6 +48,7 @@ const rows = computed(() =>
         label: props.section === "devices" ? describeClient(props.dimension, row.value).label : row.value,
         value: row.count,
         change: row.change ?? null,
+        extra: props.dimension === "entry_path" && props.bounce?.entries?.[row.value] !== undefined ? `${props.bounce.entries[row.value]} % bounce` : null,
         share: Math.round((row.count / total.value) * 1000) / 10,
         href: queryUrl(base.value, { ...query.value, ...selectFilter(page.url, props.dimension, row.value) }),
     })),
