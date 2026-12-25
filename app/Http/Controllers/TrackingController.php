@@ -13,6 +13,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\Ingestion\BlockedReferrers;
 use App\Analytics\Ingestion\CollectionRejected;
 use App\Analytics\Ingestion\CollectorHeaders;
 use App\Analytics\Ingestion\Dimensions;
@@ -113,6 +114,7 @@ class TrackingController extends Controller
                 CollectionRejected::if($site->consent_required && ! $data['consent'], RejectionCause::ConsentMissing, 403, $site);
                 CollectionRejected::unless($site->tracking_mode === $data['mode'], RejectionCause::ModeMismatch, 422, $site);
                 CollectionRejected::if($site->tracking_mode === 'sessions' ? empty($data['session']) : ! empty($data['session']), RejectionCause::ModeMismatch, 422, $site);
+                CollectionRejected::if(BlockedReferrers::matches($site, $data['ref'] ?? null), RejectionCause::ReferrerBlocked, 403, $site);
                 $path = $normalize($data['path']);
                 foreach ($site->excluded_paths ?? [] as $rule) {
                     CollectionRejected::if(str_ends_with($rule, '*') ? str_starts_with($path, substr($rule, 0, -1)) : $path === $rule, RejectionCause::PathExcluded, 403, $site);
@@ -269,6 +271,7 @@ class TrackingController extends Controller
                             CollectionRejected::if($site->consent_required && ! $data['consent'], RejectionCause::ConsentMissing, 403, $site);
                             CollectionRejected::unless($site->tracking_mode === $data['mode'], RejectionCause::ModeMismatch, 422, $site);
                             CollectionRejected::if($site->tracking_mode === 'sessions' ? empty($data['session']) : ! empty($data['session']), RejectionCause::ModeMismatch, 422, $site);
+                            CollectionRejected::if(BlockedReferrers::matches($site, $data['ref'] ?? null), RejectionCause::ReferrerBlocked, 403, $site);
                             $path = $normalize($data['path']);
                             foreach ($site->excluded_paths ?? [] as $rule) {
                                 CollectionRejected::if(str_ends_with($rule, '*') ? str_starts_with($path, substr($rule, 0, -1)) : $path === $rule, RejectionCause::PathExcluded, 403, $site);

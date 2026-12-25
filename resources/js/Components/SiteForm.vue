@@ -28,6 +28,7 @@ const form = useForm({
     timezone: props.website.timezone || "UTC",
     currency: props.website.currency || "",
     excluded_paths: (props.website.excluded_paths || []).join("\n"),
+    blocked_referrers: (props.website.blocked_referrers || []).join("\n"),
     tracking_mode: props.website.tracking_mode || "pageviews",
     consent_required: props.website.consent_required ?? true,
     track_outbound: props.website.track_outbound ?? false,
@@ -87,6 +88,7 @@ const submit = () =>
             <UFormField name="consent_required" :error="form.errors.consent_required"><USwitch v-model="form.consent_required" label="Require consent" description="Wait for consent before measurement. Recommended: no cookies does not automatically mean no consent." /></UFormField>
             <UAlert v-if="!form.consent_required" color="warning" variant="subtle" icon="i-tabler-shield-lock" title="Publisher assessment" description="You are choosing automatic measurement. Assess your audience, purposes and applicable rules. Country lookup does not decide whether consent is required." />
             <UFormField label="Excluded paths" name="excluded_paths" :error="form.errors.excluded_paths" help="One per line. A final * matches a prefix: /admin/*."><UTextarea v-model="form.excluded_paths" :rows="4" class="w-full" /></UFormField>
+            <UFormField label="Blocked referrers" name="blocked_referrers" :error="form.errors.blocked_referrers" help="One domain per line, subdomains included. Only the view that arrives from it is left out."><UTextarea v-model="form.blocked_referrers" :rows="3" class="w-full" /></UFormField>
         </SettingsSection>
         <UAlert v-if="Object.keys(form.errors).some((key) => key.includes('.'))" color="error" variant="subtle" :description="Object.values(form.errors).join(' ')" class="m-6" />
     </UForm>

@@ -220,3 +220,17 @@ for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
         assert.deepEqual(page.requests.filter(request => request.url.endsWith('/api/vitals')), []);
     });
 }
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+
+    test(`${file}: a browser set aside is no longer counted, until it asks to be again`, () => {
+        const ignored = browser(source, { required: false, path: '/?perysee=ignore' });
+        assert.deepEqual(ignored.sent(), []);
+        const later = browser(source, { required: false, local: ignored.local });
+        assert.deepEqual(later.sent(), []);
+        const back = browser(source, { required: false, local: ignored.local, path: '/?perysee=count' });
+        back.history.pushState({}, '', '/next');
+        assert.ok(back.sent().length > 0);
+    });
+}

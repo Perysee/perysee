@@ -26,7 +26,15 @@
     let allowed = !required;
     let given = false;
     let lastPath = null;
-    const blocked = () => navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || window.peryseeExclude === true;
+    // A browser its owner set aside: ?perysee=ignore keeps it out of the figures, ?perysee=count brings it back.
+    let ignored = false;
+    try {
+        const choice = new URL(location.href).searchParams.get('perysee');
+        if (choice === 'ignore') window.localStorage.setItem('perysee_ignore', '1');
+        if (choice === 'count') window.localStorage.removeItem('perysee_ignore');
+        ignored = window.localStorage.getItem('perysee_ignore') === '1';
+    } catch (_) { /* Without storage the choice cannot be kept. */ }
+    const blocked = () => ignored || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || window.peryseeExclude === true;
     const normalize = value => {
         let path = String(value).split(/[?#]/)[0];
         try { path = decodeURIComponent(path); } catch (_) { /* Keep invalid escapes as literal text. */ }

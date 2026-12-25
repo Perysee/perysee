@@ -149,6 +149,10 @@ window.lueur.push(['track', 'signup']);</code></pre>
                         {{ website.allowed_domains.join(", ") }}
                     </dd>
                 </div>
+                <div class="col-span-full">
+                    <dt class="text-muted">Your own visits</dt>
+                    <dd class="mt-1">Open <a class="underline break-all" :href="`https://${website.domain}/?perysee=ignore`" target="_blank" rel="noopener noreferrer">https://{{ website.domain }}/?perysee=ignore</a> once in a browser to stop counting it, and <code>?perysee=count</code> to count it again.</dd>
+                </div>
                 <div>
                     <dt class="text-muted">Automatic tracking</dt>
                     <dd class="mt-1">

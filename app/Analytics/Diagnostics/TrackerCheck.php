@@ -29,7 +29,7 @@ class TrackerCheck
     public const COUNT_CAP = 10000;
 
     /** Order of importance when several causes are present. */
-    private const PRIORITY = ['domain_not_allowed', 'unknown_site', 'consent_missing', 'mode_mismatch', 'invalid_payload', 'quota', 'path_excluded'];
+    private const PRIORITY = ['domain_not_allowed', 'unknown_site', 'consent_missing', 'mode_mismatch', 'invalid_payload', 'quota', 'path_excluded', 'referrer_blocked'];
 
     /** @return array<string, mixed> */
     public function for(Website $site): array
@@ -107,7 +107,7 @@ class TrackerCheck
         foreach ($check['rejections'] as $rejection) {
             $text = $texts[$rejection['cause']];
             // Refusals next to accepted events are a nuisance to look at; with none accepted they are the answer.
-            $level = $rejection['cause'] === 'path_excluded' || $rejection['approximate'] ? 'info' : ($receiving ? 'warning' : 'error');
+            $level = in_array($rejection['cause'], ['path_excluded', 'referrer_blocked'], true) || $rejection['approximate'] ? 'info' : ($receiving ? 'warning' : 'error');
             $host = $rejection['host'];
             $out[] = ['code' => $rejection['cause'], 'level' => $level, 'title' => $text[0], 'message' => $this->fill($text[1], $host), 'action' => $this->fill($text[2], $host), 'hits' => $rejection['hits'], 'host' => $host];
         }
@@ -147,6 +147,7 @@ class TrackerCheck
             'invalid_payload' => ['Some sends are not valid', 'Some sends were refused because of their size, format or fields.', 'Reinstall the exact snippet shown on the tracking setup page. Avoid editing it by hand, and clear any cached copy of an older script.'],
             'quota' => ['The request limit was reached', 'The limit of 120 requests per minute for one address was reached, and the events beyond it were not stored.', 'If this is not a legitimate burst, check that no script loops. Otherwise nothing needs to change.'],
             'path_excluded' => ['Some pages are excluded by your rules', 'Pages matching the excluded paths of this site were received and ignored on purpose.', 'Information only. Review the excluded paths in the site settings if this is not intended.'],
+            'referrer_blocked' => ['Some views are refused by your referrer list', 'Views coming from a blocked referrer were received and ignored on purpose.', 'Information only. Review the blocked referrers in the site settings if this is not intended.'],
             'waiting' => ['Nothing has reached the collector yet', 'No event and no refusal has been received for this site. The script is probably not loaded, or something blocks it before it can send.', 'Check that the snippet is in the head of the published page, clear the page and CDN caches, then use "Test now". An ad blocker, or a Do Not Track or Global Privacy Control setting, also stops the script.'],
             'waiting_sessions' => ['Nothing has reached the collector yet', 'This site measures sessions, which needs a cookie: when the browser refuses it, nothing is sent. No event and no refusal has been received yet.', 'Accept cookies for this site while testing, or switch the site to pageviews without a cookie in the site settings. Also check that the snippet is on the published page and caches are cleared.'],
             'probe_only' => ['The collector answers, your site does not', 'The test reached the collector, but no real event has arrived since.', 'The collector and the database work. Check the domain, the page cache, the consent banner and ad blockers on the real page, then browse it and reload this page.'],
