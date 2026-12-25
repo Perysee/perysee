@@ -274,6 +274,15 @@
                           "items": {
                             "type": "object"
                           }
+                        },
+                        "previous": {
+                          "type": "object"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
                         }
                       }
                     }
@@ -363,6 +372,44 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "hash": {
+                                "type": "string"
+                              },
+                              "new": {
+                                "type": "boolean"
+                              },
+                              "resolved": {
+                                "type": "boolean"
+                              },
+                              "pageCounts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object"
+                                }
+                              },
+                              "browserCounts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": "integer"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "date": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer"
                               }
                             }
                           }
@@ -433,6 +480,23 @@
                                 "type": "string"
                               },
                               "source": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": "integer"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "date": {
                                 "type": "string"
                               },
                               "count": {

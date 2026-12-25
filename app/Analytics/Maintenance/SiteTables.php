@@ -48,6 +48,7 @@ final class SiteTables
         'stats_broken_link_daily' => ['stat_date', 'link_hash'],
         'stats_js_error_daily' => ['stat_date', 'row_hash'],
         'stats_vital_daily' => ['stat_date', 'path_hash'],
+        'js_error_states' => ['error_hash'],
         'event_order_ids' => ['order_hash'],
         'collection_diagnostics' => ['bucket_start', 'cause'],
         'continuity_log' => ['id'],

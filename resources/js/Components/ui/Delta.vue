@@ -13,9 +13,9 @@ import { computed } from "vue";
 import { signedPercent } from "../../format.mjs";
 
 // A change between two periods: green up, red down, and always its sign, so the colour is never the only signal.
-const props = defineProps({ value: { type: Number, default: null } });
+const props = defineProps({ value: { type: Number, default: null }, inverse: Boolean });
 const text = computed(() => signedPercent(props.value));
 </script>
 <template>
-    <span v-if="text" class="delta" :class="value > 0 ? 'is-up' : value < 0 ? 'is-down' : ''">{{ text }}</span>
+    <span v-if="text" class="delta" :class="value === 0 || value === null ? '' : value > 0 !== inverse ? 'is-up' : 'is-down'">{{ text }}</span>
 </template>

@@ -32,7 +32,7 @@ class RestrictPortalUsers
         'sites.index', 'sites.show', 'sites.overview', 'sites.section', 'sites.emails', 'sites.email-links', 'sites.api', 'sites.api.recent', 'sites.filter-options',
         'sites.favicon', 'sites.export', 'sites.goals.index', 'sites.goals.show', 'sites.goals.api', 'sites.goals.export',
         'sites.funnels.index', 'sites.funnels.show', 'sites.funnels.calculate', 'sites.journeys', 'sites.journeys.calculate',
-        'sites.journeys.status', 'sites.journeys.export', 'sites.events.properties.*', 'sites.broken-links', 'sites.broken-links.export', 'sites.errors', 'sites.errors.export', 'sites.performance', 'sites.team.leave',
+        'sites.journeys.status', 'sites.journeys.export', 'sites.events.properties.*', 'sites.broken-links', 'sites.broken-links.export', 'sites.errors', 'sites.errors.export', 'sites.performance', 'sites.performance.export', 'sites.team.leave',
         // Public pages of modules, such as the unsubscribe link of a report.
         '*.public.*',
     ];

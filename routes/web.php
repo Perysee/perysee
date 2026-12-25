@@ -27,10 +27,10 @@ use App\Http\Controllers\GoalController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InstallationController;
 use App\Http\Controllers\InstanceHealthController;
-use App\Http\Controllers\JsErrorController;
 use App\Http\Controllers\InstanceSecurityController;
 use App\Http\Controllers\InstanceUpdateController;
 use App\Http\Controllers\InvitationAcceptanceController;
+use App\Http\Controllers\JsErrorController;
 use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\MailSettingsController;
 use App\Http\Controllers\ModuleAssetController;
@@ -115,6 +115,8 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/errors', [JsErrorController::class, 'index'])->name('sites.errors');
         Route::get('/sites/{website}/errors/export', [JsErrorController::class, 'export'])->name('sites.errors.export');
         Route::get('/sites/{website}/performance', [PerformanceController::class, 'index'])->name('sites.performance');
+        Route::get('/sites/{website}/performance/export', [PerformanceController::class, 'export'])->name('sites.performance.export');
+        Route::post('/sites/{website}/errors/resolve', [JsErrorController::class, 'resolve'])->name('sites.errors.resolve');
         // Event values: the event > property report.
         Route::get('/sites/{website}/events/properties', [EventPropertyController::class, 'index'])->name('sites.events.properties.index');
         Route::get('/sites/{website}/events/properties/export', [EventPropertyController::class, 'export'])->name('sites.events.properties.export');

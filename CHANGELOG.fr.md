@@ -4,6 +4,14 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Modifié
+
+- Les badges sont partout des pastilles douces : un fond teinté et un point pour l’état, sans contour.
+- Liens cassés, Erreurs et Performance s’ouvrent sur un total, son évolution sur la période précédente et une courbe par jour. Un clic sur une ligne ouvre son détail.
+- Erreurs : les nouvelles sont signalées, la première apparition est affichée, et une erreur peut être marquée résolue ; elle revient si elle se reproduit.
+- Performance : les pages les plus lentes viennent en premier, chaque mesure montre son évolution et un conseil, et le rapport s’exporte en CSV.
+- L’accueil d’un site liste les nouvelles erreurs, les nouveaux liens cassés et les pages ralenties des sept derniers jours.
+
 ## [0.31.0] - 2026-12-24
 
 > Liens cassés, erreurs JavaScript et Web Vitals.

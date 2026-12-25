@@ -14,6 +14,28 @@ import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import ui from "@nuxt/ui/vite";
 import theme from "./resources/js/brand-theme.json" with { type: "json" };
+// A soft pill: a tint of the state, plain text, and a dot with a halo. No border. A badge with an icon keeps the
+// icon instead of the dot, and a neutral one is a grey tag.
+const badge = {
+    slots: { base: "font-medium tracking-tight" },
+    variants: {
+        size: {
+            xs: { base: "text-[11px]/4 h-[18px] px-2 py-0 gap-1.5 rounded-full" },
+            sm: { base: "text-[11px]/4 h-5 px-2 py-0 gap-1.5 rounded-full" },
+            md: { base: "text-xs/4 h-6 px-2.5 py-0 gap-1.5 rounded-full" },
+        },
+    },
+    compoundVariants: [
+        { variant: ["subtle", "soft", "outline"], class: "text-highlighted ring-0 before:mx-0.5 before:size-1.5 before:shrink-0 before:rounded-full before:ring-[3px] has-[[data-slot=leadingIcon]]:before:hidden" },
+        { color: "primary", variant: ["subtle", "soft", "outline"], class: "bg-primary/10 before:bg-primary before:ring-primary/20" },
+        { color: "secondary", variant: ["subtle", "soft", "outline"], class: "bg-secondary/10 before:bg-secondary before:ring-secondary/20" },
+        { color: "success", variant: ["subtle", "soft", "outline"], class: "bg-success/10 before:bg-success before:ring-success/20" },
+        { color: "info", variant: ["subtle", "soft", "outline"], class: "bg-info/10 before:bg-info before:ring-info/20" },
+        { color: "warning", variant: ["subtle", "soft", "outline"], class: "bg-warning/10 before:bg-warning before:ring-warning/20" },
+        { color: "error", variant: ["subtle", "soft", "outline"], class: "bg-error/10 before:bg-error before:ring-error/20" },
+        { color: "neutral", variant: ["subtle", "soft", "outline"], class: "bg-accented/60 text-muted before:hidden" },
+    ],
+};
 export default defineConfig({
     plugins: [
         laravel({
@@ -32,6 +54,7 @@ export default defineConfig({
             ui: {
                 colors: theme.colors,
                 ...theme.components,
+                badge,
                 card: {
                     ...theme.components.card,
                     defaultVariants: {
