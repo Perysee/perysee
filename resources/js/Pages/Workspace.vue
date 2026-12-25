@@ -85,6 +85,7 @@ const BrokenLinksPage = lazyScreen(() => import("../Components/BrokenLinksPage.v
 const ErrorsPage = lazyScreen(() => import("../Components/ErrorsPage.vue"));
 const PerformancePage = lazyScreen(() => import("../Components/PerformancePage.vue"));
 const ReadingPage = lazyScreen(() => import("../Components/ReadingPage.vue"));
+const CrawlersPage = lazyScreen(() => import("../Components/CrawlersPage.vue"));
 const page = usePage();
 const p = computed(() => page.props);
 const failedModuleFiles = ref([]);
@@ -192,6 +193,7 @@ const skeletonTitle = computed(() => ({ "": "Home", overview: "Traffic" })[targe
         <ErrorsPage v-else-if="p.screen === 'sites.errors'" v-bind="p" />
         <PerformancePage v-else-if="p.screen === 'sites.performance'" v-bind="p" />
         <ReadingPage v-else-if="p.screen === 'sites.reading'" v-bind="p" />
+        <CrawlersPage v-else-if="p.screen === 'sites.crawlers'" v-bind="p" />
         <HealthPage v-else-if="p.screen === 'health'" v-bind="p" />
         <DataStoragePage v-else-if="p.screen === 'settings.data'" v-bind="p" />
         <UpdatesPage v-else-if="p.screen === 'settings.updates'" v-bind="p" />

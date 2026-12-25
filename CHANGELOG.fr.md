@@ -6,6 +6,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Ajouté
 
+- Un rapport Robots IA : quels robots des services d’IA lisent vos pages, comptés côté serveur par l’extension WordPress.
 - Trafic parasite : ouvrez votre site avec ?perysee=ignore pour ne plus compter votre navigateur, et listez les référents à refuser dans les réglages du site.
 - Un objectif chiffré par mois sur un objectif : ce qui est fait, l’écart avec le rythme régulier et la fin de mois projetée.
 - Liens cassés, Erreurs et Performance reprennent le cadre des autres rapports : boutons de période, bandeau de chiffres, courbe et colonne latérale.

@@ -37,6 +37,7 @@ export const sectionGroups = [
             { key: "errors", description: "JavaScript errors your visitors met", label: "Errors", icon: "i-tabler-bug", keywords: ["javascript", "erreurs", "bugs", "exceptions", "console"] },
             { key: "performance", description: "Web Vitals on the devices of your visitors", label: "Performance", icon: "i-tabler-gauge", keywords: ["web vitals", "lcp", "inp", "cls", "vitesse", "speed", "lent"] },
             { key: "reading", description: "How long pages stay on screen and how far they are read", label: "Reading", icon: "i-tabler-book", keywords: ["lecture", "scroll", "temps", "time on page", "depth"] },
+            { key: "crawlers", description: "AI robots that read your pages", label: "AI crawlers", icon: "i-tabler-robot", keywords: ["robots", "bots", "gptbot", "claudebot", "perplexity", "ia"] },
             { key: "journeys", description: "The paths visitors take through the site", label: "Journeys", icon: "i-tabler-route", keywords: ["parcours", "paths", "flow", "sankey"] },
         ],
     },

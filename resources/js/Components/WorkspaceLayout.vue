@@ -79,6 +79,7 @@ const title = computed(
             "sites.errors": "Errors",
             "sites.performance": "Performance",
             "sites.reading": "Reading",
+            "sites.crawlers": "AI crawlers",
             dashboard: "Sites",
             health: "Health",
             "health.audit": "Configuration audit",
@@ -145,7 +146,7 @@ const sectionActive = (key) =>
             ? ["funnels", "funnel.report"].includes(p.value.screen)
             : key === "journeys"
               ? p.value.screen === "journeys"
-              : key === "emails" || key === "email-links" || key === "broken-links" || key === "errors" || key === "performance" || key === "reading"
+              : key === "emails" || key === "email-links" || key === "broken-links" || key === "errors" || key === "performance" || key === "reading" || key === "crawlers"
               ? p.value.screen === `sites.${key}`
               : p.value.screen === "sites.show" && (p.value.section || "overview") === key;
 const siteHome = computed(() =>

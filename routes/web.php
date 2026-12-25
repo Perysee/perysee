@@ -19,6 +19,7 @@ use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\ConfigurationAuditController;
 use App\Http\Controllers\ConnectController;
+use App\Http\Controllers\CrawlerController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EventPropertyController;
@@ -119,6 +120,8 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/performance', [PerformanceController::class, 'index'])->name('sites.performance');
         Route::get('/sites/{website}/performance/export', [PerformanceController::class, 'export'])->name('sites.performance.export');
         Route::get('/sites/{website}/reading', [ReadingController::class, 'index'])->name('sites.reading');
+        Route::get('/sites/{website}/crawlers', [CrawlerController::class, 'index'])->name('sites.crawlers');
+        Route::get('/sites/{website}/crawlers/export', [CrawlerController::class, 'export'])->name('sites.crawlers.export');
         Route::get('/sites/{website}/reading/export', [ReadingController::class, 'export'])->name('sites.reading.export');
         Route::post('/sites/{website}/errors/resolve', [JsErrorController::class, 'resolve'])->name('sites.errors.resolve');
         // Event values: the event > property report.

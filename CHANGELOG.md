@@ -6,6 +6,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Added
 
+- An AI crawlers report: which robots of AI services read your pages, counted by the WordPress plugin on the server.
 - Unwanted traffic: open your site with ?perysee=ignore to stop counting your browser, and list referrers to refuse in the site settings.
 - A monthly target on a goal: what is done, the gap with an even pace and where the month is heading.
 - Broken links, Errors and Performance now use the same frame as the other reports: period buttons, figures strip, curve and side column.

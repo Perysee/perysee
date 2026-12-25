@@ -12,6 +12,7 @@
  */
 
 use App\Http\Controllers\ConnectController;
+use App\Http\Controllers\CrawlCollectController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\PixelImageController;
 use App\Http\Controllers\TrackingController;
@@ -23,6 +24,8 @@ Route::post('/api/collect', [TrackingController::class, 'collect'])->name('track
 Route::options('/api/collect', [TrackingController::class, 'preflight'])->name('tracker.preflight');
 // Web Vitals: added to daily counters, never stored as events.
 Route::post('/api/vitals', VitalCollectController::class)->name('tracker.vitals');
+// Visits of AI robots, sent by the server of the site with its write key.
+Route::post('/api/crawls', CrawlCollectController::class)->name('tracker.crawls');
 // Tracking pixels (COL-13): an image where no script runs. Outside the web group, like the collector: no cookie.
 Route::get('/p/{token}.gif', PixelImageController::class)->name('tracker.pixel');
 // Read by the WordPress and PrestaShop plugins (server to server) with the public site key.
