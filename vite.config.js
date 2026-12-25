@@ -14,6 +14,27 @@ import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import ui from "@nuxt/ui/vite";
 import theme from "./resources/js/brand-theme.json" with { type: "json" };
+// A quiet pill: hairline edge, plain text, and the state as a dot. A badge with an icon keeps the icon instead.
+const badge = {
+    slots: { base: "font-medium" },
+    variants: {
+        size: {
+            xs: { base: "text-[11px]/4 px-2 py-0 gap-1.5 rounded-full" },
+            sm: { base: "text-[11px]/4 px-2 py-0.5 gap-1.5 rounded-full" },
+            md: { base: "text-xs/4 px-2.5 py-0.5 gap-1.5 rounded-full" },
+        },
+    },
+    compoundVariants: [
+        { variant: ["subtle", "soft", "outline"], class: "bg-default text-default ring ring-inset ring-default before:size-1.5 before:shrink-0 before:rounded-full has-[[data-slot=leadingIcon]]:before:hidden" },
+        { color: "primary", variant: ["subtle", "soft", "outline"], class: "before:bg-primary" },
+        { color: "secondary", variant: ["subtle", "soft", "outline"], class: "before:bg-secondary" },
+        { color: "success", variant: ["subtle", "soft", "outline"], class: "before:bg-success" },
+        { color: "info", variant: ["subtle", "soft", "outline"], class: "before:bg-info" },
+        { color: "warning", variant: ["subtle", "soft", "outline"], class: "before:bg-warning" },
+        { color: "error", variant: ["subtle", "soft", "outline"], class: "before:bg-error" },
+        { color: "neutral", variant: ["subtle", "soft", "outline"], class: "before:bg-inverted/30" },
+    ],
+};
 export default defineConfig({
     plugins: [
         laravel({
@@ -32,6 +53,7 @@ export default defineConfig({
             ui: {
                 colors: theme.colors,
                 ...theme.components,
+                badge,
                 card: {
                     ...theme.components.card,
                     defaultVariants: {

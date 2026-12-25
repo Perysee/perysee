@@ -14,10 +14,10 @@
 namespace App\Http\Controllers;
 
 use App\Analytics\Reporting\GettingStarted;
+use App\Analytics\Reporting\HealthSignals;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\RowTrends;
 use App\Analytics\Reporting\SectionReports;
-use App\Analytics\Reporting\HealthSignals;
 use App\Analytics\Reporting\SiteHome;
 use App\Http\Concerns\AppliesHomeDefaults;
 use App\Models\Website;
