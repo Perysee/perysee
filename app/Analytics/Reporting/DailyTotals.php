@@ -25,7 +25,7 @@ class DailyTotals
     public function __construct(private readonly PeriodResolver $periods) {}
 
     /**
-     * @return array{total: int, previous: int, series: list<array{date: string, count: int}>}
+     * @return array{total: int, previous: int, series: list<array{date: string, count: int}>, before: list<int>}
      */
     public function of(string $table, Website $site, array $period): array
     {
@@ -35,7 +35,7 @@ class DailyTotals
             ->mapWithKeys(fn (object $row): array => [substr((string) $row->stat_date, 0, 10) => (int) $row->total]);
         $series = array_map(fn (string $date): array => ['date' => $date, 'count' => $days[$date] ?? 0], self::days($period));
 
-        return ['total' => array_sum(array_column($series, 'count')), 'previous' => (int) $days->filter(fn (int $total, string $date): bool => $date < $period['from'])->sum(), 'series' => $series];
+        return ['total' => array_sum(array_column($series, 'count')), 'previous' => (int) $days->filter(fn (int $total, string $date): bool => $date < $period['from'])->sum(), 'series' => $series, 'before' => array_map(fn (string $date): int => $days[$date] ?? 0, self::days($previous))];
     }
 
     /**

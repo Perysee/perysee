@@ -4,6 +4,11 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Ajouté
+
+- Liens cassés, Erreurs et Performance reprennent le cadre des autres rapports : boutons de période, bandeau de chiffres, courbe et colonne latérale.
+- Un rapport Lecture : le temps passé à l’écran par page et jusqu’où elle est lue. Coupé par défaut, par site.
+
 ### Modifié
 
 - Les badges sont partout des pastilles douces : un fond teinté et un point pour l’état, sans contour.

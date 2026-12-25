@@ -37,6 +37,7 @@ use App\Http\Controllers\ModuleAssetController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\PixelController;
+use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\ShareLinkController;
 use App\Http\Controllers\SiteFaviconController;
 use App\Http\Controllers\SiteHomeController;
@@ -116,6 +117,8 @@ Route::middleware(EnsureInstalled::class)->group(function (): void {
         Route::get('/sites/{website}/errors/export', [JsErrorController::class, 'export'])->name('sites.errors.export');
         Route::get('/sites/{website}/performance', [PerformanceController::class, 'index'])->name('sites.performance');
         Route::get('/sites/{website}/performance/export', [PerformanceController::class, 'export'])->name('sites.performance.export');
+        Route::get('/sites/{website}/reading', [ReadingController::class, 'index'])->name('sites.reading');
+        Route::get('/sites/{website}/reading/export', [ReadingController::class, 'export'])->name('sites.reading.export');
         Route::post('/sites/{website}/errors/resolve', [JsErrorController::class, 'resolve'])->name('sites.errors.resolve');
         // Event values: the event > property report.
         Route::get('/sites/{website}/events/properties', [EventPropertyController::class, 'index'])->name('sites.events.properties.index');

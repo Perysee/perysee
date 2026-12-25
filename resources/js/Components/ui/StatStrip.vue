@@ -39,7 +39,7 @@ const columns = computed(() => ({ gridTemplateColumns: `repeat(${props.items.len
             <span class="strip-label">{{ item.label }}<i v-if="item.active" aria-hidden="true" /></span>
             <span class="strip-figure">
                 <b>{{ item.value }}</b>
-                <Delta :value="item.change ?? null" />
+                <Delta :value="item.change ?? null" :inverse="item.inverse" />
             </span>
             <small v-if="item.note">{{ item.note }}</small>
         </component>

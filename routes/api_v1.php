@@ -31,6 +31,7 @@ Route::prefix('api/v1')->name('api.v1.')->group(function (): void {
         Route::get('/broken-links', [ReportController::class, 'brokenLinks'])->name('broken-links');
         Route::get('/errors', [ReportController::class, 'errors'])->name('errors');
         Route::get('/performance', [ReportController::class, 'performance'])->name('performance');
+        Route::get('/reading', [ReportController::class, 'reading'])->name('reading');
         Route::get('/goals', [GoalController::class, 'index'])->name('goals');
         Route::get('/goals/{id}', [GoalController::class, 'show'])->name('goals.show');
         Route::get('/funnels', [FunnelController::class, 'index'])->name('funnels');

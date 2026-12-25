@@ -306,6 +306,84 @@
         }
       }
     },
+    "/reading": {
+      "get": {
+        "summary": "How the pages were read",
+        "description": "Loading (LCP), reaction (INP) and stability (CLS) graded on the devices of visitors, for the site and its 50 most measured pages. Needs the events scope and the tracking of performance.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/period"
+          },
+          {
+            "$ref": "#/components/parameters/from"
+          },
+          {
+            "$ref": "#/components/parameters/to"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Time on screen and depth reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "all": {
+                          "type": "object"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "period": {
+                          "type": "object"
+                        },
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "previous": {
+                          "type": "integer"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "before": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/errors": {
       "get": {
         "summary": "JavaScript errors",

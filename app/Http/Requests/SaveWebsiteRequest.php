@@ -67,6 +67,7 @@ class SaveWebsiteRequest extends FormRequest
             'track_forms' => ['sometimes', 'required', 'boolean'],
             'track_errors' => ['sometimes', 'required', 'boolean'],
             'track_vitals' => ['sometimes', 'required', 'boolean'],
+            'track_reading' => ['sometimes', 'required', 'boolean'],
             // The address parameters that carry a search term, as a list of at most 8 names; the selector of the page without result.
             'search_params' => ['sometimes', 'nullable', 'string', 'max:160', function (string $attribute, mixed $value, Closure $fail): void {
                 $names = explode(',', (string) $value);

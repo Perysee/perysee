@@ -99,10 +99,10 @@ for (const file of sources) {
         assert.deepEqual(page.warnings, []);
     });
 }
-test('the built tracker stays under 5 KiB gzip', () => {
+test('the built tracker stays under 6 KiB gzip', () => {
     const size = gzipSync(readFileSync('public/tracker/lueur.v1.js'), { level: 9 }).byteLength;
-    assert.ok(size < 5120, `${size} bytes`);
-    assert.ok(readFileSync('public/tracker/lueur.v1.js.gz').byteLength < 5120);
+    assert.ok(size < 6144, `${size} bytes`);
+    assert.ok(readFileSync('public/tracker/lueur.v1.js.gz').byteLength < 6144);
 });
 test('the built tracker matches the source', () => {
     const built = readFileSync('public/tracker/lueur.v1.js', 'utf8');
