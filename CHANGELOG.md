@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-25
+
 > Reading, AI crawlers, monthly goal targets and a filter for unwanted traffic.
 
 

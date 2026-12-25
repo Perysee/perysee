@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-25
+
 > Lecture des pages, robots d’IA, objectifs chiffrés et filtre du trafic parasite.
 
 ### Ajouté
