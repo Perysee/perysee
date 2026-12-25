@@ -23,6 +23,7 @@ enum RejectionCause: string
     case InvalidPayload = 'invalid_payload';
     case ModeMismatch = 'mode_mismatch';
     case PathExcluded = 'path_excluded';
+    case ReferrerBlocked = 'referrer_blocked';
     /** Not a rejection: a signed installation test reached the collector. */
     case ProbeOk = 'probe_ok';
 

@@ -43,6 +43,7 @@ const causeLabels = {
     invalid_payload: "Invalid send",
     quota: "Request limit reached",
     path_excluded: "Excluded page",
+    referrer_blocked: "Blocked referrer",
 };
 const when = (iso) =>
     iso

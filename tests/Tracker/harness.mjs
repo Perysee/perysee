@@ -31,7 +31,7 @@ export function storage({ throws = false } = {}) {
 
 export function browser(source, {
     mode = 'pageviews', required = true, jar = new Map(), signal = false, now = 100000000, queue = undefined, cookiesBlocked = false,
-    debug = false, headers = {}, respond = () => ({ status: 204 }), beacon = undefined, session = storage(), clock = null,
+    debug = false, headers = {}, respond = () => ({ status: 204 }), beacon = undefined, session = storage(), clock = null, local = storage(),
     attributes = {}, status = null, path = '/', present = [], referrer = undefined,
 } = {}) {
     let reads = 0, writes = 0;
@@ -84,6 +84,7 @@ export function browser(source, {
         setTimeout(callback, delay) { const id = nextTimer++; timers.push({ id, at: time.now + Math.max(0, delay || 0), callback }); return id; },
         clearTimeout(id) { const index = timers.findIndex(timer => timer.id === id); if (index >= 0) timers.splice(index, 1); },
     };
+    context.window.localStorage = local;
     if (session) Object.defineProperty(context.window, 'sessionStorage', { get() { if (session === 'blocked') throw new Error('SecurityError'); return session; } });
     // PerformanceObserver as far as lueur.js reads it: entries are given by page.perf(type, entries).
     const observers = {};
@@ -91,7 +92,7 @@ export function browser(source, {
     runInNewContext(source, context);
     const page = {
         context, document, history, jar, requests, warnings, timers, storage: session,
-        api: context.window.lueur,
+        api: context.window.lueur, local,
         perf(type, ...entries) { observers[type]?.({ getEntries: () => entries }); return page; },
         reads: () => reads, writes: () => writes,
         dispatch(name) { (listeners[name] ?? []).forEach(callback => callback()); },

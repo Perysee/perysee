@@ -47,6 +47,7 @@ const causeLabels = {
     mode_mismatch: "The measurement mode of the page differs from the site settings. Copy the snippet again.",
     invalid_payload: "Some sends were not valid. Update the plugin, or copy the snippet again.",
     quota: "The request limit was reached. Wait a minute and try again.",
+    referrer_blocked: "The page you came from is in the blocked referrers of this site.",
     path_excluded: "The page you opened is excluded in the site settings.",
 };
 const refused = computed(() => (status.value?.rejections ?? []).map((rejection) => causeLabels[rejection.cause]).filter(Boolean));
