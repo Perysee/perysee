@@ -4,6 +4,26 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-25
+
+> Lecture des pages, robots d’IA, objectifs chiffrés et filtre du trafic parasite.
+
+### Ajouté
+
+- Un rapport Robots IA : quels robots des services d’IA lisent vos pages, comptés côté serveur par l’extension WordPress.
+- Trafic parasite : ouvrez votre site avec ?perysee=ignore pour ne plus compter votre navigateur, et listez les référents à refuser dans les réglages du site.
+- Un objectif chiffré par mois sur un objectif : ce qui est fait, l’écart avec le rythme régulier et la fin de mois projetée.
+- Liens cassés, Erreurs et Performance reprennent le cadre des autres rapports : boutons de période, bandeau de chiffres, courbe et colonne latérale.
+- Un rapport Lecture : le temps passé à l’écran par page et jusqu’où elle est lue. Coupé par défaut, par site.
+
+### Modifié
+
+- Les badges sont partout des pastilles douces : un fond teinté et un point pour l’état, sans contour.
+- Liens cassés, Erreurs et Performance s’ouvrent sur un total, son évolution sur la période précédente et une courbe par jour. Un clic sur une ligne ouvre son détail.
+- Erreurs : les nouvelles sont signalées, la première apparition est affichée, et une erreur peut être marquée résolue ; elle revient si elle se reproduit.
+- Performance : les pages les plus lentes viennent en premier, chaque mesure montre son évolution et un conseil, et le rapport s’exporte en CSV.
+- L’accueil d’un site liste les nouvelles erreurs, les nouveaux liens cassés et les pages ralenties des sept derniers jours.
+
 ## [0.31.0] - 2026-12-24
 
 > Liens cassés, erreurs JavaScript et Web Vitals.

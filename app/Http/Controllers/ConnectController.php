@@ -13,6 +13,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\Ingestion\CrawlerStats;
 use App\Analytics\Reporting\ReportSections;
 use App\Models\ApiToken;
 use App\Models\User;
@@ -85,7 +86,7 @@ class ConnectController extends Controller
         [, $secret] = ApiToken::issue($site, $user, $label, ReportSections::WORDPRESS, (int) config('perysee.api.default_rate', 60), $days ? now()->addDays((int) $days) : null);
         AccessLog::record(AccessLog::PLUGIN_CONNECTED, $user, $request, ['site_id' => $site->id, 'host' => $grant['host']]);
 
-        return response()->json(['site_id' => $site->public_id, 'name' => $site->name, 'domain' => $site->domain, 'token' => $secret])->header('Cache-Control', 'no-store');
+        return response()->json(['site_id' => $site->public_id, 'name' => $site->name, 'domain' => $site->domain, 'token' => $secret, 'crawl_key' => app(CrawlerStats::class)->issueKey($site)])->header('Cache-Control', 'no-store');
     }
 
     /** @return array{0: array{return: string, state: string, challenge: string}, 1: string} */

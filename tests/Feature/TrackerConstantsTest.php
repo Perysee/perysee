@@ -64,7 +64,11 @@ class TrackerConstantsTest extends TestCase
         $script = $this->script();
 
         // sessionStorage belongs to one origin and one tab; the key is the per-site name of the cookie.
-        $this->assertStringNotContainsString('localStorage', $script);
+        // localStorage outlives the tab: it holds one flag without identifier, written only when the visitor opens
+        // ?perysee=ignore on the site, and removed by ?perysee=count.
+        $this->assertSame(1, substr_count($script, 'localStorage.setItem('), 'One place writes the local storage.');
+        $this->assertStringContainsString("if (choice === 'ignore') window.localStorage.setItem('perysee_ignore', '1');", $script);
+        $this->assertSame(3, substr_count($script, 'localStorage.'));
         $this->assertSame(1, substr_count($script, 'window.sessionStorage.setItem('), 'One place writes the tab storage.');
         $this->assertStringContainsString('window.sessionStorage.setItem(cookieName, ', $script);
         // What waits there is the payload without its session identifier, which is read again from the cookie when it leaves.

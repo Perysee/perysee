@@ -9,36 +9,97 @@
   Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
 -->
 <script setup>
-import { computed } from "vue";
-import DateRange from "./DateRange.vue";
-import ReportHeader from "./ReportHeader.vue";
+import { computed, ref } from "vue";
 import EmptyState from "./EmptyState.vue";
+import ReportFrame from "./ui/ReportFrame.vue";
+import SectionTitle from "./ui/SectionTitle.vue";
+import StatStrip from "./ui/StatStrip.vue";
+import RankList from "./ui/RankList.vue";
+import TrendSection from "./TrendSection.vue";
+import { changeOf, count } from "../format.mjs";
 
 const props = defineProps(["website", "siteLinks", "period", "today", "report", "exportUrl"]);
-const columns = [{ accessorKey: "path", header: "Address not found" }, { accessorKey: "source", header: "Linked from" }, { accessorKey: "count", header: "Views" }];
-const rows = computed(() => props.report.rows.map((row) => ({ ...row, path: row.path === "(other)" ? "Other addresses" : row.path, source: row.source || "Direct or unknown" })));
+const kind = ref("all");
+const kinds = [{ value: "all", label: "All" }, { value: "internal", label: "Your site" }, { value: "external", label: "Elsewhere" }];
+const internal = (source) => source.startsWith("/");
+const matches = (row) => kind.value === "all" || (row.source !== "" && internal(row.source) === (kind.value === "internal"));
+const name = (path) => (path === "(other)" ? "Other addresses" : path);
+// One line per missing address, with every place that leads to it.
+const rows = computed(() => {
+    const pages = new Map();
+    for (const row of props.report.rows.filter(matches)) {
+        const page = pages.get(row.path) ?? { path: row.path, label: name(row.path), count: 0, sources: [] };
+        page.count += row.count;
+        page.sources.push({ source: row.source, count: row.count, label: row.source || "Direct or unknown", href: row.source === "" ? null : internal(row.source) ? `https://${props.website.domain}${row.source}` : `https://${row.source}` });
+        pages.set(row.path, page);
+    }
+
+    return [...pages.values()].map((page) => ({ ...page, from: page.sources.length > 1 ? `${page.sources[0].label} +${page.sources.length - 1}` : page.sources[0].label })).sort((a, b) => b.count - a.count);
+});
+const sources = computed(() => {
+    const totals = new Map();
+    for (const row of props.report.rows) totals.set(row.source || "Direct or unknown", (totals.get(row.source || "Direct or unknown") ?? 0) + row.count);
+
+    return [...totals].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 8);
+});
+const strip = computed(() => [
+    { key: "views", label: "Views of missing pages", value: count(props.report.total), change: changeOf(props.report.total, props.report.previous), inverse: true, active: true },
+    { key: "addresses", label: "Addresses", value: count(new Set(props.report.rows.map((row) => row.path)).size) },
+    { key: "internal", label: "Links on your site", value: count(props.report.rows.filter((row) => internal(row.source)).length) },
+]);
+const selected = ref(null);
+const open = computed({ get: () => selected.value !== null, set: (value) => { if (!value) selected.value = null; } });
 </script>
 <template>
-    <ReportHeader title="Broken links" :demo="website.is_demo" :meta="[website.domain, 'Pages not found, and where their links are']">
-        <UButton v-if="report.rows.length" :href="exportUrl" external label="Export CSV" icon="i-tabler-download" color="neutral" variant="outline" size="sm" />
-    </ReportHeader>
-    <div class="legacy-body">
-        <div class="mb-4"><DateRange :period="period" :today="today" :timezone="website.timezone" /></div>
-        <template v-if="!report.rows.length">
-            <EmptyState
-                title="No page was missing in this period"
-                :description="website.track_404 ? 'A page is counted when it says it is not found. Its link appears here with it.' : 'Turn on “Pages not found” in the tracking setup of this site to count them.'"
-                icon="i-tabler-unlink"
-            />
-            <div v-if="!website.track_404 && siteLinks.tracking" class="mt-4 flex justify-center">
-                <UButton :to="siteLinks.tracking" label="Tracking setup" color="neutral" variant="outline" size="sm" />
-            </div>
-        </template>
-        <UCard v-else :ui="{ body: 'p-0 sm:p-0' }">
-            <template #header>
-                <h2 class="text-sm font-medium">{{ report.total }} {{ report.total === 1 ? "view" : "views" }} of pages not found</h2>
+    <ReportFrame title="Broken links" :period="period" :today="today" :site-links="siteLinks" :filter="false" :exportable="false" :export-href="report.rows.length ? exportUrl : null" :single="!report.rows.length">
+        <template #main>
+            <section v-if="!report.rows.length" class="sect is-last">
+                <EmptyState title="No page was missing in this period" :description="website.track_404 ? 'A page is counted when it says it is not found. Its link appears here with it.' : 'Turn on “Pages not found” in the tracking setup of this site to count them.'" icon="i-tabler-unlink" />
+                <div v-if="!website.track_404 && siteLinks.tracking" class="mt-4 flex justify-center">
+                    <UButton :to="siteLinks.tracking" label="Tracking setup" color="neutral" variant="outline" size="sm" />
+                </div>
+            </section>
+            <template v-else>
+                <StatStrip :items="strip" />
+                <TrendSection title="Views of missing pages per day" :series="report.series" :previous="report.before" unit="views" singular="view" />
+                <section class="sect is-last" aria-label="Missing addresses">
+                    <SectionTitle title="Missing addresses">
+                        <template #actions><UTabs v-model="kind" :items="kinds" :content="false" size="xs" color="neutral" /></template>
+                    </SectionTitle>
+                    <table v-if="rows.length" class="dtable">
+                        <thead><tr><th scope="col">Address</th><th scope="col">Linked from</th><th scope="col" class="is-num">Views</th></tr></thead>
+                        <tbody>
+                            <tr v-for="row in rows" :key="row.path" class="cursor-pointer" @click="selected = row">
+                                <td><button type="button" class="text-left break-all">{{ row.label }}</button></td>
+                                <td class="text-muted break-all">{{ row.from }}</td>
+                                <td class="is-num"><b>{{ count(row.count) }}</b></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p v-else class="rank-empty">No link of this kind in this period.</p>
+                </section>
             </template>
-            <UTable :data="rows" :columns="columns" />
-        </UCard>
-    </div>
+        </template>
+        <template #side>
+            <section class="sect is-first" aria-label="Where the links are">
+                <SectionTitle title="Where the links are" meta="views" />
+                <RankList :rows="sources" />
+            </section>
+            <section class="sect" aria-label="Repair them">
+                <SectionTitle title="Repair them" />
+                <p class="text-sm text-muted">Correct the link on the page that holds it, or redirect the old address to the page that replaced it.</p>
+            </section>
+        </template>
+        <USlideover v-model:open="open" :title="selected?.label" description="The places that lead to this address.">
+            <template #body>
+                <ul v-if="selected" class="divide-y divide-default">
+                    <li v-for="source in selected.sources" :key="source.source" class="flex items-center justify-between gap-3 py-3 text-sm">
+                        <a v-if="source.href" :href="source.href" target="_blank" rel="noopener noreferrer" class="min-w-0 break-all underline">{{ source.label }}</a>
+                        <span v-else class="text-muted">{{ source.label }}</span>
+                        <span class="tabular-nums">{{ source.count }}</span>
+                    </li>
+                </ul>
+            </template>
+        </USlideover>
+    </ReportFrame>
 </template>

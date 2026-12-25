@@ -274,6 +274,174 @@
                           "items": {
                             "type": "object"
                           }
+                        },
+                        "previous": {
+                          "type": "object"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/reading": {
+      "get": {
+        "summary": "How the pages were read",
+        "description": "Loading (LCP), reaction (INP) and stability (CLS) graded on the devices of visitors, for the site and its 50 most measured pages. Needs the events scope and the tracking of performance.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/period"
+          },
+          {
+            "$ref": "#/components/parameters/from"
+          },
+          {
+            "$ref": "#/components/parameters/to"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Time on screen and depth reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "all": {
+                          "type": "object"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "period": {
+                          "type": "object"
+                        },
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "previous": {
+                          "type": "integer"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "before": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/crawlers": {
+      "get": {
+        "summary": "AI crawlers",
+        "description": "Loading (LCP), reaction (INP) and stability (CLS) graded on the devices of visitors, for the site and its 50 most measured pages. Needs the events scope and the tracking of performance.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/period"
+          },
+          {
+            "$ref": "#/components/parameters/from"
+          },
+          {
+            "$ref": "#/components/parameters/to"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Robots and the pages they read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "period": {
+                          "type": "object"
+                        },
+                        "previous": {
+                          "type": "integer"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "before": {
+                          "type": "object"
+                        },
+                        "bots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
                         }
                       }
                     }
@@ -363,6 +531,44 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "hash": {
+                                "type": "string"
+                              },
+                              "new": {
+                                "type": "boolean"
+                              },
+                              "resolved": {
+                                "type": "boolean"
+                              },
+                              "pageCounts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object"
+                                }
+                              },
+                              "browserCounts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": "integer"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "date": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer"
                               }
                             }
                           }
@@ -433,6 +639,23 @@
                                 "type": "string"
                               },
                               "source": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": "integer"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "date": {
                                 "type": "string"
                               },
                               "count": {
@@ -1675,6 +1898,29 @@
               "wildcard"
             ],
             "description": "How a path goal compares its value with the page path: exact, prefix (starts with) or wildcard (each * is one path segment or more). Always exact for an event goal. Added in 0.13.0."
+          },
+          "target": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "monthly": {
+                "type": "integer"
+              },
+              "done": {
+                "type": "integer"
+              },
+              "expected": {
+                "type": "integer"
+              },
+              "projected": {
+                "type": "integer"
+              },
+              "month": {
+                "type": "string"
+              }
+            }
           }
         }
       },

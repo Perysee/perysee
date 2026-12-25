@@ -17,6 +17,7 @@ import Delta from "./ui/Delta.vue";
 import WorthKnowing from "./ui/WorthKnowing.vue";
 import WorthChart from "./ui/WorthChart.vue";
 import GoalEditor from "./GoalEditor.vue";
+import TargetBar from "./TargetBar.vue";
 import EmptyState from "./EmptyState.vue";
 import { worthLegend } from "../charts/worth.mjs";
 import { count, ratio } from "../format.mjs";
@@ -67,6 +68,7 @@ const rateChange = (goal) => (goal.rate !== null && goal.previousRate ? Math.rou
                             <span class="gr-figure"><b>{{ count(sessions ? row.goal.conversions : row.goal.hits) }}</b><small>{{ sessions ? "sessions" : "hits" }}</small></span>
                             <span v-if="sessions" class="gr-figure"><b>{{ row.goal.rate === null || row.goal.rate === undefined ? "—" : `${ratio(row.goal.rate, 1)} %` }}</b><Delta :value="rateChange(row.goal)" /></span>
                         </a>
+                        <TargetBar v-if="row.goal.target" :target="row.goal.target" class="pb-4" />
                     </li>
                 </ul>
                 <EmptyState v-else title="Your first goal" description="Pick a thank-you page or a signup event to see how many sessions reach it and where they come from." icon="i-tabler-target" :actions="canCreate ? [{ label: 'Create goal', icon: 'i-tabler-plus', onClick: () => (creating = true) }] : []" />

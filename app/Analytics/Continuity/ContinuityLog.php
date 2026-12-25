@@ -43,7 +43,7 @@ final class ContinuityLog
 
     public const SCOPES = ['all', 'sessions', 'pageviews', 'events', 'goals', 'segments'];
 
-    public const KINDS = ['tracking_mode', 'consent', 'allowed_domains', 'excluded_paths', 'currency', 'timezone', 'retention_change', 'retention_purge', 'storage_tier', 'core_version', 'tracker_version', 'rebuild', 'measurement_start', 'auto_outbound', 'auto_downloads', 'auto_not_found', 'auto_forms', 'auto_errors', 'auto_search'];
+    public const KINDS = ['tracking_mode', 'consent', 'allowed_domains', 'excluded_paths', 'blocked_referrers', 'currency', 'timezone', 'retention_change', 'retention_purge', 'storage_tier', 'core_version', 'tracker_version', 'rebuild', 'measurement_start', 'auto_outbound', 'auto_downloads', 'auto_not_found', 'auto_forms', 'auto_errors', 'auto_search'];
 
     /** Days an entry is kept (the statistics retention default), and the rows kept per site or for the instance. */
     public const RETENTION_DAYS = 1095;
@@ -63,6 +63,7 @@ final class ContinuityLog
         'consent_required' => ['consent', 'all'],
         'allowed_domains' => ['allowed_domains', 'all'],
         'excluded_paths' => ['excluded_paths', 'all'],
+        'blocked_referrers' => ['blocked_referrers', 'all'],
         'currency' => ['currency', 'events'],
         'timezone' => ['timezone', 'all'],
         // Automatic events add to the custom events from the day they are turned on or off.
@@ -262,7 +263,7 @@ final class ContinuityLog
     {
         return match ($field) {
             'consent_required', 'track_outbound', 'track_downloads', 'track_404', 'track_forms', 'track_errors' => (bool) $value,
-            'allowed_domains', 'excluded_paths' => $this->set($value),
+            'allowed_domains', 'excluded_paths', 'blocked_referrers' => $this->set($value),
             default => $value === null ? null : (string) $value,
         };
     }

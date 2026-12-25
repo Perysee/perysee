@@ -14,6 +14,7 @@
 namespace App\Http\Controllers;
 
 use App\Analytics\Reporting\GettingStarted;
+use App\Analytics\Reporting\HealthSignals;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\RowTrends;
 use App\Analytics\Reporting\SectionReports;
@@ -43,6 +44,7 @@ class SiteHomeController extends Controller
             app(RowTrends::class)->seed($website, $period, $comparison);
         }
         $props = ['website' => $website, 'period' => $period, 'report' => $report, 'series' => $series, 'continuity' => $reports->continuity($website, $period), 'moduleMarkers' => app(ModuleExtensions::class)->markers($website, $period['from'], $period['to'])] + $home->tiles($website, $period) + $sections->traffic($website, $period, $report, $series);
+        $props['signals'] = app(HealthSignals::class)->for($website);
         if ($comparison !== null) {
             $props['comparison'] = $comparison;
         }

@@ -14,7 +14,6 @@
 namespace App\Analytics\Ingestion;
 
 use App\Analytics\Aggregation\UpsertIncrement;
-use App\Analytics\InstanceHealth;
 use App\Models\Website;
 use Illuminate\Support\Facades\DB;
 
@@ -25,15 +24,15 @@ use Illuminate\Support\Facades\DB;
  */
 class VitalStats
 {
-    public const MAX_PAGES = 200;
+    public const MAX_PAGES = DailyPageRows::MAX_PAGES;
 
-    public const OTHER = '(other)';
+    public const OTHER = DailyPageRows::OTHER;
 
     public const METRICS = ['lcp', 'inp', 'cls'];
 
     public const GRADES = ['g' => 'good', 'm' => 'mid', 'p' => 'poor'];
 
-    public function __construct(private readonly InstanceHealth $health) {}
+    public function __construct(private readonly DailyPageRows $pages) {}
 
     /**
      * @param  array<string, string>  $grades  one of g, m, p per measured metric
@@ -45,16 +44,7 @@ class VitalStats
         foreach ($grades as $metric => $grade) {
             $columns[] = $metric.'_'.self::GRADES[$grade];
         }
-        $row = fn () => DB::table('stats_vital_daily')->where('website_id', $site->id)->where('stat_date', $date);
-        if (! $row()->where('path_hash', hash('sha256', $path))->exists()) {
-            $pages = $row()->count();
-            if ($pages === 0) {
-                $cutoff = now('UTC')->subDays($this->health->retentionDays('stats_retention_days') + 1)->toDateString();
-                DB::table('stats_vital_daily')->where('website_id', $site->id)->where('stat_date', '<', $cutoff)->delete();
-            } elseif ($pages >= self::MAX_PAGES) {
-                $path = self::OTHER;
-            }
-        }
+        $path = $this->pages->path('stats_vital_daily', $site, $date, $path);
         $values = ['website_id' => $site->id, 'stat_date' => $date, 'path_hash' => hash('sha256', $path), 'path' => $path];
         foreach (self::METRICS as $metric) {
             foreach (self::GRADES as $grade) {

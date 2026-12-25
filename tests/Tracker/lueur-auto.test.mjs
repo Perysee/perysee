@@ -184,3 +184,53 @@ for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
         assert.deepEqual(vitals(off), []);
     });
 }
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+    test(`${file}: reading sends the visible time and the depth reached, then only what was added`, () => {
+        const page = browser(source, { required: false, attributes: { reading: 'true' }, path: '/guide' });
+        const reading = () => page.requests.filter(request => request.url.endsWith('/api/vitals')).map(({ data: { site: _, host: __, consent: ___, ...rest } }) => rest);
+        page.advance(10000);
+        page.scroll(800);
+        page.hide();
+        page.advance(60000);
+        page.show().scroll(2400).advance(5000);
+        page.hide();
+        page.hide();
+        assert.deepEqual(reading(), [
+            { path: '/guide', time: 10, depth: 50, from: 0, first: true },
+            { path: '/guide', time: 5, depth: 100, from: 50, first: false },
+        ]);
+    });
+
+    test(`${file}: reading counts the page left without a reload on its own`, () => {
+        const page = browser(source, { required: false, attributes: { reading: 'true' }, path: '/one' });
+        page.advance(4000);
+        page.history.pushState({}, '', '/two');
+        page.advance(2000);
+        page.hide();
+        const sent = page.requests.filter(request => request.url.endsWith('/api/vitals')).map(request => [request.data.path, request.data.time, request.data.first]);
+        assert.deepEqual(sent, [['/one', 4, true], ['/two', 2, true]]);
+    });
+
+    test(`${file}: reading stays silent without its attribute`, () => {
+        const page = browser(source, { required: false, path: '/guide' });
+        page.advance(10000);
+        page.hide();
+        assert.deepEqual(page.requests.filter(request => request.url.endsWith('/api/vitals')), []);
+    });
+}
+
+for (const file of ['resources/js/lueur.js', 'public/tracker/lueur.v1.js']) {
+    const source = readFileSync(file, 'utf8');
+
+    test(`${file}: a browser set aside is no longer counted, until it asks to be again`, () => {
+        const ignored = browser(source, { required: false, path: '/?perysee=ignore' });
+        assert.deepEqual(ignored.sent(), []);
+        const later = browser(source, { required: false, local: ignored.local });
+        assert.deepEqual(later.sent(), []);
+        const back = browser(source, { required: false, local: ignored.local, path: '/?perysee=count' });
+        back.history.pushState({}, '', '/next');
+        assert.ok(back.sent().length > 0);
+    });
+}

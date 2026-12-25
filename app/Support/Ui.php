@@ -116,6 +116,8 @@ class Ui
         $links['broken-links'] = route('sites.broken-links', $site);
         $links['errors'] = route('sites.errors', $site);
         $links['performance'] = route('sites.performance', $site);
+        $links['reading'] = route('sites.reading', $site);
+        $links['crawlers'] = route('sites.crawlers', $site);
         // Installation check
         $links['verify'] = $can['seeSetup'] ? route('sites.verify', $site) : null;
         $links['pixels'] = $can['seeSetup'] ? route('sites.emails', $site) : null;
@@ -159,6 +161,9 @@ class Ui
         }
         if ($site->track_vitals) {
             $attributes['data-vitals'] = 'true';
+        }
+        if ($site->track_reading) {
+            $attributes['data-reading'] = 'true';
         }
         if ($site->track_errors) {
             $attributes['data-errors'] = 'true';

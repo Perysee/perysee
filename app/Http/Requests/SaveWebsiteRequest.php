@@ -41,6 +41,16 @@ class SaveWebsiteRequest extends FormRequest
         if (is_string($excluded)) {
             $this->merge(['excluded_paths' => array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $excluded))))]);
         }
+        $referrers = $this->input('blocked_referrers');
+        if (is_string($referrers)) {
+            // A pasted address is kept as its host.
+            $hosts = array_map(function (string $line): string {
+                $line = strtolower(trim($line));
+
+                return (string) (parse_url(str_contains($line, '://') ? $line : 'https://'.$line, PHP_URL_HOST) ?: $line);
+            }, preg_split('/[\r\n,]+/', $referrers));
+            $this->merge(['blocked_referrers' => array_values(array_unique(array_filter($hosts)))]);
+        }
         if ($this->has('search_params')) {
             $names = is_string($this->input('search_params')) ? array_values(array_unique(array_filter(array_map('trim', preg_split('/[\s,]+/', $this->input('search_params')))))) : [];
             $this->merge(['search_params' => $names === [] ? null : implode(',', $names)]);
@@ -67,6 +77,7 @@ class SaveWebsiteRequest extends FormRequest
             'track_forms' => ['sometimes', 'required', 'boolean'],
             'track_errors' => ['sometimes', 'required', 'boolean'],
             'track_vitals' => ['sometimes', 'required', 'boolean'],
+            'track_reading' => ['sometimes', 'required', 'boolean'],
             // The address parameters that carry a search term, as a list of at most 8 names; the selector of the page without result.
             'search_params' => ['sometimes', 'nullable', 'string', 'max:160', function (string $attribute, mixed $value, Closure $fail): void {
                 $names = explode(',', (string) $value);
@@ -75,6 +86,8 @@ class SaveWebsiteRequest extends FormRequest
                 }
             }],
             'search_empty' => ['sometimes', 'nullable', 'string', 'max:120', 'regex:/^[^<>"\'`\x00-\x1f]+$/D'],
+            'blocked_referrers' => ['sometimes', 'nullable', 'array', 'max:50'],
+            'blocked_referrers.*' => ['required', 'string', 'max:253', 'regex:/^[a-z0-9.-]+\.[a-z0-9-]+$/D'],
             'excluded_paths' => ['sometimes', 'nullable', 'array', 'max:50'],
             'excluded_paths.*' => ['required', 'string', 'max:512', 'regex:/^\\/(?!\\/)[^?#]*$/D'],
             'name' => ['required', 'string', 'max:150'],

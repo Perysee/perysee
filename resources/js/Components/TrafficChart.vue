@@ -20,6 +20,7 @@ const props = defineProps({
     markers: { type: Array, default: () => [] },
     metric: { type: String, default: "pageviews" },
     compact: Boolean,
+    smooth: Boolean,
     countries: Array,
     map: Boolean,
     filterUrl: String,
@@ -76,6 +77,7 @@ const options = () => {
         dim: color("--ui-text-dimmed"),
         hair: color("--ui-border-muted"),
         compact: props.compact,
+        smooth: props.smooth,
         reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
     };
 };

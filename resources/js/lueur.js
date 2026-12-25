@@ -26,7 +26,15 @@
     let allowed = !required;
     let given = false;
     let lastPath = null;
-    const blocked = () => navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || window.peryseeExclude === true;
+    // A browser its owner set aside: ?perysee=ignore keeps it out of the figures, ?perysee=count brings it back.
+    let ignored = false;
+    try {
+        const choice = new URL(location.href).searchParams.get('perysee');
+        if (choice === 'ignore') window.localStorage.setItem('perysee_ignore', '1');
+        if (choice === 'count') window.localStorage.removeItem('perysee_ignore');
+        ignored = window.localStorage.getItem('perysee_ignore') === '1';
+    } catch (_) { /* Without storage the choice cannot be kept. */ }
+    const blocked = () => ignored || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || window.peryseeExclude === true;
     const normalize = value => {
         let path = String(value).split(/[?#]/)[0];
         try { path = decodeURIComponent(path); } catch (_) { /* Keep invalid escapes as literal text. */ }
@@ -175,7 +183,8 @@
             }
         });
     }
-    function pageview(path) { const left = lastPath; send('pageview', path); missing(left); searched(); }
+    let turned = null;
+    function pageview(path) { const left = lastPath; if (turned) turned(); send('pageview', path); missing(left); searched(); }
     const debug = script.dataset.debug === 'true';
     const warn = message => { if (debug && window.console) window.console.warn('lueur: ' + message); };
     function track(name, options) {
@@ -302,6 +311,12 @@
         window.addEventListener('error', event => failed(event.message, event.filename, event.lineno));
         window.addEventListener('unhandledrejection', event => failed(event.reason));
     }
+    // What is measured until the page is left (Web Vitals, reading) goes to its own address: counters, never events.
+    const report = body => {
+        try {
+            window.fetch(new URL('api/vitals', script.src).href, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).catch(() => {});
+        } catch (_) { /* A measure that cannot leave is lost, the page is not. */ }
+    };
     // Web Vitals (tracker 1.5.0, data-vitals): the loading, reaction and stability of the loaded page, graded here and
     // sent once when it is first hidden. They are counters on the server, never events.
     if (auto('vitals') && window.PerformanceObserver) {
@@ -330,12 +345,40 @@
             const body = { site, host: location.hostname, path, consent: given, lcp: grade(lcp, 2500, 4000) };
             if (inp !== undefined) body.inp = grade(inp, 200, 500);
             if (shifts) body.cls = grade(shift, 0.1, 0.25);
-            try {
-                window.fetch(new URL('api/vitals', script.src).href, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).catch(() => {});
-            } catch (_) { /* A measure that cannot leave is lost, the page is not. */ }
+            report(body);
         };
         window.addEventListener('pagehide', measure);
         window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') measure(); });
+    }
+    // Reading (tracker 1.6.0, data-reading): the time the page was on screen and how far down it was seen, sent when it
+    // is hidden or left. A later send only carries what was added.
+    if (auto('reading')) {
+        let path, since, spent, depth, sent, first;
+        const visible = () => document.visibilityState !== 'hidden';
+        const start = () => { path = normalize(script.dataset.path || location.pathname); since = visible() ? Date.now() : 0; spent = depth = sent = 0; first = true; scrolled(); };
+        const scrolled = () => {
+            const height = document.documentElement && document.documentElement.scrollHeight;
+            if (height) depth = Math.max(depth, Math.min(100, Math.round((window.scrollY + window.innerHeight) * 100 / height)));
+        };
+        const leave = () => {
+            if (since) spent += Date.now() - since;
+            since = 0;
+            const time = Math.min(1800, Math.round(spent / 1000));
+            if (!allowed || blocked() || excluded(path) || (!first && !time && depth <= sent)) return;
+            report({ site, host: location.hostname, path, consent: given, time, depth, from: sent, first });
+            spent = 0;
+            sent = depth;
+            first = false;
+        };
+        start();
+        turned = () => {
+            if (normalize(script.dataset.path || location.pathname) === path) return;
+            leave();
+            start();
+        };
+        window.addEventListener('scroll', scrolled, { passive: true });
+        window.addEventListener('pagehide', leave);
+        window.addEventListener('visibilitychange', () => { if (!visible()) leave(); else since = since || Date.now(); });
     }
     // Forms (tracker 1.4.0, data-forms): form_start at the first field touched, form_submit, form_error for a field
     // the browser refuses, and form_abandon when the page is left after a start without a submit. A form is named by

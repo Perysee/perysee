@@ -14,6 +14,7 @@ import { useForm, usePage } from "@inertiajs/vue3";
 import SettingsSection from "./ui/SettingsSection.vue";
 
 const ERRORS_HELP = "Event js_error with the message of an error and the file and line, at most five per page. Addresses, e-mails and long numbers are removed from the message; no stack trace is read.";
+const READING_HELP = "Time each page stays on screen and how far down it is seen, added to daily counters. No event is stored.";
 const VITALS_HELP = "Loading, reaction and stability of each page, graded in the browser and added to daily counters. No event is stored; audience figures do not change.";
 const FORMS_HELP = "Events form_start, form_submit, form_error and form_abandon, with the name of the form and of the field, never what is typed. A form marked data-perysee-ignore, a password field and a search form are left alone.";
 const SEARCH_HELP = "The address parameters that carry the term your visitors search for, such as q,s (event site_search). Leave empty to turn it off. A term can hold personal data: it is lowered, cut to 48 characters and filtered before it is kept.";
@@ -27,6 +28,7 @@ const form = useForm({
     timezone: props.website.timezone || "UTC",
     currency: props.website.currency || "",
     excluded_paths: (props.website.excluded_paths || []).join("\n"),
+    blocked_referrers: (props.website.blocked_referrers || []).join("\n"),
     tracking_mode: props.website.tracking_mode || "pageviews",
     consent_required: props.website.consent_required ?? true,
     track_outbound: props.website.track_outbound ?? false,
@@ -35,6 +37,7 @@ const form = useForm({
     track_forms: props.website.track_forms ?? false,
     track_errors: props.website.track_errors ?? false,
     track_vitals: props.website.track_vitals ?? false,
+    track_reading: props.website.track_reading ?? false,
     search_params: props.website.search_params || "",
     search_empty: props.website.search_empty || "",
 });
@@ -74,6 +77,7 @@ const submit = () =>
                 <UFormField name="track_downloads" :error="form.errors.track_downloads"><USwitch v-model="form.track_downloads" label="Downloads" description="Event download for PDF, ZIP, Office, CSV, MP3, MP4, DMG and EXE links, with the extension and the file name." /></UFormField>
                 <UFormField name="track_404" :error="form.errors.track_404"><USwitch v-model="form.track_404" label="Pages not found" description='Event not_found with the path, on pages that declare &lt;meta name="perysee:status" content="404"&gt;.' /></UFormField>
                 <UFormField name="track_errors" :error="form.errors.track_errors"><USwitch v-model="form.track_errors" label="JavaScript errors" :description="ERRORS_HELP" /></UFormField>
+                <UFormField name="track_reading" :error="form.errors.track_reading"><USwitch v-model="form.track_reading" label="Reading" :description="READING_HELP" /></UFormField>
                 <UFormField name="track_vitals" :error="form.errors.track_vitals"><USwitch v-model="form.track_vitals" label="Performance" :description="VITALS_HELP" /></UFormField>
                 <UFormField name="track_forms" :error="form.errors.track_forms"><USwitch v-model="form.track_forms" label="Forms" :description="FORMS_HELP" /></UFormField>
             </fieldset>
@@ -84,6 +88,7 @@ const submit = () =>
             <UFormField name="consent_required" :error="form.errors.consent_required"><USwitch v-model="form.consent_required" label="Require consent" description="Wait for consent before measurement. Recommended: no cookies does not automatically mean no consent." /></UFormField>
             <UAlert v-if="!form.consent_required" color="warning" variant="subtle" icon="i-tabler-shield-lock" title="Publisher assessment" description="You are choosing automatic measurement. Assess your audience, purposes and applicable rules. Country lookup does not decide whether consent is required." />
             <UFormField label="Excluded paths" name="excluded_paths" :error="form.errors.excluded_paths" help="One per line. A final * matches a prefix: /admin/*."><UTextarea v-model="form.excluded_paths" :rows="4" class="w-full" /></UFormField>
+            <UFormField label="Blocked referrers" name="blocked_referrers" :error="form.errors.blocked_referrers" help="One domain per line, subdomains included. Only the view that arrives from it is left out."><UTextarea v-model="form.blocked_referrers" :rows="3" class="w-full" /></UFormField>
         </SettingsSection>
         <UAlert v-if="Object.keys(form.errors).some((key) => key.includes('.'))" color="error" variant="subtle" :description="Object.values(form.errors).join(' ')" class="m-6" />
     </UForm>

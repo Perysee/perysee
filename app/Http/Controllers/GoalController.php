@@ -16,6 +16,7 @@ namespace App\Http\Controllers;
 use App\Analytics\Insights\MainGoal;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\GoalReports;
+use App\Analytics\Reporting\GoalTargets;
 use App\Analytics\Reporting\GoalTrends;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\SectionReports;
@@ -64,7 +65,7 @@ class GoalController extends Controller
             }
             $goal->current_version = (int) $current->version;
 
-            return (array) $goal + ['type' => $current->type, 'value' => $current->value, 'match' => $current->match_mode ?? 'exact', 'threshold' => (int) $current->threshold, 'url' => route('sites.goals.show', [$website, $goal->id]), 'update_url' => route('sites.goals.update', [$website, $goal->id]), 'archive_url' => route('sites.goals.archive', [$website, $goal->id])];
+            return ['target' => app(GoalTargets::class)->progress($website, $goal)] + (array) $goal + ['type' => $current->type, 'value' => $current->value, 'match' => $current->match_mode ?? 'exact', 'threshold' => (int) $current->threshold, 'url' => route('sites.goals.show', [$website, $goal->id]), 'update_url' => route('sites.goals.update', [$website, $goal->id]), 'archive_url' => route('sites.goals.archive', [$website, $goal->id])];
         })->filter()->values();
 
         $this->applyPeriodDefault($request);
@@ -82,6 +83,17 @@ class GoalController extends Controller
         $id = $create($website, GoalDefinition::fromInput($request->all()));
 
         return redirect()->route('sites.goals.show', [$website, $id]);
+    }
+
+    /** The monthly target of a goal: a number to reach, not part of what the goal counts, so it makes no version. */
+    public function target(Request $request, Website $website, int $goal): RedirectResponse
+    {
+        $this->authorizeSite($website, true);
+        $this->definition($website, $goal);
+        $monthly = $request->validate(['monthly' => ['present', 'nullable', 'integer', 'min:1', 'max:100000000']])['monthly'];
+        DB::table('goals')->where('website_id', $website->id)->where('id', $goal)->update(['monthly_target' => $monthly, 'updated_at' => now('UTC')]);
+
+        return back();
     }
 
     public function update(Request $request, Website $website, int $goal, UpdateGoal $update): RedirectResponse
@@ -135,7 +147,7 @@ class GoalController extends Controller
         [$definition, $version, $period, $report] = $this->load($request, $website, $goal, $reports, $goals);
         $query = $request->only(['period', 'from', 'to', 'filters', 'version']);
 
-        return Ui::render('goal.report', ['website' => $website, 'period' => $period, 'goal' => (array) $definition, 'definition' => (array) $version, 'report' => $report, 'trend' => app(GoalTrends::class)->forReport($website, $goal, (int) $version->version, $period, $report), 'worth' => $this->worth($website, $goal, (int) $version->version, $period, $definition, $report), 'versions' => DB::table('goal_versions')->where('goal_id', $goal)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'updateUrl' => route('sites.goals.update', [$website, $goal]), 'previewUrl' => route('sites.goals.preview', $website), 'archiveUrl' => route('sites.goals.archive', [$website, $goal]), 'exportUrl' => route('sites.goals.export', ['website' => $website, 'goal' => $goal] + $query), 'apiUrl' => route('sites.goals.api', ['website' => $website, 'goal' => $goal] + $query), 'schedulerStopped' => app(InstanceHealth::class)->schedulerStopped()]);
+        return Ui::render('goal.report', ['website' => $website, 'period' => $period, 'goal' => (array) $definition, 'definition' => (array) $version, 'report' => $report, 'trend' => app(GoalTrends::class)->forReport($website, $goal, (int) $version->version, $period, $report), 'worth' => $this->worth($website, $goal, (int) $version->version, $period, $definition, $report), 'versions' => DB::table('goal_versions')->where('goal_id', $goal)->orderByDesc('version')->pluck('version'), 'version' => $version->version, 'target' => app(GoalTargets::class)->progress($website, $definition), 'targetUrl' => route('sites.goals.target', [$website, $goal]), 'updateUrl' => route('sites.goals.update', [$website, $goal]), 'previewUrl' => route('sites.goals.preview', $website), 'archiveUrl' => route('sites.goals.archive', [$website, $goal]), 'exportUrl' => route('sites.goals.export', ['website' => $website, 'goal' => $goal] + $query), 'apiUrl' => route('sites.goals.api', ['website' => $website, 'goal' => $goal] + $query), 'schedulerStopped' => app(InstanceHealth::class)->schedulerStopped()]);
     }
 
     /**
