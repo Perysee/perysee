@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Le taux de rebond et les visiteurs par jour, sans cookie.
+
 ### Ajouté
 
 - Les visiteurs par jour, coupés par défaut, par site : comptés sans cookie avec un sel détruit chaque jour ; une période est la somme de ses jours.

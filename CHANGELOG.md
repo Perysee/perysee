@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> Bounce rate and daily visitors, without cookie.
+
 ### Added
 
 - Daily visitors, off by default per site: counted without cookie with a salt destroyed every day; a period is the sum of its days.
