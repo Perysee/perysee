@@ -15,6 +15,7 @@ namespace App\Http\Controllers;
 
 use App\Analytics\AdminAttention;
 use App\Analytics\Diagnostics\SiteActivity;
+use App\Analytics\Reporting\BounceReports;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\SectionReports;
 use App\Analytics\Reporting\SiteSummaries;
@@ -98,6 +99,10 @@ class WorkspaceController extends Controller
         $dimensionReport = in_array($section, ['sessions', 'realtime'], true) ? null : $reports->dimensionReport($website, $period, $dimension, $request->input('value'));
         $extra = app(SectionReports::class)->section($website, $period, $section, $dimension, $report, $dimensionReport);
 
-        return Ui::render('sites.show', $extra + ($comparison === null ? [] : ['comparison' => $comparison]) + ['website' => $website, 'period' => $period, 'report' => $report, 'continuity' => $reports->continuity($website, $period), 'moduleMarkers' => app(ModuleExtensions::class)->markers($website, $period['from'], $period['to']), 'series' => $section === 'sessions' ? $reports->series($website, $period) : [], 'dimensions' => [], 'dimension' => $dimension, 'technologyCoverage' => $technologyCoverage, 'countryContext' => $section === 'countries' ? $reports->dimensionReport($website, $mapPeriod, 'country')['map'] : [], 'recent' => $section === 'realtime' ? $reports->recent($website) : [], 'section' => $section, 'dimensionReport' => $dimensionReport, 'receptionTotals' => $section === 'realtime' ? $reports->receptionTotals($website) : null]);
+        return Ui::render('sites.show', $extra + ($comparison === null ? [] : ['comparison' => $comparison]) + ['website' => $website, 'period' => $period, 'report' => $report, 'continuity' => $reports->continuity($website, $period), 'moduleMarkers' => app(ModuleExtensions::class)->markers($website, $period['from'], $period['to']), 'series' => $section === 'sessions' ? $reports->series($website, $period) : [], 'dimensions' => [], 'dimension' => $dimension, 'technologyCoverage' => $technologyCoverage, 'countryContext' => $section === 'countries' ? $reports->dimensionReport($website, $mapPeriod, 'country')['map'] : [], 'recent' => $section === 'realtime' ? $reports->recent($website) : [], 'section' => $section, 'bounce' => match (true) {
+            $section === 'sources' => ['sources' => app(BounceReports::class)->by($website, $period, 'source')],
+            $dimension === 'entry_path' => ['entries' => app(BounceReports::class)->by($website, $period, 'entry')],
+            default => null,
+        }, 'dimensionReport' => $dimensionReport, 'receptionTotals' => $section === 'realtime' ? $reports->receptionTotals($website) : null]);
     }
 }

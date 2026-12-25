@@ -104,7 +104,17 @@ final class SessionCloser
             $hour = $local->copy()->startOfHour()->utc()->toDateTimeString();
             $dimensions->add($site->id, $date, 'exit_path', (string) ($row->last_path ?? $row->entry_path));
             $converted = ($conversions[$site->id.'|'.$row->session_key] ?? '') >= (string) $row->first_seen_at;
-            if ((int) $row->pageviews >= self::MIN_ENGAGED_PAGEVIEWS || (int) $row->named_events > 0 || $converted) {
+            $engaged = (int) $row->pageviews >= self::MIN_ENGAGED_PAGEVIEWS || (int) $row->named_events > 0 || $converted;
+            // The bounce rate is read from these: sessions that ended, and those among them that did nothing more.
+            foreach (['entry' => (string) $row->entry_path, 'source' => $row->entry_source] as $kind => $value) {
+                if ($value !== null) {
+                    $dimensions->add($site->id, $date, 'closed_'.$kind, (string) $value);
+                    if (! $engaged) {
+                        $dimensions->add($site->id, $date, 'bounce_'.$kind, (string) $value);
+                    }
+                }
+            }
+            if ($engaged) {
                 $daily[$site->id][$date] = ($daily[$site->id][$date] ?? 0) + 1;
                 $hourly[$site->id][$hour] = ($hourly[$site->id][$hour] ?? 0) + 1;
             }

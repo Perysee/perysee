@@ -22,7 +22,7 @@ import { worthLegend } from "../charts/worth.mjs";
 import { queryUrl } from "../interface-query.mjs";
 
 // Traffic: the headline chart, the gap with the same day before, the shape of a week and of a day.
-const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "pagesPerSession", "gap", "weekdays", "hours", "topPages", "topSources", "worth", "section"]);
+const props = defineProps(["website", "siteLinks", "period", "today", "report", "series", "comparison", "pagesPerSession", "gap", "weekdays", "hours", "topPages", "topSources", "worth", "section", "bounce", "visitors", "proxyWarning"]);
 const to = (url) => queryUrl(url, { from: props.period.from, to: props.period.to, compare: props.period.compare === "previous" ? "previous" : null });
 const worthAction = computed(() => (props.worth?.action ? { label: props.worth.action.label, href: props.worth.action.url } : null));
 const pages = computed(() => (props.topPages ?? []).map((row) => ({ label: row.value, value: row.count, change: row.change })));
@@ -35,7 +35,7 @@ const gapMeta = computed(() => (props.gap ? `${props.gap.ahead >= props.gap.behi
 <template>
     <ReportFrame title="Traffic" :period="period" :today="today" :site-links="siteLinks">
         <template #main>
-            <HeadlineChart :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" />
+            <HeadlineChart :visitors="visitors" :bounce="bounce" :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" />
             <section v-if="gap && gap.days.length" class="sect" aria-label="Gap with the same day before">
                 <SectionTitle title="Gap with the same day before" :meta="gapMeta" />
                 <GapBars :days="gap.days" />

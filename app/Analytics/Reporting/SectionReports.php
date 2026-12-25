@@ -162,6 +162,8 @@ class SectionReports
             $props['topSources'] = $this->trends->enrich($site, $period, 'source', array_slice($this->reports->dimensions($site, $period, 'source'), 0, self::TOP_ROWS));
         }
         $props += $this->traffic->props($site, $period, $report, $series);
+        $props['bounce'] = app(BounceReports::class)->report($site, $period);
+        $props['visitors'] = app(VisitorReports::class)->report($site, $period);
         if ($withSources) {
             $props['worth'] = (new DaysAhead)($site, $period, $props['gap']);
         }

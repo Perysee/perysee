@@ -1704,6 +1704,13 @@
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"
+          },
+          "bounce_rate": {
+            "type": "integer"
+          },
+          "visitors": {
+            "type": "integer",
+            "description": "Sum of the visitors of each day; present when the site counts them."
           }
         }
       },

@@ -14,6 +14,7 @@
 namespace App\Http\Controllers;
 
 use App\Analytics\Ingestion\BlockedReferrers;
+use App\Analytics\Ingestion\VisitorCounter;
 use App\Analytics\Ingestion\CollectionRejected;
 use App\Analytics\Ingestion\CollectorHeaders;
 use App\Analytics\Ingestion\Dimensions;
@@ -141,6 +142,9 @@ class TrackingController extends Controller
                     'path' => $path, 'consent_given' => (bool) $data['consent'],
                     'session_key' => $site->tracking_mode === 'sessions' ? hash_hmac('sha256', $site->public_id.':'.$data['session'], config('app.key')) : null,
                 ], app(Dimensions::class)->values($data, $request, $site), app(Geolocation::class)->lookup($request->ip() ?? ''), $prepared['columns']));
+                if ($site->track_visitors && $data['type'] !== 'event') {
+                    app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent());
+                }
             }, 3);
             if ($siteId !== null && isset($data['b'])) {
                 $this->markStored($siteId, [$data['b']]);
@@ -322,6 +326,9 @@ class TrackingController extends Controller
                     }
                     if ($rows !== []) {
                         DB::table('events')->insert($rows);
+                    }
+                    if ($site->track_visitors && in_array(1, array_column($rows, 'event_type'), true)) {
+                        app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent());
                     }
                     $stored = count($rows);
                 }, 3);

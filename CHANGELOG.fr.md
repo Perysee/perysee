@@ -4,6 +4,15 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-25
+
+> Le taux de rebond et les visiteurs par jour, sans cookie.
+
+### Ajouté
+
+- Les visiteurs par jour, coupés par défaut, par site : comptés sans cookie avec un sel détruit chaque jour ; une période est la somme de ses jours.
+- Le taux de rebond d’un site qui mesure les sessions : sur l’accueil et le trafic, par page d’entrée et par source, et dans l’API.
+
 ## [0.32.0] - 2026-12-25
 
 > Lecture des pages, robots d’IA, objectifs chiffrés et filtre du trafic parasite.

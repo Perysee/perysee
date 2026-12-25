@@ -13,15 +13,17 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Analytics\Reporting\BounceReports;
 use App\Analytics\Reporting\BrokenLinkReports;
+use App\Analytics\Reporting\CrawlerReports;
 use App\Analytics\Reporting\DimensionReports;
 use App\Analytics\Reporting\EventPropertyReports;
 use App\Analytics\Reporting\JsErrorReports;
+use App\Analytics\Reporting\ReadingReports;
 use App\Analytics\Reporting\ReportPresenter;
 use App\Analytics\Reporting\Reports;
 use App\Analytics\Reporting\ReportSections;
-use App\Analytics\Reporting\CrawlerReports;
-use App\Analytics\Reporting\ReadingReports;
+use App\Analytics\Reporting\VisitorReports;
 use App\Analytics\Reporting\VitalReports;
 use App\Http\Api\ApiError;
 use App\Http\Api\ApiScopes;
@@ -58,6 +60,14 @@ class ReportController extends Controller
         $period = $this->period($request, 'overview');
         $overview = $this->reports->overview($site, $period);
         $data = $this->presenter->apiOverviewOf($overview, $this->reports->continuity($site, $period));
+        // Present once sessions have ended in the period.
+        $bounce = app(BounceReports::class)->report($site, $period);
+        if ($bounce['rate'] !== null) {
+            $data['bounce_rate'] = $bounce['rate'];
+        }
+        if ($visitors = app(VisitorReports::class)->report($site, $period)) {
+            $data['visitors'] = $visitors['total'];
+        }
         if ($period['compare'] === 'previous') {
             $data['comparison'] = $this->presenter->apiComparisonOf($this->reports->comparison($site, $period, $overview));
         }

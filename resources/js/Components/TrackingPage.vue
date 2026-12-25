@@ -165,6 +165,7 @@ window.lueur.push(['track', 'signup']);</code></pre>
                                 website.track_errors && "JavaScript errors",
                                 website.track_vitals && "Performance",
                                 website.track_reading && "Reading",
+                                website.track_visitors && "Daily visitors",
                                 website.search_params && "Internal search",
                             ]
                                 .filter(Boolean)
