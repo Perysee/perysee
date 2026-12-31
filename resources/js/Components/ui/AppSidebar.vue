@@ -46,58 +46,57 @@ watch(
         <div class="sb-head"><BrandLogo /></div>
         <div class="sb-cols">
             <div class="sb-rail">
-                <button
+                <UButton color="neutral" square class="relative size-9 justify-center text-lg"
                     v-for="section in sections.filter((entry) => !entry.bottom)"
                     :key="section.key"
-                    type="button"
-                    class="sb-rbtn"
-                    :class="{ 'is-on': section.key === shown?.key }"
+                    
+                    
+                    :variant="section.key === shown?.key ? 'soft' : 'ghost'"
                     :aria-label="section.label"
                     :title="section.label"
                     :aria-pressed="section.key === shown?.key"
                     @click="picked = section.key"
-                >
-                    <UIcon :name="section.icon" aria-hidden="true" /><i v-if="section.flag" aria-hidden="true" />
-                </button>
+                 :icon="section.icon">
+                    <UChip v-if="section.flag" standalone inset class="absolute end-1.5 top-1.5" />
+                </UButton>
                 <span class="sb-fill" />
-                <button type="button" class="sb-rbtn" aria-label="Search" :title="`Search (${shortcut})`" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" @click="$emit('search')">
-                    <UIcon name="i-tabler-search" aria-hidden="true" /><kbd class="sr-only">{{ shortcut }}</kbd>
-                </button>
-                <button
+                <UButton color="neutral" square class="relative size-9 justify-center text-lg"   aria-label="Search" :title="`Search (${shortcut})`" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" @click="$emit('search')" variant="ghost" icon="i-tabler-search">
+                    <kbd class="sr-only">{{ shortcut }}</kbd>
+                </UButton>
+                <UButton color="neutral" square class="relative size-9 justify-center text-lg"
                     v-for="section in sections.filter((entry) => entry.bottom)"
                     :key="section.key"
-                    type="button"
-                    class="sb-rbtn"
-                    :class="{ 'is-on': section.key === shown?.key }"
+                    
+                    
+                    :variant="section.key === shown?.key ? 'soft' : 'ghost'"
                     :aria-label="section.label"
                     :title="section.label"
                     :aria-pressed="section.key === shown?.key"
                     @click="picked = section.key"
-                >
-                    <UIcon :name="section.icon" aria-hidden="true" /><i v-if="section.flag" aria-hidden="true" />
-                </button>
+                 :icon="section.icon">
+                    <UChip v-if="section.flag" standalone inset class="absolute end-1.5 top-1.5" />
+                </UButton>
                 <!-- Where the actions of modules (the assistant) sit on a large screen. -->
                 <span class="sb-ask" aria-hidden="true" />
-                <button type="button" class="sb-rbtn" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'" :aria-pressed="dark" @click="$emit('theme')">
-                    <UIcon :name="dark ? 'i-tabler-sun' : 'i-tabler-moon'" aria-hidden="true" />
-                </button>
+                <UButton color="neutral" square class="relative size-9 justify-center text-lg"   :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'" :aria-pressed="dark" @click="$emit('theme')" variant="ghost" :icon="dark ? 'i-tabler-sun' : 'i-tabler-moon'">
+                    
+                </UButton>
                 <div class="sb-foot">
                     <UDropdownMenu :items="accountItems" :content="{ align: 'start', side: 'top', sideOffset: 6 }" :ui="menuUi">
-                        <button type="button" class="sb-rbtn" aria-label="Account menu" :title="`${user.name}, ${user.role}`">
-                            <span class="sb-avatar" aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
+                        <UButton color="neutral" square class="relative size-9 justify-center text-lg"   aria-label="Account menu" :title="`${user.name}, ${user.role}`" variant="ghost">
+                            <UAvatar :text="user.name.charAt(0).toUpperCase()" size="2xs" />
                             <span class="sr-only"><strong>{{ user.name }}</strong><small>{{ user.role }}</small></span>
-                        </button>
+                        </UButton>
                     </UDropdownMenu>
                 </div>
             </div>
             <div class="sb-panel">
                 <UDropdownMenu v-if="site" :items="siteItems" :content="{ align: 'start', sideOffset: 6 }" :ui="menuUi">
-                    <button type="button" class="sb-site" :aria-label="`Switch site, current: ${site.name}`">
+                    <UButton color="neutral" variant="ghost" block trailing-icon="i-tabler-selector" class="justify-start" :aria-label="`Switch site, current: ${site.name}`">
                         <UAvatar v-if="site.avatar" v-bind="site.avatar" size="3xs" class="sb-fav" />
-                        <span class="name">{{ site.domain || site.name }}</span>
-                        <span :class="['dot', site.state ? `is-${site.state}` : '']" aria-hidden="true" />
-                        <UIcon name="i-tabler-selector" class="caret" aria-hidden="true" />
-                    </button>
+                        <span class="truncate">{{ site.domain || site.name }}</span>
+                        <UChip v-if="site.state && site.state !== 'ok'" standalone inset size="sm" :color="site.state === 'warning' ? 'warning' : 'error'" />
+                        </UButton>
                     <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
                 </UDropdownMenu>
                 <div v-else-if="workspace" class="sb-site" role="note"><span class="name">{{ workspace }}</span></div>

@@ -147,9 +147,7 @@ onBeforeUnmount(() => media?.removeEventListener("change", adapt));
             v-model:open="open"
             :content="{ align: 'end', sideOffset: 8 }"
         >
-            <button type="button" class="pd-pick" aria-label="Choose date range">
-                <UIcon name="i-tabler-calendar" class="pd-icon" aria-hidden="true" />{{ dateLabel }}
-            </button>
+            <UButton color="neutral" variant="outline" size="sm" icon="i-tabler-calendar" aria-label="Choose date range">{{ dateLabel }}</UButton>
             <template #content>
                 <div
                     class="p-4 max-w-[calc(100vw-24px)] max-h-[var(--reka-popover-content-available-height)] overflow-y-auto"
