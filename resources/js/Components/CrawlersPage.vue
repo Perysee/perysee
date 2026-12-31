@@ -26,6 +26,13 @@ const strip = computed(() => [
     { key: "bots", label: "Robots", value: count(props.report.bots.length) },
     { key: "pages", label: "Pages read", value: count(props.report.pages.length) },
 ]);
+import ReportTable from "./ui/ReportTable.vue";
+const botColumns = [
+    { accessorKey: "bot", header: "Robot" },
+    { accessorKey: "hits", header: "Fetches", num: true },
+    { accessorKey: "pages", header: "Pages", num: true, plain: true },
+    { id: "change", header: "Change", num: true },
+];
 </script>
 <template>
     <ReportFrame title="AI crawlers" :period="period" :today="today" :site-links="siteLinks" :filter="false" :exportable="false" :export-href="report.bots.length ? exportUrl : null" :single="!report.bots.length">
@@ -38,17 +45,11 @@ const strip = computed(() => [
                 <TrendSection title="Pages fetched per day" :series="report.series" :previous="report.before" unit="fetches" singular="fetch" />
                 <section class="sect is-last" aria-label="Robots">
                     <SectionTitle title="Robots" />
-                    <table class="dtable">
-                        <thead><tr><th scope="col">Robot</th><th scope="col" class="is-num">Fetches</th><th scope="col" class="is-num">Pages</th><th scope="col" class="is-num">Change</th></tr></thead>
-                        <tbody>
-                            <tr v-for="row in report.bots" :key="row.bot">
-                                <td>{{ row.bot }}</td>
-                                <td class="is-num"><b>{{ count(row.hits) }}</b></td>
-                                <td class="is-num">{{ count(row.pages) }}</td>
-                                <td class="is-num"><Delta :value="changeOf(row.hits, row.previous)" /></td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <ReportTable  :rows="report.bots" :columns="botColumns">
+                        <template #hits-cell="{ row }">{{ count(row.original.hits) }}</template>
+                        <template #pages-cell="{ row }">{{ count(row.original.pages) }}</template>
+                        <template #change-cell="{ row }"><Delta :value="changeOf(row.original.hits, row.original.previous)" /></template>
+                    </ReportTable>
                 </section>
             </template>
         </template>

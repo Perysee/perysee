@@ -49,6 +49,12 @@ const strip = computed(() => [
 ]);
 const selected = ref(null);
 const open = computed({ get: () => selected.value !== null, set: (value) => { if (!value) selected.value = null; } });
+import ReportTable from "./ui/ReportTable.vue";
+const linkColumns = [
+    { accessorKey: "label", header: "Address" },
+    { accessorKey: "from", header: "Linked from", td: "break-all text-muted" },
+    { accessorKey: "count", header: "Views", num: true },
+];
 </script>
 <template>
     <ReportFrame title="Broken links" :period="period" :today="today" :site-links="siteLinks" :filter="false" :exportable="false" :export-href="report.rows.length ? exportUrl : null" :single="!report.rows.length">
@@ -66,16 +72,10 @@ const open = computed({ get: () => selected.value !== null, set: (value) => { if
                     <SectionTitle title="Missing addresses">
                         <template #actions><UTabs v-model="kind" :items="kinds" :content="false" size="xs" color="neutral" /></template>
                     </SectionTitle>
-                    <table v-if="rows.length" class="dtable">
-                        <thead><tr><th scope="col">Address</th><th scope="col">Linked from</th><th scope="col" class="is-num">Views</th></tr></thead>
-                        <tbody>
-                            <tr v-for="row in rows" :key="row.path" class="cursor-pointer" @click="selected = row">
-                                <td><button type="button" class="text-left break-all">{{ row.label }}</button></td>
-                                <td class="text-muted break-all">{{ row.from }}</td>
-                                <td class="is-num"><b>{{ count(row.count) }}</b></td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <ReportTable  v-if="rows.length" :rows="rows" :columns="linkColumns" @select="(event, row) => (selected = row.original)">
+                        <template #label-cell="{ row }"><button type="button" class="text-left break-all">{{ row.original.label }}</button></template>
+                        <template #count-cell="{ row }">{{ count(row.original.count) }}</template>
+                    </ReportTable>
                     <p v-else class="rank-empty">No link of this kind in this period.</p>
                 </section>
             </template>

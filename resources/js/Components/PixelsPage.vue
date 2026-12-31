@@ -122,6 +122,13 @@ async function revoke(pixel) {
         router.delete(pixel.revoke_url, { preserveScroll: true });
     }
 }
+import ReportTable from "./ui/ReportTable.vue";
+const pixelColumns = [
+    { accessorKey: "name", header: "Pixel", td: "font-semibold" },
+    { id: "site", header: "Site" },
+    { id: "records", header: "Records", class: "max-sm:hidden", td: "text-muted" },
+    { accessorKey: "loads", header: "Loads", num: true },
+];
 </script>
 <template>
     <div v-if="!embedded" class="page-heading">
@@ -141,24 +148,11 @@ async function revoke(pixel) {
             description="Pixels are created from the page of a site."
             :actions="(pixelSites ?? []).slice(0, 3).map((site) => ({ label: site.name, to: site.url, color: 'neutral', variant: 'outline' }))"
         />
-        <table v-else class="data-table">
-            <thead>
-                <tr>
-                    <th>Pixel</th>
-                    <th>Site</th>
-                    <th class="hide-phone">Records</th>
-                    <th class="num">Loads</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="pixel in active" :key="pixel.id">
-                    <td class="strong">{{ pixel.name }}</td>
-                    <td><ULink :to="pixel.site.url" class="text-default hover:underline">{{ pixel.site.name }}</ULink></td>
-                    <td class="hide-phone dim"><code>{{ pixel.records === "event" ? pixel.event_name : pixel.path }}</code></td>
-                    <td class="num">{{ number.format(pixel.loads) }}</td>
-                </tr>
-            </tbody>
-        </table>
+        <ReportTable  v-else dense :rows="active" :columns="pixelColumns">
+            <template #site-cell="{ row }"><ULink :to="row.original.site.url" class="text-default hover:underline">{{ row.original.site.name }}</ULink></template>
+            <template #records-cell="{ row }"><code>{{ row.original.records === "event" ? row.original.event_name : row.original.path }}</code></template>
+            <template #loads-cell="{ row }">{{ number.format(row.original.loads) }}</template>
+        </ReportTable>
     </section>
 
     <template v-else>

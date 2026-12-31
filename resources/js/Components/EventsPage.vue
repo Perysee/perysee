@@ -37,6 +37,13 @@ const strip = computed(() => [
 const href = (row) => filterHref(page.props.currentUrl ?? page.url, page.url, props.period, "event", row.value);
 const propertiesHref = computed(() => queryUrl(`${props.siteLinks.events}/properties`, { from: props.period.from, to: props.period.to }));
 const span = computed(() => `${props.days?.length ?? 0} days`);
+import ReportTable from "./ui/ReportTable.vue";
+const eventColumns = computed(() => [
+    { accessorKey: "value", header: "Event", td: "font-mono" },
+    ...(rows.value[0]?.series ? [{ id: "spark", header: span.value, class: "max-[600px]:hidden" }] : []),
+    { accessorKey: "count", header: "Count", num: true },
+    { accessorKey: "change", header: "Change", num: true },
+]);
 </script>
 <template>
     <ReportFrame title="Events" :period="period" :today="today" :site-links="siteLinks" export-dimension="event" active-dimension="event">
@@ -49,24 +56,12 @@ const span = computed(() => `${props.days?.length ?? 0} days`);
             </section>
             <section class="sect is-last" aria-label="All events">
                 <SectionTitle title="All events" meta="click to see properties" />
-                <table v-if="rows.length" class="dtable">
-                    <thead>
-                        <tr>
-                            <th scope="col">Event</th>
-                            <th v-if="rows[0]?.series" scope="col" class="col-spark">{{ span }}</th>
-                            <th scope="col" class="is-num">Count</th>
-                            <th scope="col" class="is-num">Change</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="row in rows" :key="row.value">
-                            <td class="is-mono"><a :href="href(row)">{{ row.value }}</a></td>
-                            <td v-if="rows[0]?.series" class="col-spark"><Sparkline v-if="row.series" :values="row.series" :max="peak" :width="150" :label="`${row.value}, day by day`" /></td>
-                            <td class="is-num">{{ count(row.count) }}</td>
-                            <td class="is-num"><Delta :value="row.change ?? null" /></td>
-                        </tr>
-                    </tbody>
-                </table>
+                <ReportTable  v-if="rows.length" :rows="rows" :columns="eventColumns">
+                    <template #value-cell="{ row }"><a :href="href(row.original)" class="hover:underline">{{ row.original.value }}</a></template>
+                    <template #spark-cell="{ row }"><Sparkline v-if="row.original.series" :values="row.original.series" :max="peak" :width="150" :label="`${row.original.value}, day by day`" /></template>
+                    <template #count-cell="{ row }">{{ count(row.original.count) }}</template>
+                    <template #change-cell="{ row }"><Delta :value="row.original.change ?? null" /></template>
+                </ReportTable>
                 <p v-else class="rank-empty">No event in this period.</p>
             </section>
         </template>
