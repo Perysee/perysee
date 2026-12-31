@@ -126,7 +126,7 @@ const presets = [{ key: "today", label: "Today" }, { key: "7d", label: "7 days" 
             color="neutral"
             size="sm"
             aria-label="Period"
-            :ui="{ list: 'w-auto' }"
+            :ui="{ list: 'w-auto bg-(--ui-bg-accented)' }"
             @update:model-value="(key) => navigate({ period: key })"
         />
         <USwitch
