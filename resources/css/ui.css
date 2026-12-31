@@ -36,7 +36,8 @@ body {
     line-height: 1.45;
     font-variant-numeric: tabular-nums;
 }
-.app :focus-visible {
+.app :focus-visible,
+.sidebar :focus-visible {
     outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
@@ -57,9 +58,11 @@ body {
 
 /* Sidebar: the brand over a rail of sections and the menu of the one that is open. */
 .sidebar {
-    position: sticky;
-    top: 0;
     height: 100vh;
+    width: 100%;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -372,30 +375,6 @@ button.sb-site:hover {
     .app {
         grid-template-columns: minmax(0, 1fr);
     }
-    .sidebar {
-        position: fixed;
-        z-index: 60;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 264px;
-        background: var(--shell);
-        border-right: 1px solid var(--line);
-        transform: translateX(-100%);
-        visibility: hidden;
-        transition: transform 0.18s, visibility 0s 0.18s;
-    }
-    .app.is-drawer .sidebar {
-        transform: none;
-        visibility: visible;
-        transition: transform 0.18s;
-    }
-    .scrim {
-        position: fixed;
-        inset: 0;
-        z-index: 50;
-        background: rgb(7 11 20 / 0.45);
-    }
     .sheet {
         margin: 0;
         border-radius: 0;
@@ -428,7 +407,6 @@ button.sb-site:hover {
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .sidebar,
     .sheet.is-navigating {
         transition: none;
     }

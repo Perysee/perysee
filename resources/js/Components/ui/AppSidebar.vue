@@ -30,6 +30,14 @@ const props = defineProps({
     notices: { type: Array, default: () => [] },
 });
 defineEmits(["search", "theme", "navigate"]);
+// Below 768 px the sidebar is the slideover of UDashboardSidebar.
+const open = defineModel("open", { type: Boolean, default: false });
+const sidebarUi = {
+    root: "hidden md:flex min-w-0 w-full min-h-0 border-0 sticky top-0 h-screen",
+    body: "p-0 sm:p-0 gap-0 overflow-hidden",
+    content: "md:hidden w-[264px] max-w-[264px] bg-(--shell)",
+    overlay: "md:hidden",
+};
 
 const sections = computed(() => railSections(props.groups));
 // The section of the page on screen is open; a press on the rail shows another one until the page changes.
@@ -42,6 +50,7 @@ watch(
 );
 </script>
 <template>
+    <UDashboardSidebar v-model:open="open" :toggle="false" :ui="sidebarUi" :menu="{ title: 'Menu', description: 'Main navigation' }">
     <nav class="sidebar" aria-label="Main navigation" @click="(event) => event.target.closest('a') && $emit('navigate')">
         <div class="sb-head"><BrandLogo /></div>
         <div class="sb-cols">
@@ -123,4 +132,5 @@ watch(
             </div>
         </div>
     </nav>
+    </UDashboardSidebar>
 </template>

@@ -439,9 +439,9 @@ onBeforeUnmount(() => {
             <BrandLogo class="focus-logo" />
             <main id="main" class="onb-card"><slot /></main>
         </div>
-        <div v-else class="app" :class="{ 'is-drawer': drawer }">
-            <div v-if="drawer" class="scrim" aria-hidden="true" @click="drawer = false" />
+        <UDashboardGroup v-else :persistent="false" :ui="{ base: 'app static overflow-visible' }">
             <AppSidebar
+                v-model:open="drawer"
                 :groups="sidebar"
                 :site="sidebarSite"
                 :site-items="siteMenu"
@@ -468,6 +468,6 @@ onBeforeUnmount(() => {
             <div class="ask-dock">
                 <ModuleSlot name="app.topbar.actions" :site="hasSite ? p.website : null" :modules="p.modules" :can="p.can" :auth="p.auth" />
             </div>
-        </div>
+        </UDashboardGroup>
     </UApp>
 </template>
