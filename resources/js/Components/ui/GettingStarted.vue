@@ -10,6 +10,7 @@
 -->
 <script setup>
 import { ref } from "vue";
+import Pery from "./Pery.vue";
 import SectionTitle from "./SectionTitle.vue";
 
 // The home of a site that has not received a view yet: how to install the script, what remains to do, an empty chart.
@@ -33,8 +34,8 @@ async function copy(code) {
             <p>Paste this script in the &lt;head&gt; of every page you want to measure. This screen fills itself as soon as one view arrives.</p>
             <pre class="snippet">{{ snippet.code }}</pre>
             <div class="gs-actions">
-                <button type="button" class="btn-solid gs-big" @click="copy(snippet.code)">{{ copied ? "Copied" : "Copy snippet" }}</button>
-                <a class="btn-line gs-big" :href="snippet.setup_url">Check my site</a>
+                <UButton size="lg" @click="copy(snippet.code)">{{ copied ? "Copied" : "Copy snippet" }}</UButton>
+                <UButton color="neutral" variant="outline" size="lg" external :to="snippet.setup_url">Check my site</UButton>
                 <span class="sr-only" role="status">{{ copied ? "Snippet copied to the clipboard" : "" }}</span>
             </div>
         </section>
@@ -44,6 +45,7 @@ async function copy(code) {
                 <line v-for="y in [0, 13, 26]" :key="y" x1="0" x2="100" :y1="y" :y2="y" class="gs-grid" vector-effect="non-scaling-stroke" />
                 <line x1="0" x2="100" y1="39" y2="39" class="gs-flat" vector-effect="non-scaling-stroke" />
             </svg>
+            <Pery pose="asleep" :size="104" />
             <i class="gs-dot" aria-hidden="true" />
         </section>
     </template>
@@ -60,7 +62,7 @@ async function copy(code) {
         <section class="sect" aria-label="Using a CMS">
             <SectionTitle title="Using a CMS?" />
             <p class="gs-cms">The WordPress and PrestaShop modules install the script for you.</p>
-            <a class="btn-line" :href="snippet.guide_url">Open the guide</a>
+            <UButton color="neutral" variant="outline" size="sm" external :to="snippet.guide_url">Open the guide</UButton>
         </section>
     </template>
 </template>

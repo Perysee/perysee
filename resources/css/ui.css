@@ -1950,6 +1950,19 @@ a.goal-row:focus-visible {
     border-radius: 50%;
     background: var(--blue);
 }
+.pery {
+    display: block;
+    flex: none;
+}
+.pery img {
+    display: block;
+}
+/* Péry sleeps on the line of the empty chart, a few pixels before the dot of today. */
+.gs-empty > .pery {
+    position: absolute;
+    right: 56px;
+    bottom: 19px;
+}
 .gs-steps {
     list-style: none;
     margin: 18px 0 0;
@@ -2392,6 +2405,15 @@ a.fn-row:focus-visible {
     margin: 14px 0 0;
     color: var(--dim);
     font-size: 15px;
+}
+/* He sits on the good news, beside the title. */
+.onb-received {
+    position: relative;
+}
+.onb-received > .pery {
+    position: absolute;
+    right: 16px;
+    bottom: calc(100% - 8px);
 }
 .onb-foot {
     display: flex;
