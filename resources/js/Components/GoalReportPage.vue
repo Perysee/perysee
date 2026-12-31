@@ -82,12 +82,12 @@ const saveTarget = () => router.put(props.targetUrl, { monthly: monthly.value ==
             <section class="sect is-first" aria-label="This goal">
                 <SectionTitle title="This goal" />
                 <label v-if="versions.length > 1" class="fn-version">Version
-                    <select :value="Number(version)" aria-label="Goal version" @change="navigate({ version: $event.target.value })"><option v-for="value in versions" :key="value" :value="Number(value)">Version {{ value }}</option></select>
+                    <USelect :model-value="Number(version)" size="sm" aria-label="Version" :items="versions.map((value) => ({ value: Number(value), label: `Version ${value}` }))" @update:model-value="navigate({ version: $event })" />
                 </label>
                 <div class="fn-actions">
-                    <a v-if="siteLinks?.goals" class="btn-line" :href="queryUrl(siteLinks.goals, { from: period.from, to: period.to })">All goals</a>
-                    <a class="btn-line" :href="exportUrl" download>Export CSV</a>
-                    <template v-if="manage"><button type="button" class="btn-line" @click="editing = !editing">Edit goal</button><button type="button" class="btn-line" @click="archive">Archive</button></template>
+                    <UButton color="neutral" variant="outline" size="sm" v-if="siteLinks?.goals" external :to="queryUrl(siteLinks.goals, { from: period.from, to: period.to })">All goals</UButton>
+                    <UButton color="neutral" variant="outline" size="sm" external :to="exportUrl" download>Export CSV</UButton>
+                    <template v-if="manage"><UButton color="neutral" variant="outline" size="sm" @click="editing = !editing">Edit goal</UButton><UButton color="neutral" variant="outline" size="sm" @click="archive">Archive</UButton></template>
                 </div>
             </section>
             <section v-if="target || manage" class="sect" aria-label="Monthly target">
