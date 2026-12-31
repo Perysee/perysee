@@ -78,12 +78,12 @@ const span = computed(() => `${props.days?.length ?? 0} days`);
                 <pre class="snippet" aria-label="Example">lueur.track('purchase', {
   props: { payment: 'card' }
 })</pre>
-                <a class="btn-line" :href="propertiesHref">See the properties</a>
+                <UButton color="neutral" variant="outline" size="sm" external :to="propertiesHref">See the properties</UButton>
             </section>
             <section v-if="siteLinks.goals" class="sect" aria-label="Make it a goal">
                 <SectionTitle title="Make it a goal" />
                 <p class="side-text">Turn any event into a conversion rate.</p>
-                <a class="btn-line" :href="siteLinks.goals">Create goal</a>
+                <UButton color="neutral" variant="outline" size="sm" external :to="siteLinks.goals">Create goal</UButton>
             </section>
         </template>
     </ReportFrame>

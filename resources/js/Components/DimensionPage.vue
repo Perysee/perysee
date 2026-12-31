@@ -63,9 +63,7 @@ const coverage = computed(() => props.technologyCoverage?.[props.dimension] ?? n
 <template>
     <ReportFrame single :title="section === 'pages' ? 'Pages' : 'Devices'" :period="period" :today="today" :site-links="siteLinks" :active-dimension="dimension" :export-dimension="dimension">
         <template #main>
-            <div class="tabs" role="group" :aria-label="section === 'pages' ? 'Kind of page' : 'Kind of device'">
-                <button v-for="tab in tabs" :key="tab.key" type="button" :aria-pressed="dimension === tab.key" :class="{ 'is-on': dimension === tab.key }" @click="pick(tab.key)">{{ tab.label }}</button>
-            </div>
+            <div class="px-5 pt-4"><UTabs :model-value="dimension" :items="tabs" value-key="key" :aria-label="section === 'pages' ? 'Kind of page' : 'Kind of device'" :content="false" color="neutral" size="sm" class="items-start" :ui="{ list: 'rounded-full w-auto', indicator: 'rounded-full', trigger: 'rounded-full px-3.5' }" @update:model-value="pick" /></div>
             <div v-if="notice" class="notice" role="status">{{ notice }}</div>
             <div v-if="report.freshness?.pending" class="notice" role="status"><b>Consolidation pending.</b> New events are waiting for the next consolidation. Reports are incomplete until it finishes.</div>
             <section v-if="!notice" class="sect" :class="{ 'is-first': false }" :aria-label="title">

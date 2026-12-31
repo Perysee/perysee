@@ -29,7 +29,7 @@ const strip = [
             <StatStrip :items="strip" />
             <section class="sect is-last" aria-label="Latest events">
                 <SectionTitle title="Latest events" meta="latest 100 · no visitor identifiers">
-                    <template #actions><button type="button" class="btn-line" @click="router.reload({ preserveScroll: true })">Refresh</button></template>
+                    <template #actions><UButton color="neutral" variant="outline" size="sm" @click="router.reload({ preserveScroll: true })">Refresh</UButton></template>
                 </SectionTitle>
                 <table v-if="recent?.length" class="dtable">
                     <thead><tr><th scope="col">Event</th><th scope="col">Page</th><th scope="col" class="is-num">Received (UTC)</th></tr></thead>

@@ -62,8 +62,9 @@ test("the pages report ranks the paths with their share and offers popular, entr
     const html = await render("DimensionPage", dimension());
 
     assert.match(html, /<h1>Pages<\/h1>/);
-    for (const label of ["Popular", "Entry", "Exit"]) assert.match(html, new RegExp(`>${label}<`));
-    assert.match(html, /aria-pressed="true"[^>]*>Popular</);
+    const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*aria-selected="(\w+)"[^>]*>([\s\S]*?)<\/button>/g)].map(([, on, body]) => [body.replace(/<[^>]+>/g, "").trim(), on]);
+    for (const label of ["Popular", "Entry", "Exit"]) assert.ok(tabs.some(([name]) => name === label), `no ${label} tab`);
+    assert.ok(tabs.some(([name, on]) => name === "Popular" && on === "true"));
     assert.match(html, /\/pricing/);
     assert.match(html, /rank-bar" style="width:68\.0%/);
 });
