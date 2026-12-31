@@ -95,11 +95,7 @@ async function copy() {
                 <UInput v-model="form.label" maxlength="120" class="w-full" />
             </UFormField>
             <UFormField label="Reports this token can read" :error="form.errors.scopes || form.errors['scopes.0']">
-                <div class="flex flex-wrap gap-x-5 gap-y-2">
-                    <label v-for="scope in scopeOptions" :key="scope" class="flex items-center gap-2 text-sm">
-                        <input v-model="form.scopes" type="checkbox" :value="scope" />{{ names[scope] || scopeLabels?.[scope] || scope }}
-                    </label>
-                </div>
+                <UCheckboxGroup v-model="form.scopes" orientation="horizontal" :items="scopeOptions.map((value) => ({ value, label: names[value] || scopeLabels?.[value] || value }))" />
             </UFormField>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <UFormField label="Requests per minute" :hint="`${rateLimits.min} to ${rateLimits.max}`" :error="form.errors.rate_per_minute">

@@ -52,9 +52,9 @@ const submit = () => form.post(props.challengeUrl, { onFinish: () => form.reset(
         </UForm>
         </div>
         <div class="mt-5 flex items-center justify-between gap-3 text-sm">
-            <button type="button" class="underline text-muted hover:text-default" @click="toggle">
+            <UButton color="neutral" variant="link" @click="toggle">
                 {{ recovery ? "Use an authenticator code" : "Use a recovery code" }}
-            </button>
+            </UButton>
             <Link :href="page.props.links.login" class="underline text-muted hover:text-default">Back to sign in</Link>
         </div>
     </UCard>

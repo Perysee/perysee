@@ -93,11 +93,7 @@ async function copy() {
                 <UInput v-model="form.label" maxlength="120" class="w-full" />
             </UFormField>
             <UFormField label="Reports to share" :error="form.errors.sections || form.errors['sections.0']">
-                <div class="flex flex-wrap gap-x-5 gap-y-2">
-                    <label v-for="section in sectionOptions" :key="section" class="flex items-center gap-2 text-sm">
-                        <input v-model="form.sections" type="checkbox" :value="section" />{{ names[section] || section }}
-                    </label>
-                </div>
+                <UCheckboxGroup v-model="form.sections" orientation="horizontal" :items="sectionOptions.map((value) => ({ value, label: names[value] || value }))" />
             </UFormField>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <UFormField label="Password" hint="Optional, 8 to 128 characters" :error="form.errors.password">
