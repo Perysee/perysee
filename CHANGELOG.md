@@ -4,6 +4,14 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Added
+
+- Péry, the cat of Perysee, on the setup page, the not found page and an empty home. A white label instance never shows him.
+
+### Changed
+
+- Buttons, menus and tabs share the same rounder shapes, and panels sit on a neutral grey.
+
 ## [0.33.0] - 2026-12-25
 
 > Bounce rate and daily visitors, without cookie.
