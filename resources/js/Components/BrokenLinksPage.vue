@@ -73,7 +73,7 @@ const linkColumns = [
                         <template #actions><UTabs v-model="kind" :items="kinds" :content="false" size="xs" color="neutral" /></template>
                     </SectionTitle>
                     <ReportTable  v-if="rows.length" :rows="rows" :columns="linkColumns" @select="(event, row) => (selected = row.original)">
-                        <template #label-cell="{ row }"><button type="button" class="text-left break-all">{{ row.original.label }}</button></template>
+                        <template #label-cell="{ row }"><UButton color="neutral" variant="link" class="p-0 text-left text-default break-all whitespace-normal" :label="row.original.label" :ui="{ label: 'whitespace-normal break-all' }" /></template>
                         <template #count-cell="{ row }">{{ count(row.original.count) }}</template>
                     </ReportTable>
                     <p v-else class="rank-empty">No link of this kind in this period.</p>

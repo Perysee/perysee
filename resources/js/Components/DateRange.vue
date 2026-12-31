@@ -114,35 +114,30 @@ onMounted(() => {
     media.addEventListener("change", adapt);
 });
 onBeforeUnmount(() => media?.removeEventListener("change", adapt));
+const presets = [{ key: "today", label: "Today" }, { key: "7d", label: "7 days" }, { key: "30d", label: "30 days" }];
 </script>
 <template>
     <div class="pd-range">
-        <div class="pd-seg" role="group" aria-label="Period">
-            <button
-                v-for="preset in [
-                    { key: 'today', label: 'Today' },
-                    { key: '7d', label: '7 days' },
-                    { key: '30d', label: '30 days' },
-                ]"
-                :key="preset.key"
-                type="button"
-                :aria-pressed="activePreset === preset.key"
-                @click="navigate({ period: preset.key })"
-            >
-                {{ preset.label }}
-            </button>
-        </div>
-        <button
+        <UTabs
+            :model-value="activePreset ?? ''"
+            :items="presets"
+            value-key="key"
+            :content="false"
+            color="neutral"
+            size="sm"
+            aria-label="Period"
+            :ui="{ list: 'w-auto' }"
+            @update:model-value="(key) => navigate({ period: key })"
+        />
+        <USwitch
             v-if="comparable"
-            type="button"
-            class="pd-pick pd-compare"
+            :model-value="comparing"
+            label="Compare"
             aria-label="Compare with the previous period"
-            :aria-pressed="comparing"
             title="Compare with the previous period of the same length"
-            @click="navigate({ ...currentRange(page.url, period), compare: band ? (comparing ? 'off' : 'previous') : comparing ? null : 'previous' })"
-        >
-            <span class="pd-switch" aria-hidden="true" />Compare
-        </button>
+            class="items-center h-9 px-1"
+            @update:model-value="navigate({ ...currentRange(page.url, period), compare: band ? (comparing ? 'off' : 'previous') : comparing ? null : 'previous' })"
+        />
         <UPopover
             v-model:open="open"
             :content="{ align: 'end', sideOffset: 8 }"

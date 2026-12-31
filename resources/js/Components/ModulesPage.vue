@@ -141,13 +141,16 @@ const enabledCount = computed(() => props.installed.filter((module) => module.en
                 description="A module is PHP code that runs with the same access as Perysee, including your database and files. An archive you upload yourself is not signed: only modules installed from the catalog are checked."
                 class="mb-5"
             />
-            <input
-                type="file"
+            <UFileUpload
+                v-model="bundle"
                 accept=".zip,application/zip"
                 aria-label="Module archive"
-                class="block w-full text-sm file:mr-4 file:border file:border-default file:rounded-md file:bg-default file:px-3 file:py-1.5 file:text-sm"
-                @change="bundle = $event.target.files?.[0] ?? null"
+                icon="i-tabler-file-zip"
+                label="Choose or drop the module archive"
+                :preview="false"
+                class="w-full min-h-28"
             />
+            <p v-if="bundle" class="text-sm mt-2 break-all">{{ bundle.name }}</p>
             <p class="text-xs text-muted mt-2">ZIP file, {{ installer.maxMb }} MB at most, with a module.json at its top.</p>
         </template>
         <template #footer>
