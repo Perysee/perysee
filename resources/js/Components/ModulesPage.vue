@@ -98,25 +98,26 @@ const blockedReason = (module) => {
     return "";
 };
 const enabledCount = computed(() => props.installed.filter((module) => module.enabled).length);
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Modules</h1>
-            <p class="text-sm text-muted">
-                {{ enabledCount }} of {{ installed.length }} installed modules enabled
-            </p>
-        </div>
-        <div class="flex flex-col items-end gap-1">
-            <UButton
-                label="Install a module"
-                icon="i-tabler-upload"
-                :disabled="!installer.available"
-                @click="installing = true"
-            />
-            <p v-if="!installer.available" class="text-xs text-muted max-w-64 text-right">{{ installer.reason }}</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Modules</template>
+        <template #description>
+            {{ enabledCount }} of {{ installed.length }} installed modules enabled
+        </template>
+        <template #actions>
+            <div class="flex flex-col items-end gap-1">
+                <UButton
+                    label="Install a module"
+                    icon="i-tabler-upload"
+                    :disabled="!installer.available"
+                    @click="installing = true"
+                />
+                <p v-if="!installer.available" class="text-xs text-muted max-w-64 text-right">{{ installer.reason }}</p>
+            </div>
+        </template>
+    </PageHeading>
     <UAlert
         v-if="!modulesEnabled"
         color="warning"

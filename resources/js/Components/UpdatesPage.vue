@@ -41,14 +41,15 @@ const cancelRequest = async () => {
     if (await confirmAction({ title: "Cancel the update request?", description: "The update will not run at the next scheduler pass.", confirmLabel: "Cancel the request", danger: true }))
         router.delete(page.props.links["health.updates.request"], { preserveScroll: true });
 };
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Updates</h1>
-            <p class="text-sm text-muted">Perysee {{ softwareUpdate.current }}, checked against the published releases.</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Updates</template>
+        <template #description>
+            Perysee {{ softwareUpdate.current }}, checked against the published releases.
+        </template>
+    </PageHeading>
     <UCard class="mb-6"
         ><template #header
             ><div class="flex items-center justify-between gap-3">

@@ -37,28 +37,31 @@ const campaignColumns = [
     { id: "proxied", header: "Through a proxy", num: true, class: "max-sm:hidden" },
     { accessorKey: "visits", header: "Pageviews from its links", num: true },
 ];
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>E-mail campaigns</h1>
-            <p class="text-sm text-muted">{{ day(period.from) }} to {{ day(period.to) }}</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <div class="flex gap-1" role="group" aria-label="Period">
-                <UButton
-                    v-for="option in periods"
-                    :key="option.value"
-                    :label="option.label"
-                    size="sm"
-                    :color="(option.value === '30d') === (days > 7) ? 'primary' : 'neutral'"
-                    :variant="(option.value === '30d') === (days > 7) ? 'soft' : 'ghost'"
-                    @click="choose(option.value)"
-                />
+    <PageHeading>
+        <template #title>E-mail campaigns</template>
+        <template #description>
+            {{ day(period.from) }} to {{ day(period.to) }}
+        </template>
+        <template #actions>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex gap-1" role="group" aria-label="Period">
+                    <UButton
+                        v-for="option in periods"
+                        :key="option.value"
+                        :label="option.label"
+                        size="sm"
+                        :color="(option.value === '30d') === (days > 7) ? 'primary' : 'neutral'"
+                        :variant="(option.value === '30d') === (days > 7) ? 'soft' : 'ghost'"
+                        @click="choose(option.value)"
+                    />
+                </div>
+                <UButton v-if="siteLinks['email-links']" :to="siteLinks['email-links']" label="Build a link" icon="i-tabler-link" color="neutral" variant="outline" size="sm" />
             </div>
-            <UButton v-if="siteLinks['email-links']" :to="siteLinks['email-links']" label="Build a link" icon="i-tabler-link" color="neutral" variant="outline" size="sm" />
-        </div>
-    </div>
+        </template>
+    </PageHeading>
 
     <div class="mail-strip">
         <div>

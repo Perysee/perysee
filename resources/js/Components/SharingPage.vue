@@ -63,14 +63,15 @@ async function copy() {
         copyFailed.value = true;
     }
 }
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Sharing</h1>
-            <p class="text-sm text-muted">Read-only links to chosen reports, usable without an account.</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Sharing</template>
+        <template #description>
+            Read-only links to chosen reports, usable without an account.
+        </template>
+    </PageHeading>
     <UAlert
         v-if="created"
         class="mb-5"

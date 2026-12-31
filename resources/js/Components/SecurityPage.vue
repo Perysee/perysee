@@ -52,14 +52,15 @@ function download() {
     URL.revokeObjectURL(url);
 }
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Sign-in security</h1>
-            <p class="text-sm text-muted">Two-factor authentication, connected devices and recent activity.</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Sign-in security</template>
+        <template #description>
+            Two-factor authentication, connected devices and recent activity.
+        </template>
+    </PageHeading>
     <UAlert
         v-if="twoFactor.required && !twoFactor.enabled"
         class="mb-5"

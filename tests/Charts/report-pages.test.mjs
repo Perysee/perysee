@@ -61,7 +61,7 @@ const dimension = (extra = {}) => ({
 test("the pages report ranks the paths with their share and offers popular, entry and exit", async () => {
     const html = await render("DimensionPage", dimension());
 
-    assert.match(html, /<h1>Pages<\/h1>/);
+    assert.match(html, /<h1[^>]*>(?:<!--\[-->)?Pages(?:<!--\]-->)?<\/h1>/);
     const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*aria-selected="(\w+)"[^>]*>([\s\S]*?)<\/button>/g)].map(([, on, body]) => [body.replace(/<[^>]+>/g, "").trim(), on]);
     for (const label of ["Popular", "Entry", "Exit"]) assert.ok(tabs.some(([name]) => name === label), `no ${label} tab`);
     assert.ok(tabs.some(([name, on]) => name === "Popular" && on === "true"));
@@ -83,7 +83,7 @@ test("the devices report names the kinds of device and the coverage of the data"
         "/sites/1/devices",
     );
 
-    assert.match(html, /<h1>Devices<\/h1>/);
+    assert.match(html, /<h1[^>]*>(?:<!--\[-->)?Devices(?:<!--\]-->)?<\/h1>/);
     assert.match(html, /Device types/);
     assert.match(html, /Desktop/);
     assert.match(html, /480 pageviews carry this information/);
@@ -92,7 +92,7 @@ test("the devices report names the kinds of device and the coverage of the data"
 test("sessions are counted per day with the share that engaged", async () => {
     const html = await render("SessionsPage", { series, comparison: { totals: { sessions: 100, pageviews: 400 }, series } }, "/sites/1/sessions");
 
-    assert.match(html, /<h1>Sessions<\/h1>/);
+    assert.match(html, /<h1[^>]*>(?:<!--\[-->)?Sessions(?:<!--\]-->)?<\/h1>/);
     assert.match(html, /Sessions started/);
     assert.match(html, /75 % · 2\+ pages, an event or a conversion/);
 });
@@ -106,7 +106,7 @@ test("sessions in pageviews mode explain the measurement they need", async () =>
 
 test("recent activity lists the received events without visitor identifiers, or says none came", async () => {
     const some = await render("RealtimePage", { receptionTotals: { events: 2, pageviews: 1, custom_events: 1 }, recent: [{ event_name: null, path: "/", received_at: "2026-11-05 10:00:00" }, { event_name: "signup", path: "/join", received_at: "2026-11-05 10:01:00" }] }, "/sites/1/realtime");
-    assert.match(some, /<h1>Recent activity<\/h1>/);
+    assert.match(some, /<h1[^>]*>(?:<!--\[-->)?Recent activity(?:<!--\]-->)?<\/h1>/);
     assert.match(some, /Pageview/);
     assert.match(some, /signup/);
 

@@ -56,14 +56,15 @@ async function copy() {
         copyFailed.value = true;
     }
 }
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>API access</h1>
-            <p class="text-sm text-muted">Read-only tokens for this site. Use them from a server, never from a web page.</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>API access</template>
+        <template #description>
+            Read-only tokens for this site. Use them from a server, never from a web page.
+        </template>
+    </PageHeading>
     <UAlert v-if="created" class="mb-5" color="success" variant="soft" icon="i-tabler-key" title="Token created">
         <template #description>
             <p class="text-sm">Copy it now. For your security it cannot be shown again.</p>

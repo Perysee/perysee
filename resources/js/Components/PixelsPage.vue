@@ -129,15 +129,16 @@ const pixelColumns = [
     { id: "records", header: "Records", class: "max-sm:hidden", td: "text-muted" },
     { accessorKey: "loads", header: "Loads", num: true },
 ];
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div v-if="!embedded" class="page-heading">
-        <div>
-            <h1>{{ workspace ? "E-mail pixels" : "Pixels" }}</h1>
-            <p v-if="workspace" class="text-sm text-muted">The active pixels of your sites over the last {{ days }} days. Create and revoke them from each site.</p>
-            <p v-else class="text-sm text-muted">An image that records a load where the tracking script cannot run: in an e-mail, a page without JavaScript or another platform.</p>
-        </div>
-    </div>
+    <PageHeading v-if="!embedded">
+        <template #title>{{ workspace ? "E-mail pixels" : "Pixels" }}</template>
+        <template #description>
+            <span v-if="workspace">The active pixels of your sites over the last {{ days }} days. Create and revoke them from each site.</span>
+            <span v-else>An image that records a load where the tracking script cannot run: in an e-mail, a page without JavaScript or another platform.</span>
+        </template>
+    </PageHeading>
 
     <section v-if="workspace" class="sect is-last" aria-label="Pixels">
         <EmptyState

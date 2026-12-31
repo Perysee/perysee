@@ -51,17 +51,20 @@ const submit = () =>
     editing.value
         ? form.put(props.siteLinks.update, { preserveScroll: true })
         : form.post(page.props.links["sites.store"]);
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <h1>{{ editing ? "Settings" : "Add site" }}</h1>
-        <p>{{ editing ? website.domain : "Step 1 of 3: your website. Then install Lueur and check the first visit." }}</p>
-        <div class="ph-actions">
+    <PageHeading>
+        <template #title>{{ editing ? "Settings" : "Add site" }}</template>
+        <template #description>
+            {{ editing ? website.domain : "Step 1 of 3: your website. Then install Lueur and check the first visit." }}
+        </template>
+        <template #actions>
             <UButton v-if="editing && siteLinks?.onboarding" :to="siteLinks.onboarding" icon="i-tabler-route" color="neutral" variant="ghost" label="Installation guide" />
             <UButton :to="editing ? siteLinks.show : page.props.links['sites.index']" label="Cancel" color="neutral" variant="outline" />
             <UButton type="submit" form="site-form" :loading="form.processing" :label="editing ? 'Save changes' : 'Create site'" />
-        </div>
-    </div>
+        </template>
+    </PageHeading>
     <UForm id="site-form" :state="form" @submit="submit">
         <SettingsSection title="Site" description="How it appears in Perysee.">
             <UFormField label="Site name" name="name" :error="form.errors.name" required><UInput v-model="form.name" maxlength="150" class="w-full" autofocus /></UFormField>

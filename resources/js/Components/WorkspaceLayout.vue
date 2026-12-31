@@ -455,14 +455,16 @@ onBeforeUnmount(() => {
                 @theme="toggleColorMode"
                 @navigate="drawer = false"
             />
-            <main id="main" class="sheet" :class="{ 'is-navigating': busy }" :aria-busy="busy">
-                <div class="sheet-bar">
-                    <UButton color="neutral" variant="ghost" icon="i-tabler-menu-2" aria-label="Open the menu" :aria-expanded="drawer" @click="drawer = true" />
-                    <BrandLogo />
-                </div>
-                <SettingsLayout v-if="inSettings" :groups="settingsGroups"><slot /></SettingsLayout>
-                <slot v-else />
-            </main>
+            <UDashboardPanel :ui="{ root: 'min-h-0' }">
+                <main id="main" class="sheet" :class="{ 'is-navigating': busy }" :aria-busy="busy">
+                    <div class="sheet-bar">
+                        <UButton color="neutral" variant="ghost" icon="i-tabler-menu-2" aria-label="Open the menu" :aria-expanded="drawer" @click="drawer = true" />
+                        <BrandLogo />
+                    </div>
+                    <SettingsLayout v-if="inSettings" :groups="settingsGroups"><slot /></SettingsLayout>
+                    <slot v-else />
+                </main>
+            </UDashboardPanel>
             <!-- Modules add actions here (an assistant): they receive the site on screen, or null. They float over the
                  corner of the page, within reach on every screen. -->
             <div class="ask-dock">

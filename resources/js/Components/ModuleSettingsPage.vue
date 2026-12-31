@@ -10,6 +10,7 @@
 -->
 <script>
 export default { inheritAttrs: false };
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <script setup>
 import { computed, ref } from "vue";
@@ -32,8 +33,8 @@ const save = () => {
 };
 </script>
 <template>
-    <div class="page-heading">
-        <div>
+    <PageHeading>
+        <template #back>
             <UButton
                 :to="moduleLinks.back"
                 label="Modules"
@@ -43,13 +44,15 @@ const save = () => {
                 size="sm"
                 class="-ml-2.5 mb-1"
             />
-            <h1>{{ module.name }}</h1>
-            <p class="text-sm text-muted">
-                v{{ module.version }} · {{ module.stability }}<span v-if="module.description"> · {{ module.description }}</span>
-            </p>
-        </div>
-        <UBadge :label="module.enabled ? 'Enabled' : 'Disabled'" :color="module.enabled ? 'success' : 'neutral'" variant="subtle" />
-    </div>
+        </template>
+        <template #title>{{ module.name }}</template>
+        <template #description>
+            v{{ module.version }} · {{ module.stability }}<span v-if="module.description"> · {{ module.description }}</span>
+        </template>
+        <template #actions>
+            <UBadge :label="module.enabled ? 'Enabled' : 'Disabled'" :color="module.enabled ? 'success' : 'neutral'" variant="subtle" />
+        </template>
+    </PageHeading>
     <UAlert
         v-if="module.failure"
         color="error"

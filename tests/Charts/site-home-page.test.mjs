@@ -67,7 +67,7 @@ async function render(extra = {}) {
 test("the strip leads with the figures of the period, pageviews marked and pressed first", async () => {
     const html = await render();
 
-    assert.match(html, /<h1>Home<\/h1>/);
+    assert.match(html, /<h1[^>]*>(?:<!--\[-->)?Home(?:<!--\]-->)?<\/h1>/);
     assert.match(html, /Nov 1 to Nov 5, vs previous 5 days/);
     assert.match(html, /is-active[^>]*aria-pressed="true"[^>]*>(?:(?!<\/button>).)*Pageviews(?:(?!<\/button>).)*5,000(?:(?!<\/button>).)*\+25\u00a0%/s);
     assert.match(html, /Pages \/ session(?:(?!<\/button>|<\/div>).)*2\.13(?:(?!<\/div>).)*\+7/s);

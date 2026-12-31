@@ -96,15 +96,18 @@ function sendTest() {
 async function reset() {
     if (await confirmAction({ title: "Remove the mail settings saved here?", description: "The environment configuration is used again.", confirmLabel: "Remove", danger: true })) router.delete(url.value, { preserveScroll: true });
 }
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Mail</h1>
-            <p class="text-sm text-muted">The mail server of this instance, used for team invitations and for future reports and alerts.</p>
-        </div>
-        <UBadge :color="badge[0]" variant="subtle">{{ badge[1] }}</UBadge>
-    </div>
+    <PageHeading>
+        <template #title>Mail</template>
+        <template #description>
+            The mail server of this instance, used for team invitations and for future reports and alerts.
+        </template>
+        <template #actions>
+            <UBadge :color="badge[0]" variant="subtle">{{ badge[1] }}</UBadge>
+        </template>
+    </PageHeading>
     <div role="status" aria-live="polite">
         <UAlert v-if="result" class="mb-5" :color="result[0]" variant="subtle" :title="result[1]" :description="result[2] + (testResult.category === 'sent' ? ' (' + testResult.to + ')' : '')" />
     </div>

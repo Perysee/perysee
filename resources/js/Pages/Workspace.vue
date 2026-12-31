@@ -11,6 +11,7 @@
 <script>
 import WorkspaceLayout from "../Components/WorkspaceLayout.vue";
 export default { layout: WorkspaceLayout };
+import PageHeading from "../Components/ui/PageHeading.vue";
 </script>
 <script setup>
 import { computed, defineAsyncComponent, getCurrentInstance, onErrorCaptured, ref, watch } from "vue";
@@ -206,12 +207,13 @@ const skeletonTitle = computed(() => ({ "": "Home", overview: "Traffic" })[targe
         <SecurityPage v-else-if="p.screen === 'account.security'" v-bind="p" />
         <SecuritySettingsPage v-else-if="p.screen === 'settings.security'" v-bind="p" />
         <template v-else-if="p.screen === 'settings'"
-            ><div class="page-heading">
-                <div>
-                    <h1>General</h1>
-                    <p class="text-sm text-muted">How this instance names itself and tells time. These values come from its environment file (.env).</p>
-                </div>
-            </div>
+            >
+            <PageHeading>
+                <template #title>General</template>
+                <template #description>
+                    How this instance names itself and tells time. These values come from its environment file (.env).
+                </template>
+            </PageHeading>
             <UCard
                 ><dl class="settings-facts">
                     <div v-for="(value, label) in p.settings" :key="label">

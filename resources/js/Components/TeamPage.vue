@@ -63,15 +63,16 @@ async function copy() {
     }
 }
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
     <div class="settings-page">
-    <div class="page-heading">
-        <div>
-            <h1>Team</h1>
-            <p class="text-sm text-muted">Who can see the reports of {{ website.domain }}.</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Team</template>
+        <template #description>
+            Who can see the reports of {{ website.domain }}.
+        </template>
+    </PageHeading>
     <UAlert v-if="errors?.member" color="error" variant="soft" :description="errors.member" class="mb-5" role="alert" />
     <UAlert
         v-if="invitationLink"

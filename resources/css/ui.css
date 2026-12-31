@@ -297,6 +297,7 @@ button.sb-site:hover {
 }
 /* The sheet */
 .sheet {
+    flex: 1;
     margin: 8px 8px 8px 0;
     background: var(--panel);
     border: 1px solid var(--line);
@@ -2675,7 +2676,7 @@ a.fn-row:focus-visible {
 .page-heading {
     padding-block: 12px;
 }
-.page-heading > div:first-child:not(.ph-actions) p {
+.page-heading > div:first-child:not(.ph-actions):not([data-slot]) p {
     flex: 1 1 320px;
     line-height: 1.45;
 }

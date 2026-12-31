@@ -77,29 +77,30 @@ const processing = computed(() =>
         value: props.health[key] ?? "Unavailable",
     })),
 );
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Health</h1>
-            <p class="text-sm text-muted">
-                Collection, consolidation, e-mail, storage and modules.
-            </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <UBadge
-                :color="cronLate || backlogLate ? 'warning' : 'success'"
-                variant="subtle"
-                >{{
-                    cronLate
-                        ? "Check your scheduler"
-                        : backlogLate
-                          ? "Consolidation delayed"
-                          : "Scheduler active"
-                }}</UBadge
-            >
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Health</template>
+        <template #description>
+            Collection, consolidation, e-mail, storage and modules.
+        </template>
+        <template #actions>
+            <div class="flex flex-wrap items-center gap-3">
+                <UBadge
+                    :color="cronLate || backlogLate ? 'warning' : 'success'"
+                    variant="subtle"
+                    >{{
+                        cronLate
+                            ? "Check your scheduler"
+                            : backlogLate
+                              ? "Consolidation delayed"
+                              : "Scheduler active"
+                    }}</UBadge
+                >
+            </div>
+        </template>
+    </PageHeading>
     <UAlert
         v-if="cronLate"
         class="mb-5"

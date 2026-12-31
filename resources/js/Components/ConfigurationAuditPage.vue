@@ -29,15 +29,18 @@ const sections = computed(() => {
     return [...known, ...other].filter((section) => section.findings.length);
 });
 const docsUrl = (finding) => page.props.docsUrl + props.docsPath + "#" + finding.slug;
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Configuration audit</h1>
-            <p class="text-sm text-muted">What the current settings imply, read when this page opens. Nothing here changes a setting.</p>
-        </div>
-        <UButton :to="healthUrl" label="Health" icon="i-tabler-activity" color="neutral" variant="outline" size="sm" />
-    </div>
+    <PageHeading>
+        <template #title>Configuration audit</template>
+        <template #description>
+            What the current settings imply, read when this page opens. Nothing here changes a setting.
+        </template>
+        <template #actions>
+            <UButton :to="healthUrl" label="Health" icon="i-tabler-activity" color="neutral" variant="outline" size="sm" />
+        </template>
+    </PageHeading>
     <UCard class="mb-6">
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <nav aria-label="Audit profile" class="flex flex-wrap items-center gap-2">
