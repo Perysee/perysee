@@ -11,6 +11,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 ### Modifié
 
 - Les boutons, menus et onglets partagent les mêmes formes plus rondes, et les panneaux reposent sur un gris neutre.
+- Le menu, les en-têtes de page, les tableaux des rapports, les réglages et les étapes d’installation sont redessinés avec les mêmes composants que le reste de l’interface ; les chiffres, les graphiques et les adresses ne changent pas. Sur téléphone, le menu s’ouvre dans un panneau que la touche Échap referme.
 
 ## [0.33.0] - 2026-12-25
 
