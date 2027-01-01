@@ -4,6 +4,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Changed
+
+- The Perysee name beside the logo is set in Manrope.
+
 ## [0.35.0] - 2027-01-01
 
 > New typefaces, and Péry in the tab icon.

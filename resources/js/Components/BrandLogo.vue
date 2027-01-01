@@ -50,6 +50,6 @@ const custom = computed(() => renamed.value || !!branding.value.logo);
                 alt=""
         /></template>
         <span v-if="renamed">{{ branding.name }}</span
-        ><span v-else-if="!custom">Perysee</span></component
+        ><span v-else-if="!custom" class="brand-name">Perysee</span></component
     >
 </template>

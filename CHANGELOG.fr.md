@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Modifié
+
+- Le nom Perysee à côté du logo passe en Manrope.
+
 ## [0.35.0] - 2027-01-01
 
 > De nouvelles polices, et Péry en icône d’onglet.
