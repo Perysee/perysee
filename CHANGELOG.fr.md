@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> De nouvelles polices, et Péry en icône d’onglet.
+
 ### Modifié
 
 - Nouvelles polices : Manrope pour les titres, Rethink Sans pour le texte.
