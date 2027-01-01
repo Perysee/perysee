@@ -34,3 +34,11 @@ test('each shipped font keeps its license', () => {
         assert.match(readFileSync(asset(`public/fonts/${name}`), 'utf8'), /SIL Open Font License/);
     }
 });
+
+test('the Perysee name beside the mark is set in the title face, a white label name is not', () => {
+    const logo = readFileSync(asset('resources/js/Components/BrandLogo.vue'), 'utf8');
+
+    assert.match(logo, /<span v-else-if="!custom" class="brand-name">Perysee<\/span>/);
+    assert.doesNotMatch(logo, /<span v-if="renamed" class="brand-name"/);
+    assert.match(css, /\.brand-name\{font-family:var\(--font-heading\);font-weight:700;letter-spacing:-\.03em\}/);
+});
