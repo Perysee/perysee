@@ -66,7 +66,7 @@ test("worth knowing names itself, shows the sentence and the action", async () =
 test("the period switch offers 24H, 7D, 30D and 12M and marks the active one", async () => {
     const out = await html("PeriodSwitch", { active: "30d" });
     for (const label of ["24H", "7D", "30D", "12M"]) assert.match(out, new RegExp(label));
-    assert.match(out, /is-on[^>]*>30D/);
+    assert.match(out, /aria-selected="true"[^>]*>(?:(?!<\/button>)[\s\S])*30D/);
 });
 
 test("a sparkline is a step line with the dot of the present", async () => {

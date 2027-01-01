@@ -59,6 +59,14 @@ const prepared = computed(() =>
         .filter((group) => group.items.length && !(group.searchOnly && !searchTerm.value.trim()))
         .map(({ searchOnly, ...group }) => ({ ...group, items: group.items.map(go) })),
 );
+const hints = [
+    { keys: ["↑", "↓"], label: "move" },
+    { keys: ["Enter"], label: "open" },
+    { keys: ["Esc"], label: "close" },
+    { keys: ["/"], label: "filter", more: true },
+    { keys: ["[", "]"], label: "period", more: true },
+    { keys: ["g", "s"], label: "sites", more: true },
+];
 </script>
 <template>
     <UModal
@@ -93,20 +101,20 @@ const prepared = computed(() =>
                 }"
             >
                 <template #empty="{ searchTerm: term }">
-                    <div class="palette-nothing" role="status">
-                        <pre aria-hidden="true">[ ] no match_</pre>
-                        <p>Nothing matches <strong>“{{ term }}”</strong>.</p>
-                        <p class="palette-hint">Try a site name, a domain, “countries”, “7 days”, “retention” or “ChatGPT”.</p>
-                    </div>
+                    <UEmpty
+                        role="status"
+                        variant="naked"
+                        icon="i-tabler-search-off"
+                        :title="`Nothing matches “${term}”.`"
+                        description="Try a site name, a domain, “countries”, “7 days”, “retention” or “ChatGPT”."
+                    />
                 </template>
                 <template #footer>
-                    <div class="palette-keys">
-                        <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
-                        <span><kbd>Enter</kbd> open</span>
-                        <span><kbd>Esc</kbd> close</span>
-                        <span class="palette-keys-more"><kbd>/</kbd> filter</span>
-                        <span class="palette-keys-more"><kbd>[</kbd><kbd>]</kbd> period</span>
-                        <span class="palette-keys-more"><kbd>g</kbd><kbd>s</kbd> sites</span>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                        <span v-for="hint in hints" :key="hint.label" class="flex items-center gap-1" :class="hint.more ? 'max-sm:hidden' : ''">
+                            <UKbd v-for="key in hint.keys" :key="key" :value="key" size="sm" />
+                            {{ hint.label }}
+                        </span>
                     </div>
                 </template>
             </UCommandPalette>

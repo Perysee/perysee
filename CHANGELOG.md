@@ -4,6 +4,23 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.34.0] - 2027-01-01
+
+> A new design, and Péry, the cat of Perysee.
+
+### Added
+
+- Péry, the cat of Perysee, on the setup page, the not found page and an empty home. A white label instance never shows him.
+
+### Changed
+
+- Buttons, menus and tabs share the same rounder shapes, and panels sit on a neutral grey.
+- The menu, the page headers, the report tables, the settings and the installation steps have been redrawn with the same components as the rest of the interface; figures, charts and addresses do not change. On a phone the menu opens in a panel that closes with Escape.
+
+### Security
+
+- Updated PHP libraries with published security advisories, including an SMTP command injection in e-mail address checking.
+
 ## [0.33.0] - 2026-12-25
 
 > Bounce rate and daily visitors, without cookie.

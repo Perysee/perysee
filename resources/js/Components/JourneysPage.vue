@@ -46,9 +46,9 @@ const explore = () => router.get(queryUrl(page.props.currentUrl, { ...reportFilt
             <section class="sect is-first">
                 <SectionTitle title="Starting point" />
                 <form class="jy-start" @submit.prevent="explore">
-                    <select v-model="startType" aria-label="Starting action"><option value="path">Page</option><option value="event">Event</option></select>
-                    <input v-model="startValue" required maxlength="512" aria-label="Exact value" :placeholder="startType === 'path' ? '/' : 'event_name'" />
-                    <button type="submit" class="btn-solid">Explore</button>
+                    <USelect v-model="startType" aria-label="Starting action" :items="[{ label: 'Page', value: 'path' }, { label: 'Event', value: 'event' }]" />
+                    <UInput v-model="startValue" required maxlength="512" aria-label="Exact value" :placeholder="startType === 'path' ? '/' : 'event_name'" />
+                    <UButton size="md" type="submit" >Explore</UButton>
                 </form>
             </section>
             <div v-if="website.tracking_mode !== 'sessions'" class="notice" role="status">

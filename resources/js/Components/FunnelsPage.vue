@@ -39,7 +39,7 @@ const canCreate = computed(() => props.can?.manageMeasurement);
                 <div v-else class="fn-empty">
                     <h3>Your first funnel</h3>
                     <p>Start with a landing page, a pricing page and a successful signup event.</p>
-                    <button v-if="canCreate" type="button" class="btn-solid" @click="creating = true">Create funnel</button>
+                    <UButton size="md" v-if="canCreate" @click="creating = true">Create funnel</UButton>
                 </div>
             </section>
             <section v-if="archived.length" class="sect is-last" aria-label="Archived">
@@ -50,7 +50,7 @@ const canCreate = computed(() => props.can?.manageMeasurement);
         <template #side>
             <section v-if="canCreate" class="sect is-first" aria-label="New funnel">
                 <SectionTitle title="New funnel" />
-                <button v-if="!creating" type="button" class="btn-line" @click="creating = true">Create funnel</button>
+                <UButton color="neutral" variant="outline" size="sm" v-if="!creating" @click="creating = true">Create funnel</UButton>
                 <FunnelEditor v-else :initial="prefill" :steps="prefill?.steps" :url="createUrl" @saved="creating = false" />
             </section>
         </template>

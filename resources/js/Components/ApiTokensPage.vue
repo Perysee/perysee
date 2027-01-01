@@ -56,14 +56,15 @@ async function copy() {
         copyFailed.value = true;
     }
 }
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>API access</h1>
-            <p class="text-sm text-muted">Read-only tokens for this site. Use them from a server, never from a web page.</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>API access</template>
+        <template #description>
+            Read-only tokens for this site. Use them from a server, never from a web page.
+        </template>
+    </PageHeading>
     <UAlert v-if="created" class="mb-5" color="success" variant="soft" icon="i-tabler-key" title="Token created">
         <template #description>
             <p class="text-sm">Copy it now. For your security it cannot be shown again.</p>
@@ -95,11 +96,7 @@ async function copy() {
                 <UInput v-model="form.label" maxlength="120" class="w-full" />
             </UFormField>
             <UFormField label="Reports this token can read" :error="form.errors.scopes || form.errors['scopes.0']">
-                <div class="flex flex-wrap gap-x-5 gap-y-2">
-                    <label v-for="scope in scopeOptions" :key="scope" class="flex items-center gap-2 text-sm">
-                        <input v-model="form.scopes" type="checkbox" :value="scope" />{{ names[scope] || scopeLabels?.[scope] || scope }}
-                    </label>
-                </div>
+                <UCheckboxGroup v-model="form.scopes" orientation="horizontal" :items="scopeOptions.map((value) => ({ value, label: names[value] || scopeLabels?.[value] || value }))" />
             </UFormField>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <UFormField label="Requests per minute" :hint="`${rateLimits.min} to ${rateLimits.max}`" :error="form.errors.rate_per_minute">

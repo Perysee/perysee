@@ -304,14 +304,7 @@
 .sh-x,.sh-tip span,.sh-lab em,.sh-feed li span:first-child,.sh-feed li span:last-child,.sh-steps span{font-family:var(--font-mono)}
 .sh-x,.sh-feed li span:first-child,.sh-feed li span:last-child,.sh-steps span{font-size:10.5px}
 .pd-icon{flex:none;width:16px;height:16px}
-.pd-compare .pd-switch{display:inline-block;width:28px;height:16px;padding:2px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--ui-primary)}
-.pd-compare .pd-switch::after{content:"";display:block;width:12px;height:12px;background:var(--ui-primary);transition:transform .12s}
-.pd-compare[aria-pressed="true"] .pd-switch::after{transform:translateX(12px)}
-.pd-compare[aria-pressed="false"] .pd-switch{box-shadow:inset 0 0 0 1.5px var(--dim)}
-.pd-compare[aria-pressed="false"] .pd-switch::after{background:var(--dim)}
 .pd-pick{padding:0 12px}
-.pd-compare{gap:10px}
-.pd-compare[aria-pressed="true"]{background:var(--tileHover);box-shadow:none}
 /* The controls of a report head are tiles on the tone of the page, not outlined buttons. */
 .report-head-actions{gap:8px}
 .report-head-actions [data-slot="base"]:not(.pd-pick):not(.brand-solid){height:36px;background:var(--ui-bg-accented);color:var(--ui-text-muted);box-shadow:none;--tw-ring-shadow:0 0 #0000}
@@ -391,7 +384,6 @@
 .pd-seg{border-radius:calc(var(--brand-radius-control) + 3px)}
 /* The line under the chosen figure stays straight. */
 .sh-met[aria-pressed="true"]{border-radius:var(--brand-radius-control) var(--brand-radius-control) 0 0}
-.pd-status,.dir-tag,.step-n,.pd-compare .pd-switch{border-radius:var(--ui-radius)}
-.pd-compare .pd-switch::after{border-radius:calc(var(--ui-radius) / 2)}
+.pd-status,.dir-tag,.step-n {border-radius:var(--ui-radius)}
 .sh-tile,.fun-tile,.pd-tip,.sh-tip{border-radius:var(--brand-radius-panel)}
 .source-stack{overflow:hidden}

@@ -90,7 +90,7 @@ const rateChange = (goal) => (goal.rate !== null && goal.previousRate ? Math.rou
                 <SectionTitle title="New goal" />
                 <template v-if="!creating">
                     <p class="side-text">A thank-you page or an event. Sessions that reach it are counted.</p>
-                    <button type="button" class="btn-solid" :disabled="full" @click="creating = true">Create goal</button>
+                    <UButton size="md" :disabled="full" @click="creating = true">Create goal</UButton>
                     <p class="side-note">{{ active.length }} of {{ limit }} active goals</p>
                 </template>
                 <GoalEditor v-else :url="createUrl" :preview-url="previewUrl" @saved="creating = false" />

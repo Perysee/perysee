@@ -351,6 +351,12 @@ final class ModuleExtensions
         return $disk->get($file);
     }
 
+    /** Whether no module can rename or dress this instance, on any page or site. */
+    public function hasStockBranding(): bool
+    {
+        return $this->branding === [];
+    }
+
     /**
      * The brand chosen for a site: the first module whose resolver answers, with what it answered.
      *

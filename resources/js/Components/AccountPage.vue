@@ -33,6 +33,7 @@ const update = () =>
                 "password_confirmation",
             ),
     });
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
     <template v-if="screen === 'auth.login'"
@@ -79,11 +80,15 @@ const update = () =>
         </p></template
     >
     <template v-else>
-        <div class="page-heading">
-            <h1>Account</h1>
-            <p>{{ page.props.auth?.email }}</p>
-            <div class="ph-actions"><UButton type="submit" form="password-form" label="Update password" :loading="password.processing" /></div>
-        </div>
+        <PageHeading>
+            <template #title>Account</template>
+            <template #description>
+                {{ page.props.auth?.email }}
+            </template>
+            <template #actions>
+                <UButton type="submit" form="password-form" label="Update password" :loading="password.processing" />
+            </template>
+        </PageHeading>
         <UForm id="password-form" :state="password" @submit="update">
             <SettingsSection title="Password" description="Keep your account secure.">
                 <UFormField label="Current password" name="current_password" :error="password.errors.current_password" required><UInput v-model="password.current_password" type="password" autocomplete="current-password" class="w-full" /></UFormField>

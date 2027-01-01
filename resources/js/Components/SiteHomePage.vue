@@ -50,6 +50,8 @@ const countryName = (code) => {
 const mapRows = computed(() => props.countries.filter((row) => /^[A-Z]{2}$/.test(row.value)));
 const worthAction = computed(() => (props.worth?.action ? { label: props.worth.action.label, href: props.worth.action.url } : null));
 const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: row.value, value: row.count, change: row.change, action: "Filter", href: filterHref(page.props.currentUrl ?? page.url, page.url, props.period, "path", row.value) })));
+import ReportTable from "./ui/ReportTable.vue";
+const pageColumns = [{ accessorKey: "value", header: "Page" }, { accessorKey: "count", header: "Views", num: true }, { accessorKey: "change", header: "Change", num: true }];
 </script>
 <template>
     <ReportFrame v-if="gettingStarted && snippet" title="Home" :period="period" :today="today" :site-links="siteLinks" detail="no data yet" :exportable="false">
@@ -61,12 +63,10 @@ const pages = computed(() => props.topPages.slice(0, 5).map((row) => ({ label: r
             <HeadlineChart :visitors="filtered ? null : visitors" :bounce="filtered ? null : bounce" :website="website" :site-links="siteLinks" :period="period" :report="report" :series="series" :comparison="comparison" :pages-per-session="pagesPerSession" :all-views="filtered.allViews" :subject="subject" />
             <section class="sect is-last" aria-label="Pages they read">
                 <SectionTitle title="Pages they read" />
-                <table v-if="topPages.length" class="dtable">
-                    <thead><tr><th scope="col">Page</th><th scope="col" class="is-num">Views</th><th scope="col" class="is-num">Change</th></tr></thead>
-                    <tbody>
-                        <tr v-for="row in topPages" :key="row.value"><th scope="row">{{ row.value }}</th><td class="is-num"><b>{{ count(row.count) }}</b></td><td class="is-num"><Delta :value="row.change ?? null" /></td></tr>
-                    </tbody>
-                </table>
+                <ReportTable  v-if="topPages.length" :rows="topPages" :columns="pageColumns">
+                    <template #count-cell="{ row }">{{ count(row.original.count) }}</template>
+                    <template #change-cell="{ row }"><Delta :value="row.original.change ?? null" /></template>
+                </ReportTable>
                 <p v-else class="rank-empty">No page measured for this filter.</p>
             </section>
         </template>

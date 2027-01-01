@@ -44,15 +44,18 @@ const deactivate = async () => {
         router.delete(url.value, { preserveScroll: true });
     }
 };
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>License</h1>
-            <p class="text-sm text-muted">Links this instance to your Perysee account for the modules of your plan. Collection and your data never depend on it.</p>
-        </div>
-        <UBadge :color="badge[0]" variant="subtle">{{ badge[1] }}</UBadge>
-    </div>
+    <PageHeading>
+        <template #title>License</template>
+        <template #description>
+            Links this instance to your Perysee account for the modules of your plan. Collection and your data never depend on it.
+        </template>
+        <template #actions>
+            <UBadge :color="badge[0]" variant="subtle">{{ badge[1] }}</UBadge>
+        </template>
+    </PageHeading>
 
     <UAlert v-if="license.state === 'expired'" class="mb-5" color="warning" variant="subtle" title="The license has lapsed"
         description="Paid modules are stopped until Perysee confirms the license again. Check that this server can reach Perysee, then check now." />

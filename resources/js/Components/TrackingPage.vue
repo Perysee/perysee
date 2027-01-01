@@ -24,22 +24,25 @@ async function copy() {
         copyFailed.value = true;
     }
 }
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Tracking setup</h1>
-            <p class="text-sm text-muted">Connect Lueur to your website.</p>
-        </div>
-        <UButton
-            v-if="canUpdate"
-            :to="siteLinks.edit"
-            icon="i-tabler-settings"
-            label="Site settings"
-            color="neutral"
-            variant="outline"
-        />
-    </div>
+    <PageHeading>
+        <template #title>Tracking setup</template>
+        <template #description>
+            Connect Lueur to your website.
+        </template>
+        <template #actions>
+            <UButton
+                v-if="canUpdate"
+                :to="siteLinks.edit"
+                icon="i-tabler-settings"
+                label="Site settings"
+                color="neutral"
+                variant="outline"
+            />
+        </template>
+    </PageHeading>
     <UCard
         ><template #header
             ><div class="flex justify-between gap-4 items-center">

@@ -34,37 +34,32 @@ const mediums = computed(() => (data.value.mediums ?? []).map((row) => ({ label:
 const worthAction = computed(() => (props.worth?.action ? { label: props.worth.action.label, href: props.worth.action.url } : null));
 const span = computed(() => `${props.days?.length ?? 0} days`);
 const name = (row) => row.label ?? row.campaign ?? "(no campaign name)";
+import ReportTable from "./ui/ReportTable.vue";
+const campaignColumns = computed(() => [
+    { id: "campaign", header: "Campaign" },
+    { id: "spark", header: span.value, class: "max-[600px]:hidden" },
+    { accessorKey: "views", header: "Views", num: true },
+    ...(data.value.sessionsAvailable ? [{ accessorKey: "sessions", header: "Sessions", num: true, plain: true }] : []),
+    ...(goal.value && data.value.sessionsAvailable ? [{ accessorKey: "goalConversions", header: goal.value.name, num: true, plain: true }] : []),
+    { accessorKey: "change", header: "Change", num: true },
+]);
 </script>
 <template>
     <ReportFrame title="Campaigns" :period="period" :today="today" :site-links="siteLinks" export-dimension="campaign" active-dimension="campaign">
         <template #main>
             <section class="sect is-last" aria-label="Campaigns">
                 <SectionTitle title="Campaigns"><template #meta>{{ data.total }} tagged with UTM</template></SectionTitle>
-                <table v-if="rows.length" class="dtable">
-                    <thead>
-                        <tr>
-                            <th scope="col">Campaign</th>
-                            <th scope="col" class="col-spark">{{ span }}</th>
-                            <th scope="col" class="is-num">Views</th>
-                            <th v-if="data.sessionsAvailable" scope="col" class="is-num">Sessions</th>
-                            <th v-if="goal && data.sessionsAvailable" scope="col" class="is-num">{{ goal.name }}</th>
-                            <th scope="col" class="is-num">Change</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="row in rows" :key="row.campaign ?? 'none'" class="is-tall">
-                            <td>
-                                <component :is="href(row) ? 'a' : 'span'" :href="href(row) ?? undefined" class="cell-title">{{ name(row) }}</component>
-                                <small class="cell-sub">{{ (row.sources ?? []).join(", ") }}</small>
-                            </td>
-                            <td class="col-spark"><Sparkline v-if="row.series" :values="row.series" :max="peak" :width="130" :label="`${name(row)}, day by day`" /></td>
-                            <td class="is-num">{{ count(row.views) }}</td>
-                            <td v-if="data.sessionsAvailable" class="is-num is-plain">{{ count(row.sessions) }}</td>
-                            <td v-if="goal && data.sessionsAvailable" class="is-num is-plain">{{ count(row.goalConversions) }}</td>
-                            <td class="is-num"><Delta :value="row.change ?? null" /></td>
-                        </tr>
-                    </tbody>
-                </table>
+                <ReportTable  v-if="rows.length" tall :rows="rows" :columns="campaignColumns">
+                    <template #campaign-cell="{ row }">
+                        <component :is="href(row.original) ? 'a' : 'span'" :href="href(row.original) ?? undefined" class="block hover:underline">{{ name(row.original) }}</component>
+                        <small class="block text-[13px] text-muted">{{ (row.original.sources ?? []).join(", ") }}</small>
+                    </template>
+                    <template #spark-cell="{ row }"><Sparkline v-if="row.original.series" :values="row.original.series" :max="peak" :width="130" :label="`${name(row.original)}, day by day`" /></template>
+                    <template #views-cell="{ row }">{{ count(row.original.views) }}</template>
+                    <template #sessions-cell="{ row }">{{ count(row.original.sessions) }}</template>
+                    <template #goalConversions-cell="{ row }">{{ count(row.original.goalConversions) }}</template>
+                    <template #change-cell="{ row }"><Delta :value="row.original.change ?? null" /></template>
+                </ReportTable>
                 <p v-else class="rank-empty">No campaign tagged with UTM in this period.</p>
             </section>
         </template>

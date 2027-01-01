@@ -28,15 +28,18 @@ async function copy() {
         copied.value = false;
     }
 }
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Campaign links</h1>
-            <p class="text-sm text-muted">Tag the links of an e-mail with its campaign.</p>
-        </div>
-        <UButton v-if="siteLinks?.emails" :to="siteLinks.emails" label="E-mail campaigns" icon="i-tabler-mail" color="neutral" variant="outline" size="sm" />
-    </div>
+    <PageHeading>
+        <template #title>Campaign links</template>
+        <template #description>
+            Tag the links of an e-mail with its campaign.
+        </template>
+        <template #actions>
+            <UButton v-if="siteLinks?.emails" :to="siteLinks.emails" label="E-mail campaigns" icon="i-tabler-mail" color="neutral" variant="outline" size="sm" />
+        </template>
+    </PageHeading>
     <div class="link-builder">
         <section class="sect is-last" aria-label="The link">
             <form class="space-y-4" @submit.prevent>

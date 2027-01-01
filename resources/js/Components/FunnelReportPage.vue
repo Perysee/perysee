@@ -90,14 +90,14 @@ const refresh = () => router.post(props.calculateUrl, { ...reportFilters(page.ur
             <section class="sect" :class="{ 'is-first': !worth && !data?.by_channel?.length }" aria-label="This funnel">
                 <SectionTitle title="This funnel" />
                 <label v-if="versions.length > 1" class="fn-version">Version
-                    <select :value="version" @change="navigate({ version: $event.target.value })"><option v-for="value in versions" :key="value" :value="value">Version {{ value }}</option></select>
+                    <USelect :model-value="version" size="sm" aria-label="Version" :items="versions.map((value) => ({ value: value, label: `Version ${value}` }))" @update:model-value="navigate({ version: $event })" />
                 </label>
                 <div class="fn-actions">
-                    <a class="btn-line" :href="queryUrl(siteLinks.funnels, { from: period.from, to: period.to })">All funnels</a>
-                    <button v-if="job" type="button" class="btn-line" @click="refresh">Refresh report</button>
+                    <UButton color="neutral" variant="outline" size="sm" external :to="queryUrl(siteLinks.funnels, { from: period.from, to: period.to })">All funnels</UButton>
+                    <UButton color="neutral" variant="outline" size="sm" v-if="job" @click="refresh">Refresh report</UButton>
                     <template v-if="canUpdate">
-                        <button type="button" class="btn-line" @click="editing = !editing">Edit</button>
-                        <button type="button" class="btn-line" @click="archive">Archive</button>
+                        <UButton color="neutral" variant="outline" size="sm" @click="editing = !editing">Edit</UButton>
+                        <UButton color="neutral" variant="outline" size="sm" @click="archive">Archive</UButton>
                     </template>
                 </div>
             </section>

@@ -33,6 +33,11 @@ const strip = computed(() => METRICS.map((metric) => ({
     note: change(metric.key) === null ? "" : `${change(metric.key) > 0 ? "+" : ""}${change(metric.key)} points on the period before`,
 })));
 const todo = computed(() => METRICS.filter((metric) => props.report.all[metric.key] && props.report.all[metric.key].rating !== "good"));
+const columns = computed(() => [
+    { accessorKey: "path", header: "Page", meta: { class: { td: "break-all" } } },
+    ...METRICS.map((metric) => ({ accessorKey: metric.key, header: metric.label })),
+    { accessorKey: "views", header: "Views", cell: ({ row }) => row.original.views.toLocaleString("en-US"), meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
+]);
 </script>
 <template>
     <ReportFrame title="Performance" :period="period" :today="today" :site-links="siteLinks" :filter="false" :exportable="false" :export-href="report.rows.length ? exportUrl : null" :single="!report.rows.length">
@@ -57,22 +62,12 @@ const todo = computed(() => METRICS.filter((metric) => props.report.all[metric.k
                 <section class="sect is-last" aria-label="Pages">
                     <SectionTitle title="Pages" meta="worst first" />
                     <div class="overflow-x-auto">
-                        <table class="dtable">
-                            <thead><tr><th scope="col">Page</th><th v-for="metric in METRICS" :key="metric.key" scope="col">{{ metric.label }}</th><th scope="col" class="is-num">Views</th></tr></thead>
-                            <tbody>
-                                <tr v-for="row in rows" :key="row.path">
-                                    <td class="break-all">{{ row.path }}</td>
-                                    <td v-for="metric in METRICS" :key="metric.key">
-                                        <span v-if="row[metric.key]" class="inline-flex items-center gap-2 whitespace-nowrap">
-                                            <UBadge v-bind="RATINGS[row[metric.key].rating]" variant="subtle" size="sm" />
-                                            <span class="text-muted tabular-nums">{{ row[metric.key].good }} %</span>
-                                        </span>
-                                        <span v-else class="text-muted">—</span>
-                                    </td>
-                                    <td class="is-num"><b>{{ row.views.toLocaleString("en-US") }}</b></td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        <UTable :data="rows" :columns="columns" :ui="{ th: 'px-0 pe-4 py-2.5 text-[13px] font-normal text-muted', td: 'px-0 pe-4 py-2.5 text-sm text-default whitespace-normal', separator: 'bg-(--ui-border-muted)', tbody: 'divide-(--ui-border-muted)' }">
+                            <template v-for="metric in METRICS" :key="metric.key" #[`${metric.key}-cell`]="{ row }">
+                                <span v-if="row.original[metric.key]" class="inline-flex items-center gap-2 whitespace-nowrap"><UBadge v-bind="RATINGS[row.original[metric.key].rating]" variant="subtle" size="sm" /><span class="text-muted tabular-nums">{{ row.original[metric.key].good }} %</span></span>
+                                <span v-else class="text-muted">n/a</span>
+                            </template>
+                        </UTable>
                     </div>
                 </section>
             </template>

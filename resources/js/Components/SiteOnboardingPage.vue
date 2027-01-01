@@ -12,6 +12,7 @@
 import { computed, onBeforeUnmount, ref } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { startPolling } from "../onboarding-poll.mjs";
+import Pery from "./ui/Pery.vue";
 
 // The guide after the creation of a site: install the tracker on the platform of the site, then wait live for the
 // first event. Every step can be left for later; the guide is reopened from the site settings.
@@ -36,9 +37,9 @@ let poll = null;
 const guide = computed(() => page.props.docsUrl + (props.guides[platform.value === "woocommerce" ? "wordpress" : platform.value] ?? ""));
 const plugin = computed(() => (platform.value === "prestashop" ? "module" : "plugin"));
 const steps = computed(() => [
-    { key: "site", label: "Add your site", done: true },
-    { key: "install", label: "Install the script", done: step.value === "test" },
-    { key: "test", label: "Check the first view", done: outcome.value === "received" },
+    { value: "site", title: "Add your site" },
+    { value: "install", title: "Install the script" },
+    { value: "test", title: "Check the first view", icon: outcome.value === "received" ? "i-tabler-check" : undefined },
 ]);
 const causeLabels = {
     domain_not_allowed: "Events came from a domain this site does not allow. Add it in the site settings, under Allowed domains.",
@@ -92,23 +93,15 @@ function setUpGoals() {
 onBeforeUnmount(() => poll?.stop());
 </script>
 <template>
-    <header class="onb-steps">
-        <ol aria-label="Steps">
-            <li v-for="(item, index) in steps" :key="item.key" :class="{ 'is-on': item.done || step === item.key, 'is-current': step === item.key }" :aria-current="step === item.key ? 'step' : undefined">
-                <i aria-hidden="true" /><span>{{ index + 1 }}. {{ item.label }}</span>
-            </li>
-        </ol>
+    <header class="border-b border-default px-5 sm:px-10 pt-7 pb-5">
+        <UStepper :model-value="step" :items="steps" size="xs" aria-label="Steps" :ui="{ item: 'pointer-events-none', title: 'text-sm' }" />
     </header>
 
     <template v-if="step === 'install'">
         <div class="onb-body">
             <h1>Install the script on {{ website.domain }}</h1>
             <p class="onb-sub">How is your site built?</p>
-            <div class="onb-platforms" role="radiogroup" aria-label="Platform">
-                <button v-for="item in platforms" :key="item.key" type="button" role="radio" :aria-checked="platform === item.key" class="onb-platform" :class="{ 'is-on': platform === item.key }" @click="platform = item.key">
-                    <b>{{ item.label }}</b><small>{{ item.key === "html" ? "Paste one script" : item.key === "prestashop" ? "Upload a module" : "Upload a plugin" }}</small><i v-if="platform === item.key" aria-hidden="true" />
-                </button>
-            </div>
+            <URadioGroup v-model="platform" variant="card" indicator="hidden" orientation="horizontal" value-key="key" aria-label="Platform" :items="platforms.map((item) => ({ ...item, description: item.key === 'html' ? 'Paste one script' : item.key === 'prestashop' ? 'Upload a module' : 'Upload a plugin' }))" :ui="{ fieldset: 'grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6', item: 'rounded-2xl' }" />
             <p v-if="copyFailed" role="alert" class="text-sm text-warning mb-3">Copy unavailable. Select the text and copy it manually.</p>
 
             <div v-if="platform === 'html'" data-platform="html">
@@ -145,8 +138,8 @@ onBeforeUnmount(() => poll?.stop());
         <footer class="onb-foot">
             <a v-if="outcome !== 'received'" :href="siteLinks.show" class="onb-later">I'll do it later</a><span v-else />
             <div>
-                <button v-if="platform === 'html'" type="button" class="btn-line gs-big" @click="copy(snippet, 'snippet')">{{ copied === "snippet" ? "Copied" : "Copy snippet" }}</button>
-                <button type="button" class="btn-solid gs-big" @click="startTest">Check installation</button>
+                <UButton color="neutral" variant="outline" size="lg" v-if="platform === 'html'" @click="copy(snippet, 'snippet')">{{ copied === "snippet" ? "Copied" : "Copy snippet" }}</UButton>
+                <UButton size="lg" @click="startTest">Check installation</UButton>
             </div>
         </footer>
     </template>
@@ -154,7 +147,8 @@ onBeforeUnmount(() => poll?.stop());
     <template v-else>
         <div class="onb-body">
             <h1>First event</h1>
-            <div v-if="outcome === 'received'" role="status" data-outcome="received">
+            <div v-if="outcome === 'received'" class="onb-received" role="status" data-outcome="received">
+                <Pery pose="happy" :size="88" />
                 <UAlert color="success" variant="subtle" icon="i-tabler-circle-check" title="Perysee receives the visits of this site" :description="status?.last_event ? `Last: ${status.last_event.type} on ${status.last_event.path}` : 'Your figures start filling in.'" />
                 <p v-if="status?.platform" class="data-note mt-3">Perysee {{ status.platform.name === "prestashop" ? "module" : "plugin" }} {{ status.platform.version }} for {{ status.platform.name === "prestashop" ? "PrestaShop" : "WordPress" }}</p>
             </div>
@@ -173,9 +167,9 @@ onBeforeUnmount(() => poll?.stop());
             </div>
         </div>
         <footer class="onb-foot">
-            <button type="button" class="onb-later" @click="step = 'install'">Back to the instructions</button>
-            <div v-if="outcome === 'received'"><button type="button" class="btn-line gs-big" @click="setUpGoals">Set up my goals</button><a class="btn-solid gs-big" :href="siteLinks.show">See my statistics</a></div>
-            <div v-else-if="outcome === 'timeout'"><a v-if="siteLinks.verify" class="btn-line gs-big" :href="siteLinks.verify">Installation check</a><button type="button" class="btn-solid gs-big" @click="startTest">Try again</button></div>
+            <UButton color="neutral" variant="ghost" @click="step = 'install'">Back to the instructions</UButton>
+            <div v-if="outcome === 'received'"><UButton color="neutral" variant="outline" size="lg" @click="setUpGoals">Set up my goals</UButton><UButton size="lg" external :to="siteLinks.show">See my statistics</UButton></div>
+            <div v-else-if="outcome === 'timeout'"><UButton color="neutral" variant="outline" size="lg" v-if="siteLinks.verify" external :to="siteLinks.verify">Installation check</UButton><UButton size="lg" @click="startTest">Try again</UButton></div>
             <span v-else />
         </footer>
     </template>

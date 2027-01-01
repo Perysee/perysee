@@ -30,6 +30,13 @@ const strip = computed(() => [
 ]);
 const depths = computed(() => [25, 50, 75, 100].map((level) => ({ label: level === 100 ? "The end" : `${level} % of the page`, value: props.report.all[`depth${level}`] })));
 const longest = computed(() => [...props.report.rows].sort((a, b) => b.seconds - a.seconds).slice(0, 5).map((row) => ({ label: name(row.path), value: row.seconds })));
+const columns = computed(() => [
+    { accessorKey: "path", header: "Page", cell: ({ row }) => name(row.original.path), meta: { class: { td: "break-all" } } },
+    { accessorKey: "views", header: "Views", cell: ({ row }) => count(row.original.views), meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
+    { accessorKey: "seconds", header: "Time", cell: ({ row }) => duration(row.original.seconds), meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
+    { accessorKey: "depth50", header: "Half", cell: ({ row }) => `${row.original.depth50} %`, meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
+    { accessorKey: "depth100", header: "End", cell: ({ row }) => `${row.original.depth100} %`, meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
+]);
 </script>
 <template>
     <ReportFrame title="Reading" :period="period" :today="today" :site-links="siteLinks" :filter="false" :exportable="false" :export-href="report.rows.length ? exportUrl : null" :single="!report.rows.length">
@@ -45,18 +52,7 @@ const longest = computed(() => [...props.report.rows].sort((a, b) => b.seconds -
                 <TrendSection title="Page views read per day" :series="report.series" :previous="report.before_series" unit="views" singular="view" />
                 <section class="sect is-last" aria-label="Pages">
                     <SectionTitle title="Pages" :meta="`${report.rows.length} ${report.rows.length === 1 ? 'page' : 'pages'}`" />
-                    <table class="dtable">
-                        <thead><tr><th scope="col">Page</th><th scope="col" class="is-num">Views</th><th scope="col" class="is-num">Time</th><th scope="col" class="is-num max-sm:hidden">Half</th><th scope="col" class="is-num">End</th></tr></thead>
-                        <tbody>
-                            <tr v-for="row in report.rows" :key="row.path">
-                                <td class="break-all">{{ name(row.path) }}</td>
-                                <td class="is-num"><b>{{ count(row.views) }}</b></td>
-                                <td class="is-num whitespace-nowrap">{{ duration(row.seconds) }}</td>
-                                <td class="is-num max-sm:hidden">{{ row.depth50 }} %</td>
-                                <td class="is-num">{{ row.depth100 }} %</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <UTable :data="report.rows" :columns="columns" :ui="{ th: 'px-0 pe-4 py-2.5 text-[13px] font-normal text-muted', td: 'px-0 pe-4 py-2.5 text-sm text-default whitespace-normal', separator: 'bg-(--ui-border-muted)', tbody: 'divide-(--ui-border-muted)' }" />
                 </section>
             </template>
         </template>

@@ -77,29 +77,30 @@ const processing = computed(() =>
         value: props.health[key] ?? "Unavailable",
     })),
 );
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Health</h1>
-            <p class="text-sm text-muted">
-                Collection, consolidation, e-mail, storage and modules.
-            </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <UBadge
-                :color="cronLate || backlogLate ? 'warning' : 'success'"
-                variant="subtle"
-                >{{
-                    cronLate
-                        ? "Check your scheduler"
-                        : backlogLate
-                          ? "Consolidation delayed"
-                          : "Scheduler active"
-                }}</UBadge
-            >
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Health</template>
+        <template #description>
+            Collection, consolidation, e-mail, storage and modules.
+        </template>
+        <template #actions>
+            <div class="flex flex-wrap items-center gap-3">
+                <UBadge
+                    :color="cronLate || backlogLate ? 'warning' : 'success'"
+                    variant="subtle"
+                    >{{
+                        cronLate
+                            ? "Check your scheduler"
+                            : backlogLate
+                              ? "Consolidation delayed"
+                              : "Scheduler active"
+                    }}</UBadge
+                >
+            </div>
+        </template>
+    </PageHeading>
     <UAlert
         v-if="cronLate"
         class="mb-5"
@@ -183,7 +184,7 @@ const processing = computed(() =>
     <UCard v-if="largestTables.length" class="mb-6" :ui="{ body: 'p-0 sm:p-0' }"
         ><template #header
             ><h2 class="text-sm font-medium">Largest tables</h2></template
-        ><UTable
+        ><UTable class="wide-table"
             :data="largestTables"
             :columns="[
                 { accessorKey: 'name', header: 'Table' },
@@ -243,7 +244,7 @@ const processing = computed(() =>
                 ><h2 class="text-sm font-medium">
                     Processing status
                 </h2></template
-            ><UTable
+            ><UTable class="wide-table"
                 :data="processing"
                 :columns="[
                     { accessorKey: 'label', header: 'Signal' },

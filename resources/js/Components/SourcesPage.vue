@@ -34,6 +34,14 @@ const grew = computed(() => (props.whatGrew ?? []).map((row) => ({ label: row.va
 const worthAction = computed(() => (props.worth?.action ? { label: props.worth.action.label, href: props.worth.action.url } : null));
 const bounces = computed(() => Object.keys(props.bounce?.sources ?? {}).length > 0);
 const span = computed(() => `${props.days?.length ?? 0} days`);
+const columns = computed(() => [
+    { accessorKey: "value", header: "Source" },
+    { accessorKey: "channelLabel", header: "Type", meta: { class: { td: "text-muted" } } },
+    ...(rows.value[0]?.series ? [{ accessorKey: "series", header: span.value, meta: { class: { th: "max-[600px]:hidden", td: "max-[600px]:hidden" } } }] : []),
+    { accessorKey: "count", header: "Views", cell: ({ row }) => count(row.original.count), meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
+    ...(bounces.value ? [{ id: "bounce", header: "Bounce", cell: ({ row }) => (props.bounce.sources[row.original.value] === undefined ? "n/a" : `${props.bounce.sources[row.original.value]} %`), meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } }] : []),
+    { accessorKey: "change", header: "Change", meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
+]);
 </script>
 <template>
     <ReportFrame title="Sources" :period="period" :today="today" :site-links="siteLinks" export-dimension="source" active-dimension="source">
@@ -44,28 +52,11 @@ const span = computed(() => `${props.days?.length ?? 0} days`);
             </section>
             <section class="sect is-last" aria-label="All sources">
                 <SectionTitle title="All sources"><template #meta>{{ rows.length }} {{ rows.length === 1 ? "source" : "sources" }}</template></SectionTitle>
-                <table v-if="rows.length" class="dtable">
-                    <thead>
-                        <tr>
-                            <th scope="col">Source</th>
-                            <th scope="col">Type</th>
-                            <th v-if="rows[0]?.series" scope="col" class="col-spark">{{ span }}</th>
-                            <th scope="col" class="is-num">Views</th>
-                            <th v-if="bounces" scope="col" class="is-num">Bounce</th>
-                            <th scope="col" class="is-num">Change</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="row in rows" :key="row.value">
-                            <td><a :href="href(row)">{{ label(row) }}</a></td>
-                            <td class="is-dim">{{ row.channelLabel }}</td>
-                            <td v-if="rows[0]?.series" class="col-spark"><Sparkline v-if="row.series" :values="row.series" :max="peak" :width="150" :label="`${label(row)}, day by day`" /></td>
-                            <td class="is-num">{{ count(row.count) }}</td>
-                            <td v-if="bounces" class="is-num">{{ bounce.sources[row.value] === undefined ? "—" : `${bounce.sources[row.value]} %` }}</td>
-                            <td class="is-num"><Delta :value="row.change ?? null" /></td>
-                        </tr>
-                    </tbody>
-                </table>
+                <UTable v-if="rows.length" :data="rows" :columns="columns" :ui="{ th: 'px-0 pe-4 py-2.5 text-[13px] font-normal text-muted', td: 'px-0 pe-4 py-2.5 text-sm text-default whitespace-normal', separator: 'bg-(--ui-border-muted)', tbody: 'divide-(--ui-border-muted)' }">
+                    <template #value-cell="{ row }"><ULink :href="href(row.original)" class="hover:underline">{{ label(row.original) }}</ULink></template>
+                    <template #series-cell="{ row }"><Sparkline v-if="row.original.series" :values="row.original.series" :max="peak" :width="150" :label="`${label(row.original)}, day by day`" /></template>
+                    <template #change-cell="{ row }"><Delta :value="row.original.change ?? null" /></template>
+                </UTable>
                 <p v-else class="rank-empty">No source measured in this period.</p>
             </section>
         </template>

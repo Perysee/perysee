@@ -98,25 +98,26 @@ const blockedReason = (module) => {
     return "";
 };
 const enabledCount = computed(() => props.installed.filter((module) => module.enabled).length);
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Modules</h1>
-            <p class="text-sm text-muted">
-                {{ enabledCount }} of {{ installed.length }} installed modules enabled
-            </p>
-        </div>
-        <div class="flex flex-col items-end gap-1">
-            <UButton
-                label="Install a module"
-                icon="i-tabler-upload"
-                :disabled="!installer.available"
-                @click="installing = true"
-            />
-            <p v-if="!installer.available" class="text-xs text-muted max-w-64 text-right">{{ installer.reason }}</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Modules</template>
+        <template #description>
+            {{ enabledCount }} of {{ installed.length }} installed modules enabled
+        </template>
+        <template #actions>
+            <div class="flex flex-col items-end gap-1">
+                <UButton
+                    label="Install a module"
+                    icon="i-tabler-upload"
+                    :disabled="!installer.available"
+                    @click="installing = true"
+                />
+                <p v-if="!installer.available" class="text-xs text-muted max-w-64 text-right">{{ installer.reason }}</p>
+            </div>
+        </template>
+    </PageHeading>
     <UAlert
         v-if="!modulesEnabled"
         color="warning"
@@ -141,13 +142,16 @@ const enabledCount = computed(() => props.installed.filter((module) => module.en
                 description="A module is PHP code that runs with the same access as Perysee, including your database and files. An archive you upload yourself is not signed: only modules installed from the catalog are checked."
                 class="mb-5"
             />
-            <input
-                type="file"
+            <UFileUpload
+                v-model="bundle"
                 accept=".zip,application/zip"
                 aria-label="Module archive"
-                class="block w-full text-sm file:mr-4 file:border file:border-default file:rounded-md file:bg-default file:px-3 file:py-1.5 file:text-sm"
-                @change="bundle = $event.target.files?.[0] ?? null"
+                icon="i-tabler-file-zip"
+                label="Choose or drop the module archive"
+                :preview="false"
+                class="w-full min-h-28"
             />
+            <p v-if="bundle" class="text-sm mt-2 break-all">{{ bundle.name }}</p>
             <p class="text-xs text-muted mt-2">ZIP file, {{ installer.maxMb }} MB at most, with a module.json at its top.</p>
         </template>
         <template #footer>
