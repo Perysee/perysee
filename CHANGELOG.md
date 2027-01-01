@@ -13,6 +13,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 - Buttons, menus and tabs share the same rounder shapes, and panels sit on a neutral grey.
 - The menu, the page headers, the report tables, the settings and the installation steps have been redrawn with the same components as the rest of the interface; figures, charts and addresses do not change. On a phone the menu opens in a panel that closes with Escape.
 
+### Security
+
+- Updated PHP libraries with published security advisories, including an SMTP command injection in e-mail address checking.
+
 ## [0.33.0] - 2026-12-25
 
 > Bounce rate and daily visitors, without cookie.
