@@ -38,7 +38,7 @@ export function lineOption(
         text = "#1D1D1F",
         border = "#1D1D1F24",
         background = "#FBFBFD",
-        font = "Inter, sans-serif",
+        font = "'Rethink Sans', sans-serif",
         mono = "JetBrains Mono, monospace",
         dim = text,
         hair = border,

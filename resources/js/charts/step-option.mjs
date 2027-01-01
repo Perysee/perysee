@@ -45,7 +45,7 @@ export function stepOption({ values, previous = null, labels, theme, reduced = f
     const days = values.length;
     const highest = Math.max(0, ...values.map((value) => value ?? 0), ...(previous ?? []).map((value) => value ?? 0));
     const scale = niceScale(max ?? highest);
-    const text = { color: theme.dim, fontSize: 11, fontFamily: "Inter, sans-serif" };
+    const text = { color: theme.dim, fontSize: 11, fontFamily: "'Rethink Sans', sans-serif" };
     const end = lastKnown(values);
     const area = { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: withAlpha(theme.blue, 0.22) }, { offset: 1, color: withAlpha(theme.blue, 0) }] };
 

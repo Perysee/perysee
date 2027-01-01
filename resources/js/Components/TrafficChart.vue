@@ -72,7 +72,7 @@ const options = () => {
         background: color("--ui-bg-panel"),
         muted: color("--ui-bg-accented"),
         subtle: color("--brand-subtle"),
-        font: style.getPropertyValue("--font-sans").trim() || "Inter, sans-serif",
+        font: style.getPropertyValue("--font-sans").trim() || "'Rethink Sans', sans-serif",
         mono: style.getPropertyValue("--font-mono").trim() || "JetBrains Mono, monospace",
         dim: color("--ui-text-dimmed"),
         hair: color("--ui-border-muted"),

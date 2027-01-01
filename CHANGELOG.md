@@ -6,6 +6,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Changed
 
+- New typefaces: Manrope for titles, Rethink Sans for text.
 - The setup steps of a new site are three labelled bars again, as designed.
 - The tab icon is Péry. A white label instance keeps its own icon.
 

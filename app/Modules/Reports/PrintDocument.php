@@ -366,7 +366,7 @@ final class PrintDocument
     private static function css(string $accent): string
     {
         return '@page{size:A4;margin:16mm 16mm}*{box-sizing:border-box}'
-            .'body{margin:0;font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#1d1d1f;background:#f2f2f4;-webkit-font-smoothing:antialiased}'
+            .'body{margin:0;font:14px/1.5 "Rethink Sans",system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#1d1d1f;background:#f2f2f4;-webkit-font-smoothing:antialiased}'
             .'main{max-width:210mm;margin:24px auto;background:#fff;padding:16mm;border-radius:10px}p{margin:0}'
             .'.cover{border-bottom:1px solid #e5e5e7;padding-bottom:20px;margin-bottom:28px}.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:36px}'
             .'.logo{max-height:36px;max-width:200px;display:block}.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}'

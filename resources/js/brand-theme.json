@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "colors": {
     "primary": "brand",
     "secondary": "brand",
@@ -11,8 +11,9 @@
   },
   "radius": 0.375,
   "font": {
-    "sans": "Inter",
-    "serif": "Inter",
+    "sans": "Rethink Sans",
+    "serif": "Rethink Sans",
+    "heading": "Manrope",
     "mono": "JetBrains Mono"
   },
   "icons": "tabler",
