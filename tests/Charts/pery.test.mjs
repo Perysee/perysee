@@ -52,7 +52,7 @@ test("small, he has a drawing of his own, and can stay still", async () => {
 });
 
 test("every file the interface and the assistant ask for is there", () => {
-    for (const name of ["awake", "listening", "asleep", "happy", "surprised", "awake-small", "thinking-small", "reading-small"]) {
+    for (const name of ["awake", "listening", "answering", "asleep", "happy", "surprised", "awake-small", "thinking-small", "reading-small", "answering-small"]) {
         for (const kind of ["", "-still"]) assert.ok(existsSync(`public/pery/${name}${kind}.webp`), name + kind);
     }
 });
@@ -70,4 +70,8 @@ test("what stands in for him is shown on a white label only", async () => {
     };
     assert.match(await slot({ name: "Agency", logo: null }), /<i>icon<\/i>/);
     assert.doesNotMatch(await slot({ name: "Perysee", logo: null }), /<i>icon/);
+});
+
+test("he names the poses an older Core did not have, for the modules that draw him", () => {
+    assert.ok(Pery.poses.includes("answering"));
 });

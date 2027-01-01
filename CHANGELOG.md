@@ -4,6 +4,14 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.34.1] - 2027-01-01
+
+> Péry shows that an answer is arriving.
+
+### Added
+
+- Péry has a drawing for an answer that is arriving, used by the assistant module.
+
 ## [0.34.0] - 2027-01-01
 
 > A new design, and Péry, the cat of Perysee.
