@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> A new design, and Péry, the cat of Perysee.
+
 ### Added
 
 - Péry, the cat of Perysee, on the setup page, the not found page and an empty home. A white label instance never shows him.
