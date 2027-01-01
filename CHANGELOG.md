@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> New typefaces, and Péry in the tab icon.
+
 ### Changed
 
 - New typefaces: Manrope for titles, Rethink Sans for text.
