@@ -37,9 +37,9 @@ let poll = null;
 const guide = computed(() => page.props.docsUrl + (props.guides[platform.value === "woocommerce" ? "wordpress" : platform.value] ?? ""));
 const plugin = computed(() => (platform.value === "prestashop" ? "module" : "plugin"));
 const steps = computed(() => [
-    { value: "site", title: "Add your site" },
-    { value: "install", title: "Install the script" },
-    { value: "test", title: "Check the first view", icon: outcome.value === "received" ? "i-tabler-check" : undefined },
+    { key: "site", label: "Add your site", done: true },
+    { key: "install", label: "Install the script", done: step.value === "test" },
+    { key: "test", label: "Check the first view", done: outcome.value === "received" },
 ]);
 const causeLabels = {
     domain_not_allowed: "Events came from a domain this site does not allow. Add it in the site settings, under Allowed domains.",
@@ -94,7 +94,12 @@ onBeforeUnmount(() => poll?.stop());
 </script>
 <template>
     <header class="border-b border-default px-5 sm:px-10 pt-7 pb-5">
-        <UStepper :model-value="step" :items="steps" size="xs" aria-label="Steps" :ui="{ item: 'pointer-events-none', title: 'text-sm' }" />
+        <ol aria-label="Steps" class="grid grid-cols-3 gap-3 sm:gap-4">
+            <li v-for="(item, index) in steps" :key="item.key" :aria-current="step === item.key ? 'step' : undefined" class="text-sm" :class="step === item.key ? 'font-semibold text-highlighted' : 'text-muted'">
+                <span aria-hidden="true" class="block h-1 rounded-full mb-3" :class="item.done || step === item.key ? 'bg-primary' : 'bg-accented'" />
+                {{ index + 1 }}. {{ item.label }}
+            </li>
+        </ol>
     </header>
 
     <template v-if="step === 'install'">

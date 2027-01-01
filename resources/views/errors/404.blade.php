@@ -19,7 +19,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>Page not found</title>
     <script src="{{ asset('color-mode.js') }}"></script>
-    <style>body{font-family:Inter,system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;padding:1rem;box-sizing:border-box;color:#1d1d1f;background:#f5f5f7}main{max-width:24rem;text-align:center}img{display:block;margin:0 auto 1.25rem}h1{margin:0;font-size:1.625rem;font-weight:500;letter-spacing:-.02em}p{margin:.5rem 0 1.5rem;color:#55555b}a{display:inline-flex;align-items:center;height:40px;padding:0 1rem;border-radius:6px;background:#06c;color:#fff;font-size:.875rem;font-weight:500;text-decoration:none}a:focus-visible{outline:2px solid #4791da;outline-offset:3px}.dark body{color:#f5f5f7;background:#05070f}.dark p{color:#a4abba}</style>
+    <style>body{font-family:'Rethink Sans',system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;padding:1rem;box-sizing:border-box;color:#1d1d1f;background:#f5f5f7}main{max-width:24rem;text-align:center}img{display:block;margin:0 auto 1.25rem}h1{margin:0;font-size:1.625rem;font-weight:500;letter-spacing:-.02em}p{margin:.5rem 0 1.5rem;color:#55555b}a{display:inline-flex;align-items:center;height:40px;padding:0 1rem;border-radius:6px;background:#06c;color:#fff;font-size:.875rem;font-weight:500;text-decoration:none}a:focus-visible{outline:2px solid #4791da;outline-offset:3px}.dark body{color:#f5f5f7;background:#05070f}.dark p{color:#a4abba}</style>
 </head>
 <body>
     <main>

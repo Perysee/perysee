@@ -2421,7 +2421,7 @@ a.fn-row:focus-visible {
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-family: var(--font-sans, Inter, system-ui, sans-serif) !important;
+    font-family: var(--font-sans, 'Rethink Sans', system-ui, sans-serif) !important;
     font-size: 14px !important;
     font-weight: 600 !important;
     line-height: 1.3 !important;
@@ -2438,7 +2438,7 @@ a.fn-row:focus-visible {
 .settings-section-head span {
     order: 0;
     margin-left: auto;
-    font-family: var(--font-sans, Inter, system-ui, sans-serif) !important;
+    font-family: var(--font-sans, 'Rethink Sans', system-ui, sans-serif) !important;
     font-size: 14px !important;
     color: var(--dim) !important;
 }

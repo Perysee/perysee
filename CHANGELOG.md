@@ -4,6 +4,16 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.35.0] - 2027-01-01
+
+> New typefaces, and Péry in the tab icon.
+
+### Changed
+
+- New typefaces: Manrope for titles, Rethink Sans for text.
+- The setup steps of a new site are three labelled bars again, as designed.
+- The tab icon is Péry. A white label instance keeps its own icon.
+
 ## [0.34.1] - 2027-01-01
 
 > Péry shows that an answer is arriving.

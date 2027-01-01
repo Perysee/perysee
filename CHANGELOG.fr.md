@@ -4,6 +4,16 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.35.0] - 2027-01-01
+
+> De nouvelles polices, et Péry en icône d’onglet.
+
+### Modifié
+
+- Nouvelles polices : Manrope pour les titres, Rethink Sans pour le texte.
+- Les étapes d’installation d’un nouveau site redeviennent trois barres nommées, comme sur la maquette.
+- L’icône de l’onglet est Péry. Une instance en marque blanche garde la sienne.
+
 ## [0.34.1] - 2027-01-01
 
 > Péry montre qu’une réponse arrive.
