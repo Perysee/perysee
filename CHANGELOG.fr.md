@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Sécurité
+
+- Mise à jour de bibliothèques PHP visées par des avis de sécurité, dont une injection de commandes SMTP dans la vérification des adresses e-mail.
+
 ## [0.33.0] - 2026-12-25
 
 > Le taux de rebond et les visiteurs par jour, sans cookie.
