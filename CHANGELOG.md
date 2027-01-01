@@ -8,6 +8,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 - The setup steps of a new site are three labelled bars again, as designed.
 
+## [0.34.1] - 2027-01-01
+
 > Péry shows that an answer is arriving.
 
 ### Added

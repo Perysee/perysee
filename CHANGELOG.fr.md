@@ -8,6 +8,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 - Les étapes d’installation d’un nouveau site redeviennent trois barres nommées, comme sur la maquette.
 
+## [0.34.1] - 2027-01-01
+
 > Péry montre qu’une réponse arrive.
 
 ### Ajouté
