@@ -38,7 +38,7 @@ class HandleInertiaRequests extends Middleware
             return [
                 'errors' => parent::share($request)['errors'],
                 'currentUrl' => $request->getBaseUrl().$request->getPathInfo(),
-                'assets' => ['logo' => asset('logo.svg'), 'favicon' => asset('favicon.svg').'?v=5', 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
+                'assets' => ['logo' => asset('logo.svg'), 'favicon' => asset('favicon.svg').'?v=6', 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
                 'flash' => ['status' => null, 'warning' => null, 'error' => null],
                 // Only the brand of the shared site, so a client's report wears the client's brand.
                 'branding' => fn () => app(ModuleExtensions::class)->branding($this->currentSite($request)),
@@ -63,7 +63,7 @@ class HandleInertiaRequests extends Middleware
 
         return [...parent::share($request),
             'currentUrl' => $request->getBaseUrl().$request->getPathInfo(),
-            'assets' => ['logo' => asset('logo.svg'), 'favicon' => asset('favicon.svg').'?v=5', 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
+            'assets' => ['logo' => asset('logo.svg'), 'favicon' => asset('favicon.svg').'?v=6', 'world' => asset('maps/world.json'), 'brands' => asset('brands')],
             // portal: only a client of their sites, so the shell is the lighter one (ADR 017).
             'auth' => $user ? [...$user->only(['id', 'name', 'email']), 'is_admin' => (bool) $user->is_admin, 'portal' => $user->isPortalOnly()] : null,
             'navigation' => fn () => $user ? $this->navigation($user) : [],
