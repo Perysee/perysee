@@ -53,3 +53,9 @@ test('no screen rule sets a title back in the text face', () => {
     assert.doesNotMatch(ui, /\.sheet :where\([^)]*\bh[123]\b[^)]*\)[^{]*\{\s*font-family: var\(--font-sans\)/);
     assert.match(ui, /\.settings-section-head h2 \{[^}]*font-family: var\(--font-heading\) !important;[^}]*font-weight: 400 !important;/);
 });
+
+test('a card title keeps the shared weight', () => {
+    const ui = readFileSync(asset('resources/css/ui.css'), 'utf8');
+
+    assert.match(ui, /\[data-slot="header"\] h3 \{[^}]*font-size: 14px;\s*font-weight: 400;/);
+});
