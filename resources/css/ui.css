@@ -2525,7 +2525,7 @@ a.fn-row:focus-visible {
     align-items: center;
     gap: 8px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 400;
     color: var(--text);
 }
 .sheet [data-slot="root"].brand-panel > [data-slot="header"] h2::before,

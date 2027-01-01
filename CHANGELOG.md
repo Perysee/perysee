@@ -4,6 +4,14 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.35.2] - 2027-01-01
+
+> Card titles in the settings match the other titles.
+
+### Fixed
+
+- Card titles in the settings use the same weight as other titles.
+
 ## [0.35.1] - 2027-01-01
 
 > Titles in Manrope on every screen.
