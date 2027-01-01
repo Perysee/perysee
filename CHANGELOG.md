@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> Card titles in the settings match the other titles.
+
 ### Fixed
 
 - Card titles in the settings use the same weight as other titles.

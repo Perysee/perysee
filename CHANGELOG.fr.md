@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Les titres des cartes des réglages rejoignent les autres titres.
+
 ### Corrigé
 
 - Les titres des cartes des réglages ont la même graisse que les autres titres.
