@@ -38,8 +38,10 @@ class BatchedPurgeTest extends TestCase
         return $deletes;
     }
 
-    private function fill(Website $site, int $rows, string $day = '2026-10-01'): void
+    private function fill(Website $site, int $rows, ?string $day = null): void
     {
+        // Recent by default: a fixed date ends up past the retention period and the rows are purged.
+        $day ??= now()->subDays(30)->toDateString();
         for ($i = 0; $i < $rows; $i++) {
             $date = date('Y-m-d', strtotime($day.' +'.$i.' days'));
             DB::table('events')->insert(['website_id' => $site->id, 'path' => '/', 'received_at' => $date.' 10:00:00', 'consent_given' => true, 'processed_at' => now()]);

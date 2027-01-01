@@ -4,6 +4,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Security
+
+- Updated PHP libraries with published security advisories, including an SMTP command injection in e-mail address checking.
+
 ## [0.33.0] - 2026-12-25
 
 > Bounce rate and daily visitors, without cookie.
