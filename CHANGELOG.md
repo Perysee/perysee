@@ -4,6 +4,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Fixed
+
+- Titles are now set in Manrope on every screen.
+
 ### Changed
 
 - The Perysee name beside the logo is set in Manrope.
