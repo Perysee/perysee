@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> Péry shows that an answer is arriving.
+
 ### Added
 
 - Péry has a drawing for an answer that is arriving, used by the assistant module.

@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Péry montre qu’une réponse arrive.
+
 ### Ajouté
 
 - Péry a un dessin pour une réponse qui arrive, utilisé par le module assistant.
