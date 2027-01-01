@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.34.0] - 2027-01-01
+
 > Un nouveau design, et Péry, le chat de Perysee.
 
 ### Ajouté
