@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.34.1] - 2027-01-01
+
 > Péry shows that an answer is arriving.
 
 ### Added
