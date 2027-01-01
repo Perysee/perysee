@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Corrigé
+
+- Les titres sont bien en Manrope sur tous les écrans.
+
 ### Modifié
 
 - Le nom Perysee à côté du logo passe en Manrope.
