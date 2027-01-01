@@ -4,6 +4,10 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Changed
+
+- The tab icon is Péry. A white label instance keeps its own icon.
+
 > Péry shows that an answer is arriving.
 
 ### Added

@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Modifié
+
+- L’icône de l’onglet est Péry. Une instance en marque blanche garde la sienne.
+
 > Péry montre qu’une réponse arrive.
 
 ### Ajouté
