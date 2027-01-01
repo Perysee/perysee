@@ -6,6 +6,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Modifié
 
+- Les étapes d’installation d’un nouveau site redeviennent trois barres nommées, comme sur la maquette.
 - L’icône de l’onglet est Péry. Une instance en marque blanche garde la sienne.
 
 ## [0.34.1] - 2027-01-01
