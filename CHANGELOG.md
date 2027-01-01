@@ -7,6 +7,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 ### Changed
 
 - The setup steps of a new site are three labelled bars again, as designed.
+- The tab icon is Péry. A white label instance keeps its own icon.
 
 ## [0.34.1] - 2027-01-01
 
