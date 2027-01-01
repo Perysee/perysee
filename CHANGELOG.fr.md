@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Ajouté
+
+- Péry a un dessin pour une réponse qui arrive, utilisé par le module assistant.
+
 ## [0.34.0] - 2027-01-01
 
 > Un nouveau design, et Péry, le chat de Perysee.
