@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Les titres en Manrope sur tous les écrans.
+
 ### Corrigé
 
 - Les titres sont bien en Manrope sur tous les écrans.
