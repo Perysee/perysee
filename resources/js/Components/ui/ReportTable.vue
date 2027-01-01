@@ -26,7 +26,7 @@ const resolved = computed(() =>
     })),
 );
 const ui = computed(() => ({
-    root: "relative",
+    root: "relative overflow-x-auto",
     th: `px-0 pe-3 last:pe-0 pt-2 pb-2.5 font-normal text-muted ${props.dense ? "text-[13px]" : "text-xs"}`,
     td: `px-0 pe-3 last:pe-0 text-default whitespace-normal ${props.dense ? "py-2.5 text-[13px]" : props.tall ? "h-[62px] py-0 text-sm" : "h-[46px] py-0 text-sm"}`,
     separator: "bg-(--ui-border-muted)",
@@ -34,7 +34,7 @@ const ui = computed(() => ({
 }));
 </script>
 <template>
-    <UTable :data="rows" :columns="resolved" :ui="ui">
+    <UTable :data="rows" :columns="resolved" :ui="ui" :class="{ 'wide-table': columns.length > 3 }">
         <template v-for="(_, name) in $slots" :key="name" #[name]="scope"><slot :name="name" v-bind="scope ?? {}" /></template>
     </UTable>
 </template>

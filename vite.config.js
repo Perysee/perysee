@@ -36,6 +36,12 @@ const badge = {
         { color: "neutral", variant: ["subtle", "soft", "outline"], class: "bg-accented/60 text-muted before:hidden" },
     ],
 };
+// A table never squeezes a column below its words: headings stay on one line, and a table wider than its place
+// scrolls sideways instead of writing one column over the next.
+const table = {
+    ...theme.components.table,
+    slots: { ...theme.components.table?.slots, th: "wrap-normal whitespace-nowrap", td: "wrap-break-word" },
+};
 export default defineConfig({
     plugins: [
         laravel({
@@ -55,6 +61,7 @@ export default defineConfig({
                 colors: theme.colors,
                 ...theme.components,
                 badge,
+                table,
                 card: {
                     ...theme.components.card,
                     defaultVariants: {

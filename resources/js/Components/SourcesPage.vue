@@ -37,7 +37,7 @@ const span = computed(() => `${props.days?.length ?? 0} days`);
 const columns = computed(() => [
     { accessorKey: "value", header: "Source" },
     { accessorKey: "channelLabel", header: "Type", meta: { class: { td: "text-muted" } } },
-    ...(rows.value[0]?.series ? [{ accessorKey: "series", header: span.value }] : []),
+    ...(rows.value[0]?.series ? [{ accessorKey: "series", header: span.value, meta: { class: { th: "max-[600px]:hidden", td: "max-[600px]:hidden" } } }] : []),
     { accessorKey: "count", header: "Views", cell: ({ row }) => count(row.original.count), meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
     ...(bounces.value ? [{ id: "bounce", header: "Bounce", cell: ({ row }) => (props.bounce.sources[row.original.value] === undefined ? "n/a" : `${props.bounce.sources[row.original.value]} %`), meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } }] : []),
     { accessorKey: "change", header: "Change", meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },

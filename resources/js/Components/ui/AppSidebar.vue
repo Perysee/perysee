@@ -35,6 +35,7 @@ const open = defineModel("open", { type: Boolean, default: false });
 const sidebarUi = {
     root: "hidden md:flex min-w-0 w-full min-h-0 border-0 sticky top-0 h-screen",
     body: "p-0 sm:p-0 gap-0 overflow-hidden",
+    header: "hidden",
     content: "md:hidden w-[264px] max-w-[264px] bg-(--shell)",
     overlay: "md:hidden",
 };

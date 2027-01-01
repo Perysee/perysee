@@ -184,7 +184,7 @@ import PageHeading from "./ui/PageHeading.vue";
     <UCard v-if="largestTables.length" class="mb-6" :ui="{ body: 'p-0 sm:p-0' }"
         ><template #header
             ><h2 class="text-sm font-medium">Largest tables</h2></template
-        ><UTable
+        ><UTable class="wide-table"
             :data="largestTables"
             :columns="[
                 { accessorKey: 'name', header: 'Table' },
@@ -244,7 +244,7 @@ import PageHeading from "./ui/PageHeading.vue";
                 ><h2 class="text-sm font-medium">
                     Processing status
                 </h2></template
-            ><UTable
+            ><UTable class="wide-table"
                 :data="processing"
                 :columns="[
                     { accessorKey: 'label', header: 'Signal' },
