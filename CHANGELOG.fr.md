@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Corrigé
+
+- Les titres des cartes des réglages ont la même graisse que les autres titres.
+
 ## [0.35.1] - 2027-01-01
 
 > Les titres en Manrope sur tous les écrans.
