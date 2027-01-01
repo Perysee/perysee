@@ -63,15 +63,17 @@ async function copy() {
     }
 }
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
+import PageHeading from "./ui/PageHeading.vue";
+const sectionUi = { root: "rounded-none border-b border-default", container: "block p-6 sm:p-6", wrapper: "items-stretch" };
 </script>
 <template>
-    <div class="settings-page">
-    <div class="page-heading">
-        <div>
-            <h1>Team</h1>
-            <p class="text-sm text-muted">Who can see the reports of {{ website.domain }}.</p>
-        </div>
-    </div>
+    <div class="team-page">
+    <PageHeading>
+        <template #title>Team</template>
+        <template #description>
+            Who can see the reports of {{ website.domain }}.
+        </template>
+    </PageHeading>
     <UAlert v-if="errors?.member" color="error" variant="soft" :description="errors.member" class="mb-5" role="alert" />
     <UAlert
         v-if="invitationLink"
@@ -91,8 +93,8 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
             <code class="block break-all select-all text-xs" tabindex="0">{{ invitationLink }}</code>
         </template>
     </UAlert>
-    <section class="settings-section" aria-labelledby="team-members">
-        <div class="settings-section-head">
+    <UPageCard as="section" variant="naked" :ui="sectionUi" aria-labelledby="team-members">
+        <div class="settings-section-head flex items-center">
             <h2 id="team-members">Members</h2>
             <span class="tabular-nums">{{ members.length }} {{ members.length === 1 ? "person" : "people" }}</span>
         </div>
@@ -119,10 +121,10 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
                 <UBadge v-else :label="roleLabel(member.role)" variant="subtle" color="neutral" />
             </li>
         </ul>
-    </section>
+    </UPageCard>
     <template v-if="canManage">
-        <section class="settings-section" aria-labelledby="team-invite">
-            <div class="settings-section-head"><h2 id="team-invite">Invite someone</h2></div>
+        <UPageCard as="section" variant="naked" :ui="sectionUi" aria-labelledby="team-invite">
+            <div class="settings-section-head flex items-center"><h2 id="team-invite">Invite someone</h2></div>
             <UForm :state="invite" class="grid sm:grid-cols-[1fr_auto_auto] gap-3 items-end mt-4" @submit="sendInvite">
                 <UFormField label="Email" name="email" :error="invite.errors.email" required>
                     <UInput v-model="invite.email" type="email" autocomplete="off" class="w-full" />
@@ -137,9 +139,9 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
                 <li v-for="role in roles" :key="role.value"><strong>{{ role.label }}</strong>: {{ role.description }}</li>
             </ul>
             <p class="data-note mt-3">Invitations are e-mailed through the server set up under Settings, Mail (or in .env). Without one, you get a link to send yourself.</p>
-        </section>
-        <section v-if="invitations.length" class="settings-section" aria-labelledby="team-pending">
-            <div class="settings-section-head">
+        </UPageCard>
+        <UPageCard as="section" v-if="invitations.length" variant="naked" :ui="sectionUi" aria-labelledby="team-pending">
+            <div class="settings-section-head flex items-center">
                 <h2 id="team-pending">Pending invitations</h2>
                 <span class="tabular-nums">{{ invitations.length }}</span>
             </div>
@@ -157,7 +159,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "m
                     </div>
                 </li>
             </ul>
-        </section>
+        </UPageCard>
     </template>
     <div class="settings-danger">
         <p>Leaving removes your access to {{ website.domain }}. An owner can invite you again.</p>

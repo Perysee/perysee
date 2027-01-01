@@ -36,7 +36,8 @@ body {
     line-height: 1.45;
     font-variant-numeric: tabular-nums;
 }
-.app :focus-visible {
+.app :focus-visible,
+.sidebar :focus-visible {
     outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
@@ -57,9 +58,11 @@ body {
 
 /* Sidebar: the brand over a rail of sections and the menu of the one that is open. */
 .sidebar {
-    position: sticky;
-    top: 0;
     height: 100vh;
+    width: 100%;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -110,52 +113,6 @@ body {
 }
 .sb-fill {
     flex: 1;
-}
-.sb-rbtn {
-    position: relative;
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--dim);
-    cursor: pointer;
-}
-.sb-rbtn > .iconify {
-    width: 18px;
-    height: 18px;
-}
-.sb-rbtn:hover {
-    color: var(--ink);
-    background: color-mix(in srgb, var(--ink) 5%, transparent);
-}
-.sb-rbtn.is-on {
-    color: var(--blue);
-    background: color-mix(in srgb, var(--ink) 7%, transparent);
-}
-.sb-rbtn > i {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--down);
-}
-.sb-avatar {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--ink) 9%, transparent);
-    color: var(--ink);
-    font-size: 11px;
-    font-weight: 600;
 }
 .sb-panel {
     display: flex;
@@ -294,6 +251,7 @@ button.sb-site:hover {
 }
 /* The sheet */
 .sheet {
+    flex: 1;
     margin: 8px 8px 8px 0;
     background: var(--panel);
     border: 1px solid var(--line);
@@ -372,30 +330,6 @@ button.sb-site:hover {
     .app {
         grid-template-columns: minmax(0, 1fr);
     }
-    .sidebar {
-        position: fixed;
-        z-index: 60;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 264px;
-        background: var(--shell);
-        border-right: 1px solid var(--line);
-        transform: translateX(-100%);
-        visibility: hidden;
-        transition: transform 0.18s, visibility 0s 0.18s;
-    }
-    .app.is-drawer .sidebar {
-        transform: none;
-        visibility: visible;
-        transition: transform 0.18s;
-    }
-    .scrim {
-        position: fixed;
-        inset: 0;
-        z-index: 50;
-        background: rgb(7 11 20 / 0.45);
-    }
     .sheet {
         margin: 0;
         border-radius: 0;
@@ -428,7 +362,6 @@ button.sb-site:hover {
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .sidebar,
     .sheet.is-navigating {
         transition: none;
     }
@@ -1260,45 +1193,6 @@ a.cb-row:focus-visible {
 .cb-change {
     text-align: right;
 }
-.dtable {
-    width: 100%;
-    border-collapse: collapse;
-}
-.dtable th {
-    padding: 8px 0 10px;
-    text-align: left;
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--dim);
-}
-.dtable td {
-    height: 46px;
-    padding: 0;
-    border-top: 1px solid var(--line);
-}
-.dtable thead th {
-    border-bottom: 0;
-}
-.dtable .is-num {
-    text-align: right;
-    font-weight: 600;
-}
-.dtable th.is-num {
-    font-weight: 400;
-}
-.dtable .is-dim {
-    color: var(--dim);
-}
-.dtable a {
-    color: inherit;
-    text-decoration: none;
-}
-.dtable a:hover {
-    text-decoration: underline;
-}
-.dtable a:focus-visible {
-    outline: 2px solid var(--blue);
-}
 .dotmap svg .dm-hit path {
     fill: transparent;
     pointer-events: all;
@@ -1375,21 +1269,6 @@ a.cb-row:focus-visible {
     .multi {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-}
-.dtable tr.is-tall td {
-    height: 62px;
-}
-.dtable .is-plain {
-    font-weight: 400;
-}
-.cell-title {
-    display: block;
-    font-size: 14px;
-}
-.cell-sub {
-    display: block;
-    color: var(--dim);
-    font-size: 13px;
 }
 
 /* Stacked steps, side texts, small buttons */
@@ -1950,6 +1829,19 @@ a.goal-row:focus-visible {
     border-radius: 50%;
     background: var(--blue);
 }
+.pery {
+    display: block;
+    flex: none;
+}
+.pery img {
+    display: block;
+}
+/* Péry sleeps on the line of the empty chart, a few pixels before the dot of today. */
+.gs-empty > .pery {
+    position: absolute;
+    right: 56px;
+    bottom: 19px;
+}
 .gs-steps {
     list-style: none;
     margin: 18px 0 0;
@@ -1982,59 +1874,6 @@ a.goal-row:focus-visible {
     margin: 12px 0 14px;
     color: var(--text2);
     line-height: 1.5;
-}
-
-.skel-bar,
-.skel-block {
-    display: block;
-    border-radius: 6px;
-    background: var(--soft);
-}
-.skel-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-bottom: 1px solid var(--line);
-}
-.skel-strip > div {
-    padding: 22px 24px;
-    border-right: 1px solid var(--line);
-}
-.skel-strip .skel-bar + .skel-bar {
-    margin-top: 12px;
-}
-.skel-steps {
-    display: block;
-    width: 100%;
-    height: 280px;
-    margin-top: 24px;
-}
-.skel-steps path {
-    fill: var(--soft);
-}
-.skel-block {
-    height: 260px;
-    margin-top: 16px;
-    border-radius: 12px;
-}
-.skel-block.is-card {
-    height: 200px;
-    margin: 0;
-}
-.skel-row {
-    height: 10px;
-    margin: 22px 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-    .skel-bar,
-    .skel-block,
-    .skel-steps path {
-        animation: skel 1.4s ease-in-out infinite;
-    }
-}
-@keyframes skel {
-    50% {
-        opacity: 0.55;
-    }
 }
 
 .report > .report-filters {
@@ -2187,19 +2026,6 @@ a.fn-row:focus-visible {
     gap: 8px;
     margin-left: auto;
 }
-.set-section {
-    display: grid;
-    grid-template-columns: minmax(180px, 320px) minmax(0, 640px);
-    gap: 24px 64px;
-    padding: 32px 24px;
-    border-bottom: 1px solid var(--line);
-}
-.set-intro p {
-    margin: 6px 0 0;
-    color: var(--dim);
-    font-size: 14px;
-    line-height: 1.5;
-}
 .set-fields {
     display: grid;
     gap: 20px;
@@ -2227,12 +2053,6 @@ a.fn-row:focus-visible {
     margin: 0;
     color: var(--dim);
     font-size: 14px;
-}
-@media (max-width: 900px) {
-    .set-section {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
-    }
 }
 
 /* The side menu of the settings: groups, plain links, a soft background on the page you are on. */
@@ -2299,36 +2119,6 @@ a.fn-row:focus-visible {
     background: var(--panel);
     overflow: hidden;
 }
-.onb-steps {
-    padding: 28px 40px 20px;
-    border-bottom: 1px solid var(--line);
-}
-.onb-steps ol {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-.onb-steps i {
-    display: block;
-    height: 4px;
-    margin-bottom: 14px;
-    border-radius: 2px;
-    background: var(--line);
-}
-.onb-steps .is-on i {
-    background: var(--blue);
-}
-.onb-steps span {
-    color: var(--dim);
-    font-size: 15px;
-}
-.onb-steps .is-current span {
-    color: var(--text);
-    font-weight: 600;
-}
 .onb-body {
     padding: 40px;
 }
@@ -2393,6 +2183,15 @@ a.fn-row:focus-visible {
     color: var(--dim);
     font-size: 15px;
 }
+/* He sits on the good news, beside the title. */
+.onb-received {
+    position: relative;
+}
+.onb-received > .pery {
+    position: absolute;
+    right: 16px;
+    bottom: calc(100% - 8px);
+}
 .onb-foot {
     display: flex;
     align-items: center;
@@ -2420,8 +2219,7 @@ a.fn-row:focus-visible {
 }
 @media (max-width: 640px) {
     .onb-body,
-    .onb-foot,
-    .onb-steps {
+    .onb-foot {
         padding-left: 20px;
         padding-right: 20px;
     }
@@ -2491,10 +2289,6 @@ a.fn-row:focus-visible {
 .palette-footer {
     border-top: 1px solid var(--line);
     background: var(--soft) !important;
-}
-.palette-keys kbd {
-    font-family: inherit !important;
-    border-bottom-width: 1px !important;
 }
 
 .tabs {
@@ -2675,7 +2469,7 @@ a.fn-row:focus-visible {
 .page-heading {
     padding-block: 12px;
 }
-.page-heading > div:first-child:not(.ph-actions) p {
+.page-heading > div:first-child:not(.ph-actions):not([data-slot]) p {
     flex: 1 1 320px;
     line-height: 1.45;
 }
@@ -2932,39 +2726,7 @@ button[data-slot="base"][role="combobox"] {
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
 }
-.data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-}
-.data-table th {
-    padding: 0 12px 8px 0;
-    text-align: left;
-    font-weight: 500;
-    color: var(--dim);
-}
-.data-table td {
-    padding: 10px 12px 10px 0;
-    border-top: 1px solid var(--line);
-}
-.data-table .num {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-}
-.data-table th:last-child,
-.data-table td:last-child {
-    padding-right: 0;
-}
-.data-table .strong {
-    font-weight: 600;
-}
-.data-table .dim {
-    color: var(--dim);
-}
 @media (max-width: 640px) {
-    .data-table .hide-phone {
-        display: none;
-    }
     .mail-strip > div {
         padding: 12px 16px;
     }
@@ -3102,8 +2864,7 @@ input[data-slot="base"]:has(~ [data-slot="leading"]) {
         grid-template-columns: minmax(0, 1fr) auto 56px;
         gap: 12px;
     }
-    .cb-row svg,
-    .dtable .col-spark {
+    .cb-row svg {
         display: none;
     }
 }

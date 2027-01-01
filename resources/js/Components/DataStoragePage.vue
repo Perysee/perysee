@@ -53,16 +53,15 @@ const upload = useForm({ database: null });
 const usedMebibytes = computed(() =>
     props.health.database_bytes === null ? null : (props.health.database_bytes / 1048576).toFixed(1),
 );
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Data &amp; storage</h1>
-            <p class="text-sm text-muted">
-                What the instance keeps, for how long, and how much room it may take<template v-if="usedMebibytes !== null">: {{ usedMebibytes }} MiB used today</template>.
-            </p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Data &amp; storage</template>
+        <template #description>
+            What the instance keeps, for how long, and how much room it may take<template v-if="usedMebibytes !== null">: {{ usedMebibytes }} MiB used today</template>.
+        </template>
+    </PageHeading>
     <UCard id="data-retention" class="mb-6"
         ><template #header
             ><h2 class="text-sm font-medium">Data retention</h2></template

@@ -14,14 +14,15 @@ import AccessEntries from "./AccessEntries.vue";
 const props = defineProps(["requireTwoFactor", "adminHasTwoFactor", "instanceEntries", "retentionDays", "securityUpdateUrl", "accountSecurityUrl", "errors"]);
 const form = useForm({ require_two_factor: props.requireTwoFactor });
 const save = () => form.put(props.securityUpdateUrl, { preserveScroll: true });
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Access policy</h1>
-            <p class="text-sm text-muted">Two-factor policy and the access log of this instance.</p>
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Access policy</template>
+        <template #description>
+            Two-factor policy and the access log of this instance.
+        </template>
+    </PageHeading>
     <UCard>
         <template #header><h2 class="text-sm font-medium">Two-factor authentication</h2></template>
         <UForm :state="form" class="space-y-4" @submit="save">

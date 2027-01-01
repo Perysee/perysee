@@ -22,6 +22,12 @@ const strip = [
     { key: "pageviews", label: "Pageviews", value: count(props.receptionTotals.pageviews) },
     { key: "custom", label: "Custom events", value: count(props.receptionTotals.custom_events) },
 ];
+import ReportTable from "./ui/ReportTable.vue";
+const recentColumns = [
+    { id: "event", header: "Event" },
+    { accessorKey: "path", header: "Page", td: "break-all" },
+    { accessorKey: "received_at", header: "Received (UTC)", num: true, plain: true },
+];
 </script>
 <template>
     <ReportFrame single title="Recent activity" :period="period" :today="today" :site-links="siteLinks" :periods="false" :filter="false" :exportable="false" detail="last 15 minutes, before consolidation">
@@ -29,12 +35,11 @@ const strip = [
             <StatStrip :items="strip" />
             <section class="sect is-last" aria-label="Latest events">
                 <SectionTitle title="Latest events" meta="latest 100 · no visitor identifiers">
-                    <template #actions><button type="button" class="btn-line" @click="router.reload({ preserveScroll: true })">Refresh</button></template>
+                    <template #actions><UButton color="neutral" variant="outline" size="sm" @click="router.reload({ preserveScroll: true })">Refresh</UButton></template>
                 </SectionTitle>
-                <table v-if="recent?.length" class="dtable">
-                    <thead><tr><th scope="col">Event</th><th scope="col">Page</th><th scope="col" class="is-num">Received (UTC)</th></tr></thead>
-                    <tbody><tr v-for="(row, index) in recent" :key="index"><th scope="row">{{ row.event_name || "Pageview" }}</th><td>{{ row.path }}</td><td class="is-num">{{ row.received_at }}</td></tr></tbody>
-                </table>
+                <ReportTable  v-if="recent?.length" :rows="recent" :columns="recentColumns">
+                    <template #event-cell="{ row }">{{ row.original.event_name || "Pageview" }}</template>
+                </ReportTable>
                 <p v-else class="rank-empty">No events received in the last fifteen minutes.</p>
             </section>
         </template>

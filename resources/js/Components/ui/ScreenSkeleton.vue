@@ -22,16 +22,21 @@ const stair = computed(() => heights.map((h, i) => `${i === 0 ? "M" : "L"}${(i /
 <template>
     <ReportFrame v-if="period && siteLinks" :title="title" :period="period" :today="today" :site-links="siteLinks" :filter="false" :exportable="false">
         <template #main>
-            <div class="skel" aria-busy="true" aria-live="polite">
+            <div aria-busy="true" aria-live="polite">
                 <span class="sr-only">Loading</span>
-                <div class="skel-strip"><div v-for="i in 4" :key="i"><i class="skel-bar" style="width: 40%; height: 10px" /><i class="skel-bar" style="width: 52%; height: 22px" /></div></div>
-                <section class="sect"><SectionTitle title="Pageviews per day" meta="loading" /><svg class="skel-steps" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path :d="stair" /></svg></section>
-                <section class="sect"><SectionTitle title="Where they are" meta="loading" /><i class="skel-block" /></section>
+                <div class="grid grid-cols-4 border-b border-default">
+                    <div v-for="i in 4" :key="i" class="px-6 py-5.5 border-e border-default">
+                        <USkeleton class="h-2.5 w-2/5 bg-(--soft) motion-reduce:animate-none" />
+                        <USkeleton class="mt-3 h-5.5 w-[52%] bg-(--soft) motion-reduce:animate-none" />
+                    </div>
+                </div>
+                <section class="sect"><SectionTitle title="Pageviews per day" meta="loading" /><svg class="block w-full h-70 mt-6 fill-(--soft) animate-pulse motion-reduce:animate-none" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path :d="stair" /></svg></section>
+                <section class="sect"><SectionTitle title="Where they are" meta="loading" /><USkeleton class="mt-4 h-65 bg-(--soft) motion-reduce:animate-none" /></section>
             </div>
         </template>
         <template #side>
-            <section class="sect is-first"><i class="skel-block is-card" /></section>
-            <section v-for="name in ['Sources', 'Pages']" :key="name" class="sect"><SectionTitle :title="name" /><i v-for="w in [78, 60, 68, 46, 52, 36]" :key="w" class="skel-bar skel-row" :style="{ width: `${w}%` }" /></section>
+            <section class="sect is-first"><USkeleton class="h-50 bg-(--soft) motion-reduce:animate-none" /></section>
+            <section v-for="name in ['Sources', 'Pages']" :key="name" class="sect"><SectionTitle :title="name" /><USkeleton v-for="w in [78, 60, 68, 46, 52, 36]" :key="w" class="my-5.5 h-2.5 bg-(--soft) motion-reduce:animate-none" :style="{ width: `${w}%` }" /></section>
         </template>
     </ReportFrame>
 </template>

@@ -16,7 +16,5 @@ defineProps({ active: { type: String, default: null } });
 defineEmits(["pick"]);
 </script>
 <template>
-    <div class="seg" role="group" aria-label="Period">
-        <button v-for="item in PERIODS" :key="item.key" type="button" :class="{ 'is-on': active === item.key }" :aria-pressed="active === item.key" @click="$emit('pick', item.key)">{{ item.label }}</button>
-    </div>
+    <UTabs :model-value="active ?? ''" :items="PERIODS" value-key="key" :content="false" color="neutral" size="xs" aria-label="Period" :ui="{ list: 'rounded-full p-0.5', indicator: 'rounded-full', trigger: 'rounded-full px-3' }" @update:model-value="$emit('pick', $event)" />
 </template>

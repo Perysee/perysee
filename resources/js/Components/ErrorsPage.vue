@@ -44,6 +44,12 @@ const strip = computed(() => [
     { key: "errors", label: "Different errors", value: count(props.report.rows.length) },
     { key: "new", label: "New in this period", value: count(props.report.rows.filter((row) => row.new && !row.resolved).length) },
 ]);
+const columns = computed(() => [
+    { accessorKey: "message", header: "Error" },
+    { accessorKey: "where", header: "Page", meta: { class: { th: "max-sm:hidden", td: "max-sm:hidden break-all text-muted" } } },
+    { accessorKey: "last", header: "Last seen", cell: ({ row }) => dayLabel(row.original.last), meta: { class: { th: "max-sm:hidden", td: "max-sm:hidden whitespace-nowrap text-muted" } } },
+    { accessorKey: "count", header: "Times", cell: ({ row }) => count(row.original.count), meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } },
+]);
 </script>
 <template>
     <ReportFrame title="Errors" :period="period" :today="today" :site-links="siteLinks" :filter="false" :exportable="false" :export-href="report.rows.length ? exportUrl : null" :single="!report.rows.length">
@@ -61,22 +67,12 @@ const strip = computed(() => [
                     <SectionTitle title="All errors" meta="click to see details">
                         <template #actions><USwitch v-if="resolvedCount" v-model="showResolved" size="sm" :label="`Show ${resolvedCount} resolved`" /></template>
                     </SectionTitle>
-                    <table v-if="rows.length" class="dtable">
-                        <thead><tr><th scope="col">Error</th><th scope="col" class="max-sm:hidden pl-4">Page</th><th scope="col" class="max-sm:hidden pl-4">Last seen</th><th scope="col" class="is-num pl-4">Times</th></tr></thead>
-                        <tbody>
-                            <tr v-for="row in rows" :key="row.hash" class="cursor-pointer" @click="hash = row.hash">
-                                <td>
-                                    <button type="button" class="text-left"><code class="break-words">{{ row.message }}</code></button>
-                                    <UBadge v-if="row.resolved" label="Resolved" color="success" variant="subtle" size="sm" class="ml-2" />
-                                    <UBadge v-else-if="row.new" label="New" color="error" variant="subtle" size="sm" class="ml-2" />
-                                    <span v-if="row.source" class="block text-xs font-normal text-muted">{{ row.source }}</span>
-                                </td>
-                                <td class="text-muted break-all max-sm:hidden pl-4">{{ row.where }}</td>
-                                <td class="text-muted whitespace-nowrap max-sm:hidden pl-4">{{ dayLabel(row.last) }}</td>
-                                <td class="is-num"><b>{{ count(row.count) }}</b></td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <UTable v-if="rows.length" :data="rows" :columns="columns" :ui="{ th: 'px-0 pe-4 py-2.5 text-[13px] font-normal text-muted', td: 'px-0 pe-4 py-2.5 text-sm text-default whitespace-normal', separator: 'bg-(--ui-border-muted)', tbody: 'divide-(--ui-border-muted)' }" @select="(event, row) => (hash = row.original.hash)">
+                        <template #message-cell="{ row }"><code class="break-words">{{ row.original.message }}</code>
+                            <UBadge v-if="row.original.resolved" label="Resolved" color="success" variant="subtle" size="sm" class="ml-2" />
+                            <UBadge v-else-if="row.original.new" label="New" color="error" variant="subtle" size="sm" class="ml-2" />
+                            <span v-if="row.original.source" class="block text-xs text-muted">{{ row.original.source }}</span></template>
+                    </UTable>
                     <p v-else class="rank-empty">Every error of this period is resolved.</p>
                 </section>
             </template>

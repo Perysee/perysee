@@ -14,16 +14,15 @@ import PeriodSwitch from "./PeriodSwitch.vue";
 // The header of a report inside the sheet: title and subtitle on the left, the period, the filter and the actions on the right.
 defineProps({ title: { type: String, required: true }, subtitle: { type: String, default: "" }, period: { type: String, default: null }, periods: { type: Boolean, default: true } });
 defineEmits(["period"]);
+// The height, padding and wrapping of `.sheet-head` stay in charge.
+const ui = { root: "h-auto gap-2.5", left: "titles min-w-0", title: "text-sm shrink-0", right: "actions shrink" };
 </script>
 <template>
-    <header class="sheet-head">
-        <div class="titles">
-            <h1>{{ title }}</h1>
-            <p v-if="subtitle" class="sub">{{ subtitle }}</p>
-        </div>
-        <div class="actions">
+    <UDashboardNavbar :title="title" :toggle="false" :as="{ root: 'header', title: 'h1' }" class="sheet-head" :ui="ui">
+        <template #trailing><p v-if="subtitle" class="sub">{{ subtitle }}</p></template>
+        <template #right>
             <PeriodSwitch v-if="periods" :active="period" @pick="$emit('period', $event)" />
             <slot name="actions" />
-        </div>
-    </header>
+        </template>
+    </UDashboardNavbar>
 </template>

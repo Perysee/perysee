@@ -30,28 +30,38 @@ const bars = computed(() => {
     return props.emailReport.series.map((point) => ({ ...point, height: point.loads ? Math.max(6, Math.round((point.loads / max) * 100)) : 0 }));
 });
 const named = computed(() => props.emailReport.campaigns.filter((row) => row.campaign !== ""));
+import ReportTable from "./ui/ReportTable.vue";
+const campaignColumns = [
+    { accessorKey: "campaign", header: "Campaign" },
+    { accessorKey: "loads", header: "Opens", num: true },
+    { id: "proxied", header: "Through a proxy", num: true, class: "max-sm:hidden" },
+    { accessorKey: "visits", header: "Pageviews from its links", num: true },
+];
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>E-mail campaigns</h1>
-            <p class="text-sm text-muted">{{ day(period.from) }} to {{ day(period.to) }}</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <div class="flex gap-1" role="group" aria-label="Period">
-                <UButton
-                    v-for="option in periods"
-                    :key="option.value"
-                    :label="option.label"
-                    size="sm"
-                    :color="(option.value === '30d') === (days > 7) ? 'primary' : 'neutral'"
-                    :variant="(option.value === '30d') === (days > 7) ? 'soft' : 'ghost'"
-                    @click="choose(option.value)"
-                />
+    <PageHeading>
+        <template #title>E-mail campaigns</template>
+        <template #description>
+            {{ day(period.from) }} to {{ day(period.to) }}
+        </template>
+        <template #actions>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex gap-1" role="group" aria-label="Period">
+                    <UButton
+                        v-for="option in periods"
+                        :key="option.value"
+                        :label="option.label"
+                        size="sm"
+                        :color="(option.value === '30d') === (days > 7) ? 'primary' : 'neutral'"
+                        :variant="(option.value === '30d') === (days > 7) ? 'soft' : 'ghost'"
+                        @click="choose(option.value)"
+                    />
+                </div>
+                <UButton v-if="siteLinks['email-links']" :to="siteLinks['email-links']" label="Build a link" icon="i-tabler-link" color="neutral" variant="outline" size="sm" />
             </div>
-            <UButton v-if="siteLinks['email-links']" :to="siteLinks['email-links']" label="Build a link" icon="i-tabler-link" color="neutral" variant="outline" size="sm" />
-        </div>
-    </div>
+        </template>
+    </PageHeading>
 
     <div class="mail-strip">
         <div>
@@ -77,31 +87,19 @@ const named = computed(() => props.emailReport.campaigns.filter((row) => row.cam
     <section class="sect" aria-label="By campaign">
         <SectionTitle title="By campaign" meta="?c= in the pixel, utm_campaign in the links" />
         <p v-if="!emailReport.campaigns.length" class="text-sm text-muted">No e-mail opened in this period. Put a pixel in your e-mails and tag their links with the same campaign name.</p>
-        <table v-else class="data-table">
-            <thead>
-                <tr>
-                    <th>Campaign</th>
-                    <th class="num">Opens</th>
-                    <th class="num hide-phone">Through a proxy</th>
-                    <th class="num">Pageviews from its links</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="row in emailReport.campaigns" :key="row.campaign">
-                    <td>
-                        <code v-if="row.campaign">{{ row.campaign }}</code>
-                        <span v-else class="text-muted">Without a campaign</span>
-                    </td>
-                    <td class="num">{{ number.format(row.loads) }}</td>
-                    <td class="num hide-phone">{{ proxiedShare(row) }} %</td>
-                    <td class="num">
-                        <template v-if="row.visits === null">—</template>
-                        <Link v-else-if="siteLinks.campaigns && row.visits" :href="`${siteLinks.campaigns}?value=${encodeURIComponent(row.campaign)}`" class="hover:underline">{{ number.format(row.visits) }}</Link>
-                        <template v-else>{{ number.format(row.visits) }}</template>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+        <ReportTable  v-else dense :rows="emailReport.campaigns" :columns="campaignColumns">
+            <template #campaign-cell="{ row }">
+                <code v-if="row.original.campaign">{{ row.original.campaign }}</code>
+                <span v-else class="text-muted">Without a campaign</span>
+            </template>
+            <template #loads-cell="{ row }">{{ number.format(row.original.loads) }}</template>
+            <template #proxied-cell="{ row }">{{ proxiedShare(row.original) }} %</template>
+            <template #visits-cell="{ row }">
+                <template v-if="row.original.visits === null">—</template>
+                <Link v-else-if="siteLinks.campaigns && row.original.visits" :href="`${siteLinks.campaigns}?value=${encodeURIComponent(row.original.campaign)}`" class="hover:underline">{{ number.format(row.original.visits) }}</Link>
+                <template v-else>{{ number.format(row.original.visits) }}</template>
+            </template>
+        </ReportTable>
     </section>
 
     <PixelsPage v-if="pixelPage" :embedded="true" screen="sites.pixels" :website="website" v-bind="pixelPage" />

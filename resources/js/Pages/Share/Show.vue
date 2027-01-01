@@ -77,9 +77,7 @@ const freshness = computed(() =>
                     <StepChart :dates="chartDates" :values="chartValues" :unit="metric === 'custom_events' ? 'events' : 'views'" :singular="metric === 'custom_events' ? 'event' : 'view'" label="Traffic per day" />
                 </section>
                 <section v-if="dimensionOptions.length" class="sect is-last" aria-label="Reports">
-                    <div class="tabs" role="group" aria-label="Reports">
-                        <button v-for="option in dimensionOptions" :key="option" type="button" :class="{ 'is-on': dimension === option }" :aria-pressed="dimension === option" @click="choose(option)">{{ labels[option] || option }}</button>
-                    </div>
+                    <UTabs :model-value="dimension" :items="dimensionOptions.map((value) => ({ value, label: labels[value] || value }))" aria-label="Reports" :content="false" color="neutral" size="sm" class="items-start" :ui="{ list: 'rounded-full w-auto', indicator: 'rounded-full', trigger: 'rounded-full px-3.5' }" @update:model-value="choose" />
                     <BreakdownTable v-if="dimensionReport" :rows="dimensionReport.data" :total="dimensionReport.total" :type="dimension" />
                 </section>
             </div>

@@ -100,18 +100,21 @@ async function runTest() {
         testing.value = false;
     }
 }
+import PageHeading from "./ui/PageHeading.vue";
 </script>
 <template>
-    <div class="page-heading">
-        <div>
-            <h1>Installation check</h1>
-            <p class="text-sm text-muted">Find out why events do or do not arrive.</p>
-        </div>
-        <div class="flex flex-wrap gap-2 items-center">
-            <UBadge :color="states[check.state].color" variant="subtle">{{ states[check.state].label }}</UBadge>
-            <UButton :to="siteLinks.tracking" icon="i-tabler-code" label="Tracking setup" color="neutral" variant="outline" />
-        </div>
-    </div>
+    <PageHeading>
+        <template #title>Installation check</template>
+        <template #description>
+            Find out why events do or do not arrive.
+        </template>
+        <template #actions>
+            <div class="flex flex-wrap gap-2 items-center">
+                <UBadge :color="states[check.state].color" variant="subtle">{{ states[check.state].label }}</UBadge>
+                <UButton :to="siteLinks.tracking" icon="i-tabler-code" label="Tracking setup" color="neutral" variant="outline" />
+            </div>
+        </template>
+    </PageHeading>
 
     <div class="legacy-body">
     <div class="grid sm:grid-cols-3 gap-4">

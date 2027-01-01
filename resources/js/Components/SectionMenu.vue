@@ -36,10 +36,7 @@ const entries = computed(() =>
 </script>
 <template>
     <UDropdownMenu :items="entries" :content="{ align, sideOffset: 6 }" :ui="menuUi">
-        <button type="button" class="section-link" :class="{ 'is-active': active }" :aria-current="active ? 'true' : undefined">
-            <span>{{ label }}</span>
-            <UIcon name="i-tabler-chevron-down" class="section-caret" aria-hidden="true" />
-        </button>
+        <UButton color="neutral" :variant="active ? 'soft' : 'ghost'" size="sm" trailing-icon="i-tabler-chevron-down" :aria-current="active ? 'true' : undefined">{{ label }}</UButton>
         <template #item-trailing="{ item }"><NavFlag :item="item" /></template>
     </UDropdownMenu>
 </template>
