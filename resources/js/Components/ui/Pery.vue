@@ -14,7 +14,9 @@ import { usePage } from "@inertiajs/vue3";
 // Péry, the glass cat of Perysee: only where there is nothing to read yet, or something to celebrate, never beside
 // figures. Like the Perysee mark, he belongs to the stock identity: a white label never shows him, and gets the slot.
 // One transparent loop per pose in public/pery, with a still for who asks for less motion (or for `still`). Up to 48
-// pixels, a drawing of his own with larger eyes: awake, thinking and reading have it.
+// pixels, a drawing of his own with larger eyes: awake, thinking, reading and answering have it.
+// `poses` lets a module ask for a drawing only a recent Core has.
+defineOptions({ poses: ["awake", "listening", "thinking", "reading", "answering", "asleep", "happy", "surprised"] });
 const props = defineProps({ pose: { type: String, required: true }, size: { type: Number, default: 96 }, still: { type: Boolean, default: false } });
 const page = usePage();
 const stock = computed(() => {
