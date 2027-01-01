@@ -4,6 +4,10 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Modifié
+
+- Les étapes d’installation d’un nouveau site redeviennent trois barres nommées, comme sur la maquette.
+
 > Péry montre qu’une réponse arrive.
 
 ### Ajouté
