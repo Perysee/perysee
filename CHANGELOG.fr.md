@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Un nouveau design, et Péry, le chat de Perysee.
+
 ### Ajouté
 
 - Péry, le chat de Perysee, sur la page d’installation du suivi, la page introuvable et un accueil encore vide. Une instance en marque blanche ne l’affiche jamais.
