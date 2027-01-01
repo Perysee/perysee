@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> Titles in Manrope on every screen.
+
 ### Fixed
 
 - Titles are now set in Manrope on every screen.
