@@ -18,15 +18,18 @@ use Illuminate\Http\Request;
 
 class Dimensions
 {
+    /** The size of the campaign columns, in characters. */
+    private const CAMPAIGN = 512;
+
     /**
-     * Characters each UTM part may take once written in JSON (a quote takes two): the three of them and their frame
-     * then fit the 512 characters of the campaign columns.
+     * Characters each UTM part may take once written in JSON (a quote takes two) when the three of them do not fit the
+     * column as they are: with their frame, they then do.
      */
     private const CAMPAIGN_PART = 150;
 
     /**
-     * The campaign of an event as it is counted, or null without any UTM part. Parts are bounded here too, for the
-     * events stored before they were bounded at collection.
+     * The campaign of an event as it is counted, or null without any UTM part. It is shortened here too, for the
+     * events stored before it was shortened at collection.
      */
     public static function campaign(?string $source, ?string $medium, ?string $campaign): ?string
     {
@@ -34,12 +37,30 @@ class Dimensions
             return null;
         }
 
-        return json_encode(['source' => self::bounded($source), 'medium' => self::bounded($medium), 'campaign' => self::bounded($campaign)], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        return self::encode(self::fitted($source, $medium, $campaign));
+    }
+
+    /**
+     * The three parts as they are when their campaign fits its column, so that what an earlier version could count
+     * keeps the same value and the same counters; shortened otherwise.
+     *
+     * @return array{source: ?string, medium: ?string, campaign: ?string}
+     */
+    private static function fitted(?string $source, ?string $medium, ?string $campaign): array
+    {
+        $parts = ['source' => $source, 'medium' => $medium, 'campaign' => $campaign];
+
+        return mb_strlen(self::encode($parts)) <= self::CAMPAIGN ? $parts : array_map(self::bounded(...), $parts);
+    }
+
+    private static function encode(mixed $value): string
+    {
+        return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
     private static function bounded(?string $value): ?string
     {
-        while ($value !== null && ($excess = mb_strlen(json_encode($value, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) - 2 - self::CAMPAIGN_PART) > 0) {
+        while ($value !== null && ($excess = mb_strlen(self::encode($value)) - 2 - self::CAMPAIGN_PART) > 0) {
             // A character takes at most six in JSON: never cut more than needed.
             $value = mb_substr($value, 0, mb_strlen($value) - (int) ceil($excess / 6));
         }
@@ -67,11 +88,13 @@ class Dimensions
         $agent = strtolower($request->userAgent() ?? '');
         $client = app(Device::class)->details($agent, $data['device_hint'] ?? null);
 
+        $utm = self::fitted($this->text($data['utm_source'] ?? null), $this->text($data['utm_medium'] ?? null), $this->text($data['utm_campaign'] ?? null));
+
         return [
             'source_value' => app(Sources::class)->resolve($this->text($data['utm_source'] ?? null), $host, $status), 'referrer_status' => $status,
             'event_name' => $data['event_name'] ?? null, 'referrer_host' => $host,
-            'utm_source' => $this->text($data['utm_source'] ?? null), 'utm_medium' => $this->text($data['utm_medium'] ?? null),
-            'utm_campaign' => $this->text($data['utm_campaign'] ?? null), ...$client,
+            'utm_source' => $utm['source'], 'utm_medium' => $utm['medium'],
+            'utm_campaign' => $utm['campaign'], ...$client,
             'dimensions_available' => count(array_intersect(array_keys($data), ['ref', 'utm_source', 'utm_medium', 'utm_campaign'])) > 0, 'tracking_mode' => $data['mode'],
         ];
     }
@@ -86,6 +109,6 @@ class Dimensions
             return ':redacted';
         }
 
-        return self::bounded($value);
+        return $value;
     }
 }

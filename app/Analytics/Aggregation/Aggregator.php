@@ -63,10 +63,10 @@ class Aggregator
             do {
                 try {
                     $processed = DB::transaction(fn (): int => $this->batch($size), 3);
-                } catch (QueryException $exception) {
+                } catch (QueryException|RefusedCounters $exception) {
                     // The grouped writes come after the events are read one by one, so a refused value names no event:
                     // the batch is halved until it holds one, and that one is set aside.
-                    if (! $this->refusedData($exception) || $this->batchHead === null) {
+                    if (($exception instanceof QueryException && ! $this->refusedData($exception)) || $this->batchHead === null) {
                         throw $exception;
                     }
                     if ($size > 1) {
@@ -152,7 +152,7 @@ class Aggregator
         }
         $this->batchHead = (int) $events->first()->id;
         $sites = DB::table('websites')->whereIn('id', $events->pluck('website_id')->unique())->get()->keyBy('id');
-        $daily = $hourly = $sessionDeltas = [];
+        $daily = $hourly = $sessionDeltas = $orphans = [];
         $dimensions = new DimensionCounters;
         $segments = app(Segments::class);
         $measured = $this->measuredSessions($events);
@@ -171,7 +171,10 @@ class Aggregator
         foreach ($events as $event) {
             $site = $sites->get($event->website_id);
             if (! $site) {
-                throw new RuntimeException('An event has no matching website; repair before aggregation.');
+                // Left behind by a deleted site: set aside, it must not hold back the other sites.
+                $orphans[] = (int) $event->id;
+
+                continue;
             }
             try {
                 if ($site->deleting_at) {
@@ -276,7 +279,7 @@ class Aggregator
             foreach (['stats_daily' => ['stat_date', $delta['date']], 'stats_hourly' => ['bucket_start', $delta['hour']]] as $table => [$column, $bucket]) {
                 $query = DB::table($table)->where('website_id', $delta['site'])->where($column, $bucket);
                 if ($delta['count'] < 0 && (int) (clone $query)->value('sessions') < -$delta['count']) {
-                    throw new RuntimeException('Cannot reposition a session outside the retained statistics.');
+                    throw new RefusedCounters('Cannot reposition a session outside the retained statistics.');
                 }
                 $query->increment('sessions', $delta['count']);
             }
@@ -289,6 +292,9 @@ class Aggregator
         // The cached reports of these sites are read again once the batch is committed.
         app(ReportCache::class)->bump($sites->keys());
         DB::table('events')->whereIn('id', $events->pluck('id'))->update(['processed_at' => now('UTC')->format('Y-m-d H:i:s.v')]);
+        foreach ($orphans as $orphan) {
+            app(Quarantine::class)->add($orphan);
+        }
 
         return $events->count();
     }

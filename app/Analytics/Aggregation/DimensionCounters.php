@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace App\Analytics\Aggregation;
 
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 /**
  * Daily dimension counters (stats_dimension_daily), gathered in memory and written once per batch by the aggregator
@@ -56,7 +55,7 @@ final class DimensionCounters
         }
         foreach ($rows as $key => $row) {
             if (isset($existing[$key]) && $existing[$key] !== $row['dimension_value']) {
-                throw new RuntimeException('Dimension identity collision.');
+                throw new RefusedCounters('Dimension identity collision.');
             }
         }
         // MariaDB checks an inserted value against the unsigned column even when the key exists: decrements are updates.
@@ -68,7 +67,7 @@ final class DimensionCounters
             $updated = DB::table('stats_dimension_daily')->where('website_id', $row['website_id'])->where('stat_date', $row['stat_date'])->where('dimension_type', $row['dimension_type'])
                 ->where('dimension_hash', $row['dimension_hash'])->where('metric_count', '>=', -$row['metric_count'])->decrement('metric_count', -$row['metric_count']);
             if ($updated !== 1) {
-                throw new RuntimeException('Cannot move a dimension count outside the retained statistics.');
+                throw new RefusedCounters('Cannot move a dimension count outside the retained statistics.');
             }
         }
     }

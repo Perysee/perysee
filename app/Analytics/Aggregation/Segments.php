@@ -21,7 +21,6 @@ use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 class Segments
 {
@@ -190,11 +189,10 @@ class Segments
             }
             DB::table($table)->insertOrIgnore($identity + $dimensions + ['stat_date' => $local->toDateString(), 'dimensions' => $json]);
             $query = DB::table($table)->where($identity)->where('dimensions', $json);
-            if ($delta < 0 && (int) (clone $query)->value($metric) < -$delta) {
-                throw new RuntimeException('Segment session attribution cannot move outside retained statistics.');
-            }
-            if ($query->increment($metric, $delta) !== 1) {
-                throw new RuntimeException('Segment identity collision.');
+            // Nothing to take back from a counter that is gone (see flushCounters).
+            $change = $delta < 0 ? max($delta, -(int) (clone $query)->value($metric)) : $delta;
+            if ($change !== 0 && $query->increment($metric, $change) !== 1) {
+                throw new RefusedCounters('Segment identity collision.');
             }
         }
     }
@@ -218,17 +216,22 @@ class Segments
         foreach ($rows as $key => $row) {
             $current = $existing[$key] ?? null;
             if ($current && $current->dimensions !== $row['json']) {
-                throw new RuntimeException('Segment identity collision.');
+                throw new RefusedCounters('Segment identity collision.');
+            }
+            // A start can only be taken back from a counter that is still there: one that expired, or that was counted
+            // under another value, is left alone rather than stopping the consolidation, the purge or the rebuild.
+            foreach ($row['metrics'] as $metric => $delta) {
+                if ($delta < 0) {
+                    $row['metrics'][$metric] = max($delta, -(int) ($current->{$metric} ?? 0));
+                }
+            }
+            if (array_filter($row['metrics']) === []) {
+                continue;
             }
             if (min($row['metrics']) >= 0) {
                 $additions[] = $row['insert'] + $row['metrics'];
 
                 continue;
-            }
-            foreach ($row['metrics'] as $metric => $delta) {
-                if ($delta < 0 && (int) ($current->{$metric} ?? 0) < -$delta) {
-                    throw new RuntimeException('Segment session attribution cannot move outside retained statistics.');
-                }
             }
             DB::table($table)->insertOrIgnore($row['insert']);
             DB::table($table)->where($row['identity'])->incrementEach(array_filter($row['metrics']));
