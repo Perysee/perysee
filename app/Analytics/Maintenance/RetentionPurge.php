@@ -87,7 +87,7 @@ final class RetentionPurge
             $query = $this->expired($table, $cutoff)->selectRaw("'{$table}' AS name")->limit(1);
             $union = $union === null ? $query : $union->unionAll($query);
         }
-        $found = $union === null ? [] : $union->pluck('name')->all();
+        $found = $union === null ? [] : DB::query()->fromSub($union, 'due')->pluck('name')->all();
 
         return array_values(array_intersect($tables, $found));
     }
