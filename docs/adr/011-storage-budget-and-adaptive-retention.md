@@ -39,7 +39,7 @@ The effective value is `min(setting, cap)`, so a tier can only shorten a retenti
 
 ## Consequences
 
-- A purge is as fast as its schedule: raw events and hourly aggregates go one batch per five-minute maintenance pass (1 000 rows each by default), so a large backlog takes hours to disappear after a tier rises. An operator in a hurry uses `perysee:purge`.
+- A purge is as fast as its schedule: each five-minute maintenance pass deletes expired raw events batch after batch for at most ten seconds, but the hourly aggregates go one batch per pass (1 000 rows per table by default), so a large backlog of those takes hours to disappear after a tier rises. An operator in a hurry uses `perysee:purge`.
 - Reports at hourly granularity for a period older than the hourly retention are empty under tier 3 or 4, and journey reports and goal backfills see fewer raw events under tiers 1 and 2. The Health page and the alert say which retention applies.
 - The tier follows an estimate (`information_schema` on MariaDB, `dbstat` on SQLite); space freed by deleting rows is only given back to the disk after `OPTIMIZE TABLE` (`perysee:storage-optimize`), so the measured size can stay above the budget for a while and the next tier will be proposed after a day. This is why `ask` shows the percentage and why `OPTIMIZE` is never scheduled.
 - Lifting a tier gives the administrator's settings back; deleted data does not return.

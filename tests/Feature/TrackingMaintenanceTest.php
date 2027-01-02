@@ -32,7 +32,7 @@ class TrackingMaintenanceTest extends TestCase
         foreach ([now()->subDays(100), now()->subDays(99), now()] as $date) {
             DB::table('events')->insert(['website_id' => $site->id, 'path' => '/', 'received_at' => $date, 'consent_given' => true, 'processed_at' => now()]);
         }
-        $this->artisan('perysee:prune-tracking', ['--limit' => 1])->assertSuccessful();
+        $this->artisan('perysee:prune-tracking', ['--limit' => 1, '--budget' => 0])->assertSuccessful();
         $this->assertDatabaseCount('events', 2);
         $this->artisan('perysee:prune-tracking')->assertSuccessful();
         $this->assertDatabaseCount('events', 1);
