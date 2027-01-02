@@ -4,17 +4,26 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Ajouté
+
+- `php artisan perysee:backup` écrit une archive unique avec la base, les tables des modules, les fichiers privés, les modules, le fichier d'environnement et la clé d'application, lisible par son seul propriétaire. Les tables d'une autre application partageant la base ne sont ni sauvegardées ni touchées.
+- `php artisan perysee:restore <archive>` remet cette archive en place, sur le même serveur ou un autre : les sommes de contrôle, la version, la série MariaDB et la clé d'application sont vérifiées d'abord, une archive d'un Perysee plus récent est refusée et une confirmation est demandée.
+
+### Modifié
+
+- `install.sh --mode docker --upgrade` enregistre la base dans `<dossier>/backups/` avant de reconstruire, et s'arrête si cela échoue.
+- Une mise à jour est refusée avant tout changement quand la nouvelle version ne prend pas en charge la version de MariaDB du serveur.
+- Perysee est testé sur chaque couple PHP 8.3 ou 8.4 avec MariaDB 10.11, 11.4 ou 11.8, et toujours sur PHP 8.5.
+- La mise à jour ajoute des index à la base. Sur une grosse installation, elle prend plus de temps que d’habitude.
+
 ### Corrigé
 
+- Le dump PHP de la base lit désormais toutes les tables au même instant et n'arrondit plus les nombres décimaux à 14 chiffres.
 - Des paramètres de campagne anormalement longs ne peuvent plus arrêter la consolidation des statistiques. Un événement que la base refuse est mis de côté, et les autres sont comptés.
 - Les événements bruts expirés sont supprimés au rythme où ils expirent : un site fréquenté n'est plus limité à 1 000 événements toutes les cinq minutes.
 - La suppression d'un gros site ne suspend plus le reste de la rétention pendant qu'elle se déroule, et ne peut plus laisser derrière elle des événements du site supprimé.
 - Les chiffres de performances web, de lecture, des robots d'IA et de visiteurs quotidiens expirent désormais avec la rétention des statistiques, même pour un site qui ne reçoit plus rien, et `perysee:purge stats` les inclut.
 - La consolidation, les purges, les rapports filtrés, le calcul des tunnels et la reconstruction des statistiques croisées lisent beaucoup moins la base, ce qui compte à mesure que l'historique grandit.
-
-### Modifié
-
-- La mise à jour ajoute des index à la base. Sur une grosse installation, elle prend plus de temps que d’habitude.
 
 ## [0.35.3] - 2027-01-02
 

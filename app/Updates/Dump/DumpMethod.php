@@ -28,7 +28,9 @@ interface DumpMethod
     public function available(): bool;
 
     /**
-     * Writes a complete, restorable SQL dump to $path.
+     * Writes a complete, restorable SQL dump to $path, ending with {@see CompleteDump::MARKER}.
+     *
+     * @param  ?list<string>  $tables  the tables to dump; the whole database when null
      */
-    public function dump(string $path): void;
+    public function dump(string $path, ?array $tables = null): void;
 }

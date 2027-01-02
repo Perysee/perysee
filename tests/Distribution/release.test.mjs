@@ -10,6 +10,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, chmodSync, readdirSync, statSync } from 'node:fs';
@@ -394,6 +395,12 @@ import { appendFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 if (process.env.PERYSEE_TEST_DOCKER_BROKEN && args[0] === 'compose' && args[1] === 'version') process.exit(1);
 appendFileSync(process.env.PERYSEE_TEST_DOCKER_LOG, JSON.stringify(args) + '\\n');
+// The database container answers a dump: complete, cut short (PERYSEE_TEST_DUMP=cut) or failing (=fail).
+if (args.some((arg) => arg.includes('mariadb-dump'))) {
+    process.stdout.write('CREATE TABLE kept (id int);\\n');
+    if (process.env.PERYSEE_TEST_DUMP === 'fail') process.exit(2);
+    if (process.env.PERYSEE_TEST_DUMP !== 'cut') process.stdout.write('-- Dump completed on 2027-01-02\\n');
+}
 `);
     chmodSync(docker, 0o755);
 }
@@ -570,3 +577,48 @@ test('the cPanel mode reports a failed perysee:install and exits with an error',
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /perysee:install did not finish/);
 });
+
+// A Docker installation, ready to be upgraded.
+function installedDocker(t) {
+    const f = fixture(t);
+    build(f);
+    const env = dockerEnvironment(f);
+    const target = join(f.root, 'perysee-docker');
+    assert.equal(dockerInstall(f, env, ['--target', target]).status, 0);
+    rmSync(join(f.root, 'docker.log'));
+    writeFileSync(join(target, 'compose.yaml'), '# the compose file of the installed version\n');
+    const upgrade = (extra = {}) => spawnSync('bash', [join(scripts, 'install.sh'), '--mode', 'docker', '--upgrade', '--target', target, '--yes'],
+        { encoding: 'utf8', env: { ...env, ...extra }, input: '' });
+    const dumps = () => (existsSync(join(target, 'backups')) ? readdirSync(join(target, 'backups')) : []);
+    return { f, target, upgrade, dumps };
+}
+
+test('a Docker upgrade dumps the database before it replaces anything', (t) => {
+    const { f, target, upgrade, dumps } = installedDocker(t);
+    const result = upgrade();
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const [dump] = dumps();
+    assert.match(dump, /^perysee-\d{8}-\d{6}\.sql\.gz$/);
+    assert.match(gunzipSync(readFileSync(join(target, 'backups', dump))).toString(), /CREATE TABLE kept/);
+    assert.equal(statSync(join(target, 'backups', dump)).mode & 0o777, 0o600);
+    assert.equal(statSync(join(target, 'backups')).mode & 0o777, 0o700);
+    assert.ok(result.stdout.includes(join(target, 'backups', dump)), result.stdout);
+    const calls = dockerCalls(f).map((call) => call.join(' '));
+    const at = (part) => calls.findIndex((call) => call.includes(part));
+    assert.ok(at('up -d --wait mariadb') >= 0 && at('up -d --wait mariadb') < at('mariadb-dump'), calls.join('\n'));
+    assert.ok(at('mariadb-dump') < at('build --pull'), calls.join('\n'));
+    // The password stays inside the container: never an argument on the host.
+    assert.doesNotMatch(calls.join('\n'), /[a-f0-9]{48}/);
+});
+
+for (const [name, mode] of [['fails', 'fail'], ['stops before the end', 'cut']]) {
+    test(`a Docker upgrade stops when the database dump ${name}, changing nothing`, (t) => {
+        const { f, target, upgrade, dumps } = installedDocker(t);
+        const result = upgrade({ PERYSEE_TEST_DUMP: mode });
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /dump failed/);
+        assert.equal(readFileSync(join(target, 'compose.yaml'), 'utf8'), '# the compose file of the installed version\n');
+        assert.deepEqual(dumps(), []);
+        assert.deepEqual(dockerCalls(f).filter((call) => call.includes('build')), []);
+    });
+}

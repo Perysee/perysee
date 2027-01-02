@@ -4,17 +4,26 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Added
+
+- `php artisan perysee:backup` writes one archive with the database, the module tables, the private files, the modules, the environment file and the application key, readable by its owner only. Tables of another application sharing the database are neither saved nor touched.
+- `php artisan perysee:restore <archive>` puts such an archive back, on the same server or another one: checksums, version, MariaDB series and application key are verified first, an archive of a newer Perysee is refused, and a confirmation is required.
+
+### Changed
+
+- `install.sh --mode docker --upgrade` saves the database to `<folder>/backups/` before it rebuilds, and stops if that fails.
+- An update is refused before anything changes when the new release does not support the MariaDB version of the server.
+- Perysee is tested on every pair of PHP 8.3 and 8.4 with MariaDB 10.11, 11.4 and 11.8, and still on PHP 8.5.
+- The update adds database indexes. On a large installation it takes longer than usual.
+
 ### Fixed
 
+- The PHP database dump now reads all tables as they were at the same instant, and no longer rounds decimal numbers to 14 digits.
 - Unusually long campaign parameters can no longer stop the statistics from being consolidated. An event the database refuses is set aside, and the others are counted.
 - Expired raw events are deleted as fast as they expire: a busy site is no longer limited to 1,000 events every five minutes.
 - Deleting a large site no longer pauses the other data retention while it is in progress, and can no longer leave some of the deleted site's events behind.
 - Web vitals, reading, AI crawler and daily visitor figures now expire with the statistics retention even for a site that receives nothing any more, and `perysee:purge stats` includes them.
 - Consolidation, purges, filtered reports, funnel calculations and the reconstruction of cross-filter statistics read much less of the database, which matters as history grows.
-
-### Changed
-
-- The update adds database indexes. On a large installation it takes longer than usual.
 
 ## [0.35.3] - 2027-01-02
 
