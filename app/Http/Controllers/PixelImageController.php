@@ -13,6 +13,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\Ingestion\BotFilter;
 use App\Analytics\Ingestion\CollectionRejected;
 use App\Analytics\Ingestion\Dimensions;
 use App\Analytics\Ingestion\Geolocation;
@@ -94,13 +95,11 @@ final class PixelImageController extends Controller
         }
         $agent = strtolower($request->userAgent() ?? '');
         $proxied = $agent !== '' && array_filter(self::PROXIES, fn (string $proxy): bool => str_contains($agent, $proxy)) !== [];
-        if (! $proxied && ($agent === '' || preg_match('/bot|crawler|spider|curl|wget/', $agent))) {
-            return;
-        }
+        $robot = ! $proxied && BotFilter::isBot($agent);
         $campaign = $request->query('c');
         $campaign = is_string($campaign) && preg_match(self::CAMPAIGN_PATTERN, trim($campaign)) ? trim($campaign) : '';
 
-        DB::transaction(function () use ($request, $token, $normalize, $campaign, $proxied): void {
+        DB::transaction(function () use ($request, $token, $normalize, $campaign, $proxied, $robot): void {
             // One read for the pixel and its site.
             $site = Website::query()->select('websites.*', 'pixels.id as pixel_id', 'pixels.records as pixel_records', 'pixels.event_name as pixel_event', 'pixels.path as pixel_path', 'pixels.purpose as pixel_purpose', 'pixels.consent_basis as pixel_consent')
                 ->join('pixels', 'pixels.website_id', '=', 'websites.id')
@@ -108,6 +107,7 @@ final class PixelImageController extends Controller
             if (! $site || $site->deleting_at) {
                 return;
             }
+            CollectionRejected::if($robot, RejectionCause::Bot, 403, $site);
             // The sender attested that the recipients of this e-mail pixel agreed: their loads carry that consent.
             $agreed = $site->pixel_purpose === 'email' && $site->pixel_consent === 'recipient';
             CollectionRejected::if($site->consent_required && ! $agreed, RejectionCause::ConsentMissing, 403, $site);

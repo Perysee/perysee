@@ -14,7 +14,7 @@
 namespace App\Http\Controllers;
 
 use App\Analytics\Ingestion\BlockedReferrers;
-use App\Analytics\Ingestion\VisitorCounter;
+use App\Analytics\Ingestion\BotFilter;
 use App\Analytics\Ingestion\CollectionRejected;
 use App\Analytics\Ingestion\CollectorHeaders;
 use App\Analytics\Ingestion\Dimensions;
@@ -24,6 +24,7 @@ use App\Analytics\Ingestion\ProbeToken;
 use App\Analytics\Ingestion\RejectionCause;
 use App\Analytics\Ingestion\RejectionLog;
 use App\Analytics\Ingestion\TrackerAsset;
+use App\Analytics\Ingestion\VisitorCounter;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Privacy\NormalizePath;
 use App\Installation\InstallationState;
@@ -109,6 +110,7 @@ class TrackingController extends Controller
                 [$duplicate, $replayed, $siteId] = [false, false, null];
                 $site = Website::where('public_id', $data['site'])->sharedLock()->first();
                 CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
+                CollectionRejected::if(BotFilter::isBot((string) $request->userAgent()), RejectionCause::Bot, 403, $site);
                 $origin = $request->header('Origin', '');
                 $host = strtolower(parse_url($origin, PHP_URL_HOST) ?? '');
                 CollectionRejected::unless(in_array(parse_url($origin, PHP_URL_SCHEME), ['http', 'https'], true) && $host === strtolower($data['host']) && in_array($host, $site->allowed_domains, true), RejectionCause::DomainNotAllowed, 403, $site, origin: $origin);
@@ -265,6 +267,7 @@ class TrackingController extends Controller
                     [$refused, $stored, $duplicate, $replayed, $sends, $siteId, $truncation] = [$before, 0, false, false, [], null, ['dropped' => 0, 'notes' => []]];
                     $site = Website::where('public_id', $siteKey)->sharedLock()->first();
                     CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
+                    CollectionRejected::if(BotFilter::isBot((string) $request->userAgent()), RejectionCause::Bot, 403, $site);
                     $origin = $request->header('Origin', '');
                     $host = strtolower(parse_url($origin, PHP_URL_HOST) ?? '');
                     CollectionRejected::unless(in_array(parse_url($origin, PHP_URL_SCHEME), ['http', 'https'], true) && in_array($host, $site->allowed_domains, true), RejectionCause::DomainNotAllowed, 403, $site, origin: $origin);

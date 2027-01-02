@@ -24,6 +24,7 @@ enum RejectionCause: string
     case ModeMismatch = 'mode_mismatch';
     case PathExcluded = 'path_excluded';
     case ReferrerBlocked = 'referrer_blocked';
+    case Bot = 'bot';
     /** Not a rejection: a signed installation test reached the collector. */
     case ProbeOk = 'probe_ok';
 

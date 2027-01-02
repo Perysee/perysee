@@ -33,7 +33,7 @@ class VisitorCounter
 
     public function record(Website $site, string $address, string $agent): void
     {
-        if ($agent === '' || preg_match('/bot|crawler|spider|curl|wget/i', $agent)) {
+        if (BotFilter::isBot($agent)) {
             return;
         }
         $date = now($site->timezone)->toDateString();
