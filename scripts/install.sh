@@ -113,6 +113,25 @@ select_mode() {
     esac
 }
 
+# Writes the database of the installation to <target>/backups/ with the client of its database container, before an
+# upgrade runs migrations. The password stays inside the container. A dump that fails or stops short aborts.
+docker_dump() {
+    local target="$1" file
+    file="$target/backups/perysee-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+    echo 'Backing up the database…'
+    (umask 077 && mkdir -p "$target/backups")
+    docker compose --project-directory "$target" up -d --wait mariadb \
+        || fail 'The database does not start, so no dump can be made. Nothing was upgraded.'
+    # shellcheck disable=SC2016 # the variables are expanded by the shell of the container
+    if ! (umask 077 && docker compose --project-directory "$target" exec -T mariadb sh -c \
+        'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb-dump --user="$MARIADB_USER" --single-transaction --quick --routines --triggers --default-character-set=utf8mb4 "$MARIADB_DATABASE"' \
+        | gzip >"$file") || ! gzip -dc "$file" | tail -n 1 | grep -q '^-- Dump completed'; then
+        rm -f -- "$file"
+        fail 'The database dump failed. Nothing was upgraded.'
+    fi
+    echo "Database saved to $file (keep it private: it holds all the data)."
+}
+
 # Docker needs no PHP on the host: the image is built from the verified release, here, and nothing is pulled from
 # a Perysee registry. Writes <target>/.env with generated secrets (never an administrator password).
 docker_install() {
@@ -179,6 +198,10 @@ docker_install() {
         verify_download "$name"
     done
 
+    if ((upgrade)); then
+        # With the files of the installed version: nothing has been replaced yet.
+        docker_dump "$target"
+    fi
     mkdir -p "$target"
     for name in perysee.zip Dockerfile compose.yaml docker-entrypoint.sh; do
         cp "$workspace/$name" "$target/$name"
