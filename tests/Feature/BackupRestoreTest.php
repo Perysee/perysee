@@ -306,6 +306,36 @@ class BackupRestoreTest extends TestCase
         $this->assertFalse(DB::table('migrations')->where('migration', '2026_01_01_000000_notes_create_table')->exists());
     }
 
+    public function test_running_a_failed_restore_again_still_forgets_the_rows_of_a_removed_module(): void
+    {
+        $this->installModule();
+        File::deleteDirectory(config('perysee.modules_path').'/notes');
+        $good = $this->archive();
+        $broken = $this->archive();
+        // Every table is imported, the migrations among them, then a statement fails.
+        $this->rewrite($broken, function (ZipArchive $zip): void {
+            $name = 'database.sql.gz';
+            $sql = (string) gzdecode((string) $zip->getFromName($name));
+            $failing = (string) gzencode(str_replace('-- Dump completed', "THIS IS NOT SQL;\n-- Dump completed", $sql));
+            $zip->addFromString($name, $failing);
+            $this->manifest($zip, function (array $manifest) use ($name, $failing): array {
+                $manifest['files'][$name]['sha256'] = hash('sha256', $failing);
+
+                return $manifest;
+            });
+        });
+        $this->artisan('migrate:fresh')->assertSuccessful();
+
+        [$code] = $this->restore($broken);
+        $this->assertSame(1, $code);
+        $this->assertTrue(DB::table('migrations')->where('migration', '2026_01_01_000000_notes_create_table')->exists());
+        Artisan::call('up');
+        [$code, $output] = $this->restore($good);
+
+        $this->assertSame(0, $code, $output);
+        $this->assertFalse(DB::table('migrations')->where('migration', '2026_01_01_000000_notes_create_table')->exists());
+    }
+
     public function test_the_php_dump_reads_every_table_at_the_same_instant_and_keeps_every_digit(): void
     {
         Schema::create('measures', fn ($table) => $table->double('value'));

@@ -162,10 +162,11 @@ final class ArchiveRestore
      */
     private function plan(array $manifest, string $work): array
     {
-        $recorded = Schema::hasTable('migrations') && Schema::hasColumn('migrations', 'migration') ? DB::table('migrations')->pluck('migration')->all() : [];
         // Left by a restore that failed after it began: what it was replacing is still this instance's.
         $pending = is_file($this->journal()) ? (array) json_decode((string) file_get_contents($this->journal()), true) : [];
-        $recorded = array_values(array_unique([...$recorded, ...($pending['recorded'] ?? [])]));
+        // The journal alone then: the migrations table may already hold what that restore imported.
+        $recorded = $pending['recorded']
+            ?? (Schema::hasTable('migrations') && Schema::hasColumn('migrations', 'migration') ? DB::table('migrations')->pluck('migration')->all() : []);
         $modules = PeryseeTables::ofModules($work.'/files/modules');
         foreach (PeryseeTables::ofModules((string) config('perysee.modules_path')) as $migration => $tables) {
             $modules[$migration] = array_values(array_unique([...($modules[$migration] ?? []), ...$tables]));
