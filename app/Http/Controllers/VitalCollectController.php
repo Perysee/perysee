@@ -47,7 +47,7 @@ class VitalCollectController extends Controller
         ])->validate();
         $grades = array_intersect_key($data, array_flip(VitalStats::METRICS));
         abort_if($grades === [] && ! isset($data['time']), 422);
-        [$site] = SiteCache::find($data['site']);
+        $site = SiteCache::find($data['site']);
         abort_unless($site && ! $site->deleting_at, 404);
         if (BotFilter::isBot((string) $request->userAgent())) {
             app(RejectionLog::class)->write(RejectionCause::Bot, $site->id);

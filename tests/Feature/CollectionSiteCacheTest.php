@@ -21,7 +21,10 @@ use App\Support\Coordination;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Process\Process;
 use Tests\Support\QueryBudget;
 use Tests\TestCase;
 
@@ -87,20 +90,29 @@ class CollectionSiteCacheTest extends TestCase
         $this->assertDatabaseCount('events', 1);
     }
 
-    public function test_a_site_deleted_while_a_hit_is_in_flight_keeps_no_event(): void
+    /** @return array<string, array{bool, bool}> batch, row removed */
+    public static function lateDeletions(): array
+    {
+        return ['one event' => [false, false], 'a batch' => [true, false], 'one event, row gone' => [false, true], 'a batch, row gone' => [true, true]];
+    }
+
+    /**
+     * The worst case: the site was read from the cache, then deleted, and no new generation says so. An event without
+     * a site would stop the aggregation of every site.
+     */
+    #[DataProvider('lateDeletions')]
+    public function test_a_site_deleted_behind_the_cache_keeps_no_event(bool $batch, bool $removed): void
     {
         $this->collect()->assertNoContent();
-        $site = $this->site;
         // The quota is asked after the site was read and before the insert.
-        $this->app->instance(Coordination::class, new class($site) implements Coordination
+        $this->app->instance(Coordination::class, new class($this->site->id, $removed) implements Coordination
         {
-            public function __construct(private Website $site) {}
+            public function __construct(private int $site, private bool $removed) {}
 
             public function throttle(string $key, int $maxAttempts, int $decaySeconds): bool
             {
-                // What the deletion of another request leaves once committed: the row, and a new generation.
-                DB::table('websites')->where('id', $this->site->id)->update(['deleting_at' => now('UTC')]);
-                Cache::forever('perysee.sites.generation', 'after the deletion');
+                $row = DB::table('websites')->where('id', $this->site);
+                $this->removed ? $row->delete() : $row->update(['deleting_at' => now('UTC')]);
 
                 return true;
             }
@@ -112,10 +124,40 @@ class CollectionSiteCacheTest extends TestCase
                 return 0;
             }
         });
+        $payload = ['v' => 1, 'site' => $this->site->public_id, 'type' => 'pageview', 'mode' => 'pageviews', 'host' => $this->site->domain, 'path' => '/', 'consent' => true];
 
-        $this->collect()->assertNotFound();
+        $this->withHeaders(['Origin' => 'https://'.$this->site->domain, 'User-Agent' => self::AGENT])
+            ->postJson('/api/collect', $batch ? [$payload, $payload] : $payload)->assertNotFound();
 
         $this->assertDatabaseCount('events', 1);
+    }
+
+    public function test_a_change_made_by_another_php_process_is_seen_on_the_next_read(): void
+    {
+        $directory = sys_get_temp_dir().'/perysee-site-cache-'.bin2hex(random_bytes(4));
+        config(['cache.default' => 'file', 'cache.stores.file.path' => $directory, 'cache.stores.file.lock_path' => $directory]);
+        app('cache')->forgetDriver('file');
+        try {
+            SiteCache::find($this->site->public_id);
+            DB::table('websites')->where('id', $this->site->id)->update(['consent_required' => false]);
+            $this->assertTrue(SiteCache::find($this->site->public_id)->consent_required, 'Served from the cache.');
+
+            $child = new Process([PHP_BINARY, base_path('tests/Support/flush-sites-child.php'), $directory]);
+            $child->mustRun();
+
+            $this->assertFalse(SiteCache::find($this->site->public_id)->consent_required);
+        } finally {
+            File::deleteDirectory($directory);
+        }
+    }
+
+    public function test_an_entry_is_not_trusted_when_the_generation_was_lost(): void
+    {
+        SiteCache::find($this->site->public_id);
+        DB::table('websites')->where('id', $this->site->id)->update(['consent_required' => false]);
+        Cache::forget('perysee.sites.generation');
+
+        $this->assertFalse(SiteCache::find($this->site->public_id)->consent_required);
     }
 
     public function test_the_first_event_of_a_site_is_dated_once(): void
@@ -128,11 +170,13 @@ class CollectionSiteCacheTest extends TestCase
         $this->assertEquals($first, $this->site->fresh()->first_collected_at);
     }
 
-    public function test_a_database_cache_is_not_used_to_spare_the_database(): void
+    /** A database cache costs the queries it should spare; the others are not seen by every PHP process. */
+    public function test_the_site_is_cached_only_in_a_store_every_process_sees(): void
     {
-        config(['cache.default' => 'database']);
-
-        $this->assertFalse(SiteCache::enabled());
+        foreach (['file' => true, 'redis' => true, 'memcached' => true, 'database' => false, 'octane' => false, 'failover' => false, 'apc' => false] as $driver => $expected) {
+            config(['cache.default' => 'probe', 'cache.stores.probe' => ['driver' => $driver]]);
+            $this->assertSame($expected, SiteCache::enabled(), $driver);
+        }
     }
 
     public function test_the_salt_kept_in_the_cache_ends_with_its_day(): void

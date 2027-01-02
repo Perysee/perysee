@@ -16,6 +16,7 @@ namespace App\Analytics\Ingestion;
 use App\Models\Website;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -31,30 +32,32 @@ final class SiteCache
 
     private const TTL = 300;
 
-    /** A cache kept in the database would cost the queries it is meant to spare. */
+    /**
+     * Only a store that every PHP process reads, so that a change made by one is seen by the others at once. A database
+     * cache is left out too: it would cost the queries it is meant to spare. `array` lives for one request only.
+     */
     public static function enabled(): bool
     {
-        return config('cache.stores.'.config('cache.default').'.driver') !== 'database';
+        return in_array(config('cache.stores.'.config('cache.default').'.driver'), ['file', 'redis', 'memcached', 'array'], true);
     }
 
-    /**
-     * The site of this public identifier (locked for the transaction when it is read from the database) and the
-     * generation to give back to unchanged().
-     *
-     * @return array{0: ?Website, 1: ?string}
-     */
-    public static function find(string $publicId): array
+    /** The site of this public identifier; read with a shared lock when it comes from the database. */
+    public static function find(string $publicId): ?Website
     {
         $read = fn (): ?Website => Website::where('public_id', $publicId)->sharedLock()->first();
         if (! self::enabled()) {
-            return [$read(), null];
+            return $read();
         }
         $key = 'perysee.site.'.$publicId;
         $cached = Cache::many([self::GENERATION, $key]);
-        $generation = (string) ($cached[self::GENERATION] ?? '');
+        $generation = $cached[self::GENERATION] ?? null;
         $entry = $cached[$key] ?? null;
-        if (is_array($entry) && ($entry['generation'] ?? null) === $generation) {
-            return [(new Website)->newFromBuilder($entry['attributes']), $generation];
+        if ($generation === null) {
+            // Lost or never written: nothing read under an earlier one is trusted.
+            Cache::add(self::GENERATION, Str::random(16));
+            $generation = Cache::get(self::GENERATION);
+        } elseif (is_array($entry) && ($entry['generation'] ?? null) === $generation) {
+            return (new Website)->newFromBuilder($entry['attributes']);
         }
         $site = $read();
         if ($site) {
@@ -63,23 +66,21 @@ final class SiteCache
             Cache::put($key, ['generation' => $generation, 'attributes' => $attributes], self::TTL);
         }
 
-        return [$site, $generation];
-    }
-
-    /** Whether no site changed since find() answered with this generation. */
-    public static function unchanged(?string $generation): bool
-    {
-        return $generation === null || (string) Cache::get(self::GENERATION, '') === $generation;
+        return $site;
     }
 
     public static function flush(): void
     {
         DB::afterCommit(function (): void {
             try {
-                Cache::forever(self::GENERATION, Str::random(16));
+                if (Cache::forever(self::GENERATION, Str::random(16))) {
+                    return;
+                }
             } catch (Throwable) {
-                // The change is stored; the entries expire on their own.
+                // Reported below.
             }
+            // The change is stored; the entries expire on their own.
+            Log::warning('The site cache could not be renewed: changes are seen within five minutes.');
         });
     }
 }

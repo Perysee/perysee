@@ -112,7 +112,7 @@ class TrackingController extends Controller
             $prepared = $values->prepare($extra, $data);
             DB::transaction(function () use ($data, $request, $normalize, $values, $prepared, &$duplicate, &$replayed, &$siteId, &$held): void {
                 [$duplicate, $replayed, $siteId] = [false, false, null];
-                [$site, $generation] = SiteCache::find($data['site']);
+                $site = SiteCache::find($data['site']);
                 CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
                 CollectionRejected::if(BotFilter::isBot((string) $request->userAgent()), RejectionCause::Bot, 403, $site);
                 $origin = $request->header('Origin', '');
@@ -144,15 +144,14 @@ class TrackingController extends Controller
 
                     return;
                 }
-                DB::table('events')->insert(array_merge([
+                $this->insertWhileCollecting([array_merge([
                     'website_id' => $site->id, 'received_at' => $received, 'event_type' => $data['type'] === 'event' ? 2 : 1,
                     'path' => $path, 'consent_given' => (bool) $data['consent'],
                     'session_key' => $site->tracking_mode === 'sessions' ? hash_hmac('sha256', $site->public_id.':'.$data['session'], config('app.key')) : null,
-                ], app(Dimensions::class)->values($data, $request, $site), app(Geolocation::class)->lookup($request->ip() ?? ''), $prepared['columns']));
+                ], app(Dimensions::class)->values($data, $request, $site), app(Geolocation::class)->lookup($request->ip() ?? ''), $prepared['columns'])], $request);
                 if ($site->track_visitors && $data['type'] !== 'event') {
                     app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent(), $received);
                 }
-                $this->assertStillCollecting($site, $generation, $request);
             }, 3);
             $held = [];
             if ($siteId !== null && isset($data['b'])) {
@@ -191,14 +190,29 @@ class TrackingController extends Controller
     }
 
     /**
-     * The site may come from the cache, without the lock that kept it from being deleted under the insert: when a site
-     * changed since, the row is locked and read again before the commit.
+     * Inserts the events of one site, only while that site stands: the statement reads its row with a shared lock,
+     * held until the commit, so a deletion waits and one already committed keeps the events out. The site may come
+     * from the cache, and an event without a site would stop the aggregation: this is what prevents it, in the insert
+     * itself, without a query of its own.
+     *
+     * @param  non-empty-list<array<string, mixed>>  $rows  all with the same columns
      */
-    private function assertStillCollecting(Website $site, ?string $generation, Request $request): void
+    private function insertWhileCollecting(array $rows, Request $request): void
     {
-        if (! SiteCache::unchanged($generation)) {
-            CollectionRejected::unless(DB::table('websites')->where('id', $site->id)->whereNull('deleting_at')->sharedLock()->exists(), RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
+        $columns = array_keys($rows[0]);
+        $source = null;
+        foreach ($rows as $position => $row) {
+            // The join does not keep the order of the send: the rank restores it, so that ids follow it.
+            $select = DB::query()->selectRaw('? as hit_order', [$position]);
+            foreach ($columns as $column) {
+                $select->selectRaw('? as '.DB::getQueryGrammar()->wrap($column), [$row[$column]]);
+            }
+            $source = $source === null ? $select : $source->unionAll($select);
         }
+        $stored = DB::table('events')->insertUsing($columns, DB::query()->fromSub($source, 'hit')
+            ->join('websites', 'websites.id', '=', 'hit.website_id')->whereNull('websites.deleting_at')
+            ->select(array_map(fn (string $column): string => 'hit.'.$column, $columns))->orderBy('hit.hit_order')->sharedLock());
+        CollectionRejected::unless($stored === count($rows), RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
     }
 
     /**
@@ -287,7 +301,7 @@ class TrackingController extends Controller
                 DB::transaction(function () use ($accepted, $siteKey, $request, $normalize, $values, $before, &$refused, &$stored, &$duplicate, &$replayed, &$sends, &$siteId, &$truncation, &$held): void {
                     // A retried transaction starts again from what was known before it.
                     [$refused, $stored, $duplicate, $replayed, $sends, $siteId, $truncation] = [$before, 0, false, false, [], null, ['dropped' => 0, 'notes' => []]];
-                    [$site, $generation] = SiteCache::find($siteKey);
+                    $site = SiteCache::find($siteKey);
                     CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
                     CollectionRejected::if(BotFilter::isBot((string) $request->userAgent()), RejectionCause::Bot, 403, $site);
                     $origin = $request->header('Origin', '');
@@ -353,13 +367,12 @@ class TrackingController extends Controller
                         ], $dimensions->values($data, $request, $site), $geo, $prepared['columns']);
                     }
                     if ($rows !== []) {
-                        DB::table('events')->insert($rows);
+                        $this->insertWhileCollecting($rows, $request);
                     }
                     $views = array_column(array_filter($rows, fn (array $row): bool => $row['event_type'] === 1), 'received_at');
                     if ($site->track_visitors && $views !== []) {
                         app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent(), ...$views);
                     }
-                    $this->assertStillCollecting($site, $generation, $request);
                     $stored = count($rows);
                 }, 3);
                 $held = [];
