@@ -1154,13 +1154,13 @@ button.metric-cell:hover {
     display: none;
 }
 @media (max-width: 640px) {
-    .brand-table table td:first-child,
-    .brand-table table th:first-child {
+    .brand-table:not(:where(.report-table)) table td:first-child,
+    .brand-table:not(:where(.report-table)) table th:first-child {
         width: 100%;
         max-width: 0;
     }
-    .brand-table table th,
-    .brand-table table td {
+    .brand-table:not(:where(.report-table)) table th,
+    .brand-table:not(:where(.report-table)) table td {
         padding-inline: 12px;
     }
     /* A table of more columns than a phone holds: the first one keeps its width and the table scrolls sideways. */
@@ -1198,7 +1198,7 @@ button.metric-cell:hover {
     line-height: 1.45;
 }
 
-.brand-table thead th {
+.brand-table:not(:where(.report-table)) thead th {
     font: 600 11px var(--font-mono);
     color: var(--ui-text-dimmed);
 }

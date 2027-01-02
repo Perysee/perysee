@@ -93,10 +93,10 @@ function setUpGoals() {
 onBeforeUnmount(() => poll?.stop());
 </script>
 <template>
-    <header class="border-b border-default px-5 sm:px-10 pt-7 pb-5">
-        <ol aria-label="Steps" class="grid grid-cols-3 gap-3 sm:gap-4">
-            <li v-for="(item, index) in steps" :key="item.key" :aria-current="step === item.key ? 'step' : undefined" class="text-sm" :class="step === item.key ? 'font-semibold text-highlighted' : 'text-muted'">
-                <span aria-hidden="true" class="block h-1 rounded-full mb-3" :class="item.done || step === item.key ? 'bg-primary' : 'bg-accented'" />
+    <header class="border-b border-(--line) px-5 sm:px-10 pt-7 pb-5">
+        <ol aria-label="Steps" class="grid grid-cols-3 gap-3.5">
+            <li v-for="(item, index) in steps" :key="item.key" :aria-current="step === item.key ? 'step' : undefined" class="text-[15px] leading-6" :class="step === item.key ? 'font-semibold text-(--text)' : 'text-(--dim)'">
+                <span aria-hidden="true" class="block h-1 rounded-[2px] mb-3.5" :class="item.done || step === item.key ? 'bg-(--blue)' : 'bg-(--line)'" />
                 {{ index + 1 }}. {{ item.label }}
             </li>
         </ol>

@@ -455,7 +455,7 @@ onBeforeUnmount(() => {
                 @theme="toggleColorMode"
                 @navigate="drawer = false"
             />
-            <UDashboardPanel :ui="{ root: 'min-h-0' }">
+            <UDashboardPanel :ui="{ root: 'min-h-0 lg:not-last:border-e-0' }">
                 <main id="main" class="sheet" :class="{ 'is-navigating': busy }" :aria-busy="busy">
                     <div class="sheet-bar">
                         <UButton color="neutral" variant="ghost" icon="i-tabler-menu-2" aria-label="Open the menu" :aria-expanded="drawer" @click="drawer = true" />

@@ -4,6 +4,11 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Fixed
+
+- On a phone, the campaigns table fits the screen again: the goal and change columns were cut off.
+- Report tables, the modules heading, the installation steps and the width of the page match the design again.
+
 ## [0.35.2] - 2027-01-01
 
 > Card titles in the settings match the other titles.

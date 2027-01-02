@@ -2320,7 +2320,7 @@ a.fn-row:focus-visible {
     outline-offset: 2px;
 }
 
-.page-heading > div:first-child:not(.ph-actions) {
+.page-heading > div:first-child:not(.ph-actions):not([data-slot]) {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -2329,8 +2329,8 @@ a.fn-row:focus-visible {
 }
 
 /* The older tables and labels read in the sans of the site, in sentence case. */
-.brand-table thead th,
-.perysee-content table th,
+.brand-table:not(:where(.report-table)) thead th,
+.perysee-content table th:not(:where(.report-table th)),
 .metric-label,
 .report-head-meta {
     font-family: inherit !important;
