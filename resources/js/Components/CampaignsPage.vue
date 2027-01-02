@@ -51,8 +51,8 @@ const campaignColumns = computed(() => [
                 <SectionTitle title="Campaigns"><template #meta>{{ data.total }} tagged with UTM</template></SectionTitle>
                 <ReportTable  v-if="rows.length" tall :rows="rows" :columns="campaignColumns">
                     <template #campaign-cell="{ row }">
-                        <component :is="href(row.original) ? 'a' : 'span'" :href="href(row.original) ?? undefined" class="block hover:underline">{{ name(row.original) }}</component>
-                        <small class="block text-[13px] text-muted">{{ (row.original.sources ?? []).join(", ") }}</small>
+                        <component :is="href(row.original) ? 'a' : 'span'" :href="href(row.original) ?? undefined" class="block text-sm leading-[1.45] hover:underline">{{ name(row.original) }}</component>
+                        <small class="block text-[13px] text-(--dim)">{{ (row.original.sources ?? []).join(", ") }}</small>
                     </template>
                     <template #spark-cell="{ row }"><Sparkline v-if="row.original.series" :values="row.original.series" :max="peak" :width="130" :label="`${name(row.original)}, day by day`" /></template>
                     <template #views-cell="{ row }">{{ count(row.original.views) }}</template>

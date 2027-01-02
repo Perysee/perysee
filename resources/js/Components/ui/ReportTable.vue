@@ -26,15 +26,16 @@ const resolved = computed(() =>
     })),
 );
 const ui = computed(() => ({
-    root: "relative overflow-x-auto",
-    th: `px-0 pe-3 last:pe-0 pt-2 pb-2.5 font-normal text-muted ${props.dense ? "text-[13px]" : "text-xs"}`,
-    td: `px-0 pe-3 last:pe-0 text-default whitespace-normal ${props.dense ? "py-2.5 text-[13px]" : props.tall ? "h-[62px] py-0 text-sm" : "h-[46px] py-0 text-sm"}`,
-    separator: "bg-(--ui-border-muted)",
-    tbody: "divide-(--ui-border-muted)",
+    root: "report-table relative overflow-x-auto",
+    th: "p-0 pt-2 pb-2.5 text-xs leading-[1.45] whitespace-normal font-normal text-(--dim)",
+    td: `border-t border-(--line) p-0 text-default whitespace-normal text-[13px] leading-[1.45] ${props.dense ? "py-2.5" : props.tall ? "h-[62px]" : "h-[46px]"}`,
+    // The line of a report sits above each row, the first one included.
+    thead: "[&>tr]:after:hidden",
+    tbody: "divide-y-0",
 }));
 </script>
 <template>
-    <UTable :data="rows" :columns="resolved" :ui="ui" :class="{ 'wide-table': columns.length > 3 }">
+    <UTable :data="rows" :columns="resolved" :ui="ui">
         <template v-for="(_, name) in $slots" :key="name" #[name]="scope"><slot :name="name" v-bind="scope ?? {}" /></template>
     </UTable>
 </template>

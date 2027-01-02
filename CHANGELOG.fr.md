@@ -4,6 +4,11 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Corrigé
+
+- Sur téléphone, le tableau des campagnes tient de nouveau dans l'écran : les colonnes d'objectif et d'évolution étaient coupées.
+- Les tableaux des rapports, l'en-tête des modules, les étapes d'installation et la largeur de la page correspondent de nouveau à la maquette.
+
 ## [0.35.2] - 2027-01-01
 
 > Les titres des cartes des réglages rejoignent les autres titres.
