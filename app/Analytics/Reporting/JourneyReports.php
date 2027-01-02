@@ -18,6 +18,7 @@ use App\Analytics\Insights\JourneyWorth;
 use App\Analytics\InstanceHealth;
 use App\Models\Website;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -91,6 +92,43 @@ class JourneyReports
         return ['id' => $report->id, 'status' => $report->status, 'scanned_events' => $report->scanned, 'excluded_sessions' => $report->excluded, 'updated_at' => $report->updated_at, 'error' => $report->error, 'data' => $report->result ? json_decode($report->result, true, flags: JSON_THROW_ON_ERROR) : null];
     }
 
+    /**
+     * Appends the events of a scan batch to their sessions, read and written a few sessions at a time: a session can
+     * hold thousands of events, so neither the stored ones nor a statement may take the whole batch.
+     *
+     * @param  Collection<int, object>  $events
+     */
+    private function store(int $report, int $site, Collection $events): void
+    {
+        foreach ($events->groupBy('session_key')->chunk(50) as $sessions) {
+            $existing = DB::table('journey_report_sessions')->where('report_id', $report)->whereIn('session_key', $sessions->keys())->get(['session_key', 'events', 'truncated'])->keyBy('session_key');
+            $writes = [];
+            $bytes = 0;
+            foreach ($sessions as $key => $rows) {
+                $stored = $existing->get($key);
+                $items = $stored ? json_decode($stored->events, true, flags: JSON_THROW_ON_ERROR) : [];
+                $all = array_merge($items, $rows->map(fn ($row) => (array) $row)->all());
+                $json = json_encode(array_slice($all, 0, 10000), JSON_THROW_ON_ERROR);
+                $writes[] = ['report_id' => $report, 'website_id' => $site, 'session_key' => (string) $key, 'events' => $json, 'truncated' => ($stored->truncated ?? false) || count($all) > 10000];
+                // About a megabyte per statement, well under max_allowed_packet of a small server.
+                if (($bytes += strlen($json)) > 1_000_000) {
+                    $this->write($writes);
+                    $writes = [];
+                    $bytes = 0;
+                }
+            }
+            $this->write($writes);
+        }
+    }
+
+    /** @param  list<array<string, mixed>>  $rows */
+    private function write(array $rows): void
+    {
+        if ($rows !== []) {
+            DB::table('journey_report_sessions')->upsert($rows, ['report_id', 'session_key'], ['website_id', 'events', 'truncated']);
+        }
+    }
+
     public function tick(int $batch = 500, ?array $siteIds = null): bool
     {
         $waiting = DB::table('journey_reports')->when($siteIds !== null, fn ($query) => $query->whereIn('website_id', $siteIds))->whereIn('status', ['scanning', 'reducing']);
@@ -118,13 +156,7 @@ class JourneyReports
                     $start = Carbon::parse($payload['from'], 'UTC')->subDay();
                     $end = Carbon::parse($payload['to'], 'UTC')->addDay();
                     $events = DB::table('events')->where('website_id', $site->id)->whereNotNull('session_key')->where('id', '>', $report->cursor)->where('id', '<=', $report->snapshot_id)->where('received_at', '>=', $start)->where('received_at', '<', $end)->orderBy('id')->limit($batch)->get();
-                    foreach ($events->groupBy('session_key') as $key => $rows) {
-                        $identity = ['report_id' => $report->id, 'session_key' => $key];
-                        $existing = DB::table('journey_report_sessions')->where($identity)->first();
-                        $items = $existing ? json_decode($existing->events, true, flags: JSON_THROW_ON_ERROR) : [];
-                        $all = array_merge($items, $rows->map(fn ($row) => (array) $row)->all());
-                        DB::table('journey_report_sessions')->updateOrInsert($identity, ['website_id' => $site->id, 'events' => json_encode(array_slice($all, 0, 10000), JSON_THROW_ON_ERROR), 'truncated' => ($existing->truncated ?? false) || count($all) > 10000]);
-                    }
+                    $this->store($report->id, $site->id, $events);
                     $updates['cursor'] = $events->isEmpty() ? 0 : $events->last()->id;
                     $updates['scanned'] = $report->scanned + $events->count();
                     if ($events->count() < $batch) {
@@ -135,10 +167,11 @@ class JourneyReports
                     $state = $report->state ? json_decode($report->state, true, flags: JSON_THROW_ON_ERROR) : [];
                     $rows = DB::table('journey_report_sessions')->where('report_id', $report->id)->where('id', '>', $report->cursor)->orderBy('id')->limit(min(5, $batch))->get();
                     $excluded = (int) $report->excluded;
+                    $firstSeen = $rows->isEmpty() ? collect() : DB::table('measured_sessions')->where('website_id', $site->id)->whereIn('session_key', $rows->pluck('session_key'))->pluck('first_seen_at', 'session_key');
                     foreach ($rows as $row) {
                         $events = json_decode($row->events, true, flags: JSON_THROW_ON_ERROR);
                         $first = min(array_column($events, 'received_at'));
-                        $known = DB::table('measured_sessions')->where('website_id', $site->id)->where('session_key', $row->session_key)->value('first_seen_at');
+                        $known = $firstSeen[$row->session_key] ?? null;
                         if ($row->truncated || ($known && Carbon::parse($known)->lt(Carbon::parse($first)))) {
                             $excluded++;
                         } else {
