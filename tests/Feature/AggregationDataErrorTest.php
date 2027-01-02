@@ -1,0 +1,91 @@
+<?php
+
+/**
+ * This file is part of Perysee.
+ *
+ * Copyright (C) 2026 Matteo Ribardière
+ * SPDX-License-Identifier: AGPL-3.0-only WITH AdditionRef-Perysee-Module-Exception
+ *
+ * Perysee is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License version 3, with the
+ * Perysee Module Exception. See LICENSE and MODULE-EXCEPTION.md.
+ */
+
+namespace Tests\Feature;
+
+use App\Analytics\Aggregation\Aggregator;
+use App\Analytics\Aggregation\Quarantine;
+use App\Analytics\Ingestion\Dimensions;
+use App\Analytics\Reporting\Filters;
+use App\Models\Website;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use PDOException;
+use Tests\TestCase;
+
+/** What the database refuses to store must cost one event at most, never the consolidation of every site. */
+class AggregationDataErrorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const LONGEST = 100;
+
+    private function event(Website $site, array $values = []): int
+    {
+        return DB::table('events')->insertGetId($values + ['website_id' => $site->id, 'received_at' => now('UTC')->subMinute(), 'event_type' => 1, 'path' => '/', 'consent_given' => true]);
+    }
+
+    public function test_long_campaign_parts_are_shortened_when_collected(): void
+    {
+        // Each part is accepted at 100 characters, and JSON writes a quote or a line separator with more than one.
+        foreach (['"', "\u{2028}", 'é'] as $character) {
+            $long = str_repeat($character, self::LONGEST);
+            $values = app(Dimensions::class)->values(['mode' => 'pageviews', 'utm_source' => 'a'.$long, 'utm_medium' => 'b'.$long, 'utm_campaign' => 'c'.$long], Request::create('/'));
+
+            $json = app(Filters::class)->values((object) ($values + ['path' => '/', 'geo_available' => false, 'event_type' => 1]))['campaign'];
+            $this->assertLessThanOrEqual(512, mb_strlen($json));
+        }
+        $plain = str_repeat('z', self::LONGEST);
+        $this->assertSame($plain, app(Dimensions::class)->values(['mode' => 'pageviews', 'utm_campaign' => $plain], Request::create('/'))['utm_campaign']);
+    }
+
+    public function test_events_already_stored_with_long_campaign_parts_are_consolidated(): void
+    {
+        $site = Website::factory()->create();
+        $long = str_repeat('"', self::LONGEST);
+        $this->event($site, ['dimensions_available' => true, 'utm_source' => $long, 'utm_medium' => $long, 'utm_campaign' => $long]);
+
+        $this->assertSame(1, app(Aggregator::class)->run());
+
+        foreach (['stats_dimension_daily' => 'dimension_value', 'stats_segment_daily' => 'campaign'] as $table => $column) {
+            $value = DB::table($table)->whereNotNull($column)->when($table === 'stats_dimension_daily', fn ($query) => $query->where('dimension_type', 'campaign'))->value($column);
+            $this->assertNotNull($value, $table);
+            $this->assertLessThanOrEqual(512, mb_strlen($value), $table);
+        }
+    }
+
+    public function test_an_event_whose_counters_are_refused_is_set_aside_and_the_others_are_counted(): void
+    {
+        $site = Website::factory()->create();
+        $ids = [];
+        foreach (range(1, 20) as $i) {
+            $ids[$i] = $this->event($site, ['path' => $i === 13 ? '/refused' : '/p'.$i]);
+        }
+        // Refused at the grouped write, after every event of the batch was read without trouble.
+        DB::listen(function ($query): void {
+            if (str_starts_with($query->sql, 'insert') && str_contains($query->sql, 'stats_dimension_daily') && in_array('/refused', $query->bindings, true)) {
+                $error = new PDOException('Data too long');
+                $error->errorInfo = ['22001', 1406, 'Data too long'];
+                throw new QueryException('testing', $query->sql, $query->bindings, $error);
+            }
+        });
+
+        $this->assertSame(19, app(Aggregator::class)->run(500, 15));
+
+        $this->assertSame([$ids[13]], DB::table('events')->where('processed_at', Quarantine::MARK)->pluck('id')->all());
+        $this->assertSame(0, DB::table('events')->whereNull('processed_at')->count());
+        $this->assertSame(19, (int) DB::table('stats_daily')->sum('pageviews'));
+    }
+}

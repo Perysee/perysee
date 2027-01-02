@@ -18,6 +18,35 @@ use Illuminate\Http\Request;
 
 class Dimensions
 {
+    /**
+     * Characters each UTM part may take once written in JSON (a quote takes two): the three of them and their frame
+     * then fit the 512 characters of the campaign columns.
+     */
+    private const CAMPAIGN_PART = 150;
+
+    /**
+     * The campaign of an event as it is counted, or null without any UTM part. Parts are bounded here too, for the
+     * events stored before they were bounded at collection.
+     */
+    public static function campaign(?string $source, ?string $medium, ?string $campaign): ?string
+    {
+        if (! $source && ! $medium && ! $campaign) {
+            return null;
+        }
+
+        return json_encode(['source' => self::bounded($source), 'medium' => self::bounded($medium), 'campaign' => self::bounded($campaign)], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    private static function bounded(?string $value): ?string
+    {
+        while ($value !== null && ($excess = mb_strlen(json_encode($value, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) - 2 - self::CAMPAIGN_PART) > 0) {
+            // A character takes at most six in JSON: never cut more than needed.
+            $value = mb_substr($value, 0, mb_strlen($value) - (int) ceil($excess / 6));
+        }
+
+        return $value;
+    }
+
     public function values(array $data, Request $request, ?Website $site = null): array
     {
         $host = null;
@@ -57,6 +86,6 @@ class Dimensions
             return ':redacted';
         }
 
-        return $value;
+        return self::bounded($value);
     }
 }
