@@ -77,7 +77,10 @@ class DailyVisitorsTest extends TestCase
     {
         $this->visit();
         $this->travel(3)->days();
+        // A hit only counts: what is over is destroyed by the scheduled pass.
         $this->visit();
+        $this->assertSame(2, DB::table('visitor_salts')->count());
+        $this->artisan('perysee:prune-event-values')->assertSuccessful();
 
         $this->assertSame(['2026-10-27'], DB::table('visitor_salts')->pluck('stat_date')->all());
         $this->assertSame(1, DB::table('visitor_seen')->count());

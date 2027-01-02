@@ -23,6 +23,7 @@ use App\Analytics\Ingestion\Geolocation;
 use App\Analytics\Ingestion\ProbeToken;
 use App\Analytics\Ingestion\RejectionCause;
 use App\Analytics\Ingestion\RejectionLog;
+use App\Analytics\Ingestion\SiteCache;
 use App\Analytics\Ingestion\TrackerAsset;
 use App\Analytics\Ingestion\VisitorCounter;
 use App\Analytics\InstanceHealth;
@@ -111,7 +112,7 @@ class TrackingController extends Controller
             $prepared = $values->prepare($extra, $data);
             DB::transaction(function () use ($data, $request, $normalize, $values, $prepared, &$duplicate, &$replayed, &$siteId, &$held): void {
                 [$duplicate, $replayed, $siteId] = [false, false, null];
-                $site = Website::where('public_id', $data['site'])->sharedLock()->first();
+                [$site, $generation] = SiteCache::find($data['site']);
                 CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
                 CollectionRejected::if(BotFilter::isBot((string) $request->userAgent()), RejectionCause::Bot, 403, $site);
                 $origin = $request->header('Origin', '');
@@ -136,6 +137,7 @@ class TrackingController extends Controller
                 $received = now('UTC')->subSeconds($data['age'] ?? 0)->format('Y-m-d H:i:s.v');
                 if (! $site->first_collected_at) {
                     DB::table('websites')->where('id', $site->id)->whereNull('first_collected_at')->update(['first_collected_at' => $received]);
+                    SiteCache::flush();
                 }
                 if (! $values->claim($prepared, $site, $data['event_name'] ?? '', substr($received, 0, 19))) {
                     $duplicate = true;
@@ -150,6 +152,7 @@ class TrackingController extends Controller
                 if ($site->track_visitors && $data['type'] !== 'event') {
                     app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent(), $received);
                 }
+                $this->assertStillCollecting($site, $generation, $request);
             }, 3);
             $held = [];
             if ($siteId !== null && isset($data['b'])) {
@@ -185,6 +188,17 @@ class TrackingController extends Controller
         }
 
         return CollectorHeaders::apply(response('', 204, $headers));
+    }
+
+    /**
+     * The site may come from the cache, without the lock that kept it from being deleted under the insert: when a site
+     * changed since, the row is locked and read again before the commit.
+     */
+    private function assertStillCollecting(Website $site, ?string $generation, Request $request): void
+    {
+        if (! SiteCache::unchanged($generation)) {
+            CollectionRejected::unless(DB::table('websites')->where('id', $site->id)->whereNull('deleting_at')->sharedLock()->exists(), RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
+        }
     }
 
     /**
@@ -273,7 +287,7 @@ class TrackingController extends Controller
                 DB::transaction(function () use ($accepted, $siteKey, $request, $normalize, $values, $before, &$refused, &$stored, &$duplicate, &$replayed, &$sends, &$siteId, &$truncation, &$held): void {
                     // A retried transaction starts again from what was known before it.
                     [$refused, $stored, $duplicate, $replayed, $sends, $siteId, $truncation] = [$before, 0, false, false, [], null, ['dropped' => 0, 'notes' => []]];
-                    $site = Website::where('public_id', $siteKey)->sharedLock()->first();
+                    [$site, $generation] = SiteCache::find($siteKey);
                     CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
                     CollectionRejected::if(BotFilter::isBot((string) $request->userAgent()), RejectionCause::Bot, 403, $site);
                     $origin = $request->header('Origin', '');
@@ -316,6 +330,7 @@ class TrackingController extends Controller
                     $now = now('UTC');
                     if (! $site->first_collected_at) {
                         DB::table('websites')->where('id', $site->id)->whereNull('first_collected_at')->update(['first_collected_at' => $now->format('Y-m-d H:i:s.v')]);
+                        SiteCache::flush();
                     }
                     $geo = app(Geolocation::class)->lookup($request->ip() ?? '');
                     $dimensions = app(Dimensions::class);
@@ -344,6 +359,7 @@ class TrackingController extends Controller
                     if ($site->track_visitors && $views !== []) {
                         app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent(), ...$views);
                     }
+                    $this->assertStillCollecting($site, $generation, $request);
                     $stored = count($rows);
                 }, 3);
                 $held = [];

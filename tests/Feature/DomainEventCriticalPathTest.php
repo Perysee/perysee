@@ -74,6 +74,7 @@ class DomainEventCriticalPathTest extends TestCase
     {
         $site = Website::factory()->create(['tracking_mode' => 'sessions']);
         $this->collect($site, str_repeat('c', 32)); // the first collection of a site also stamps the site
+        $this->collect($site, str_repeat('b', 32)); // and the next one reads it again
         $without = $this->collect($site, str_repeat('a', 32));
 
         $calls = 0;

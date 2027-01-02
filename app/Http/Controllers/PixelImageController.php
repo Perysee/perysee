@@ -19,6 +19,7 @@ use App\Analytics\Ingestion\Dimensions;
 use App\Analytics\Ingestion\Geolocation;
 use App\Analytics\Ingestion\RejectionCause;
 use App\Analytics\Ingestion\RejectionLog;
+use App\Analytics\Ingestion\SiteCache;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Privacy\NormalizePath;
 use App\Installation\InstallationState;
@@ -123,6 +124,7 @@ final class PixelImageController extends Controller
             $now = now('UTC');
             if (! $site->first_collected_at) {
                 DB::table('websites')->where('id', $site->id)->whereNull('first_collected_at')->update(['first_collected_at' => $now->format('Y-m-d H:i:s.v')]);
+                SiteCache::flush();
             }
             $data = ['mode' => 'pageviews', 'event_name' => $pageview ? null : $site->pixel_event] + ($campaign === '' ? [] : ['utm_campaign' => $campaign]);
             DB::table('events')->insert(array_merge([

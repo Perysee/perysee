@@ -27,8 +27,8 @@ use Illuminate\Support\Facades\DB;
  */
 class VisitorCounter
 {
-    /** The day of the newest salt, so that an hourly pass knows without a query whether one is due for destruction. */
-    private const NEWEST = 'perysee.visitor-salt';
+    /** The last day destroyed up to, so that the hourly pass asks the database once a day. */
+    private const PURGED = 'perysee.visitor-purged-before';
 
     public function __construct(private readonly InstanceHealth $health) {}
 
@@ -73,27 +73,34 @@ class VisitorCounter
     }
 
     /**
-     * The hourly pass, for a day with no visitor after it: once even the newest salt is out of date, everything goes.
+     * The scheduled pass (hourly, CoreTasks): destroys once a day what is over, so that no hit has to.
      */
     public static function forgetWhenIdle(): void
     {
-        $newest = Cache::get(self::NEWEST);
-        if (is_string($newest) && $newest < now('UTC')->subDay()->toDateString()) {
+        $before = now('UTC')->subDay()->toDateString();
+        if (Cache::get(self::PURGED) !== $before) {
             self::forgetClosedDays();
-            Cache::forget(self::NEWEST);
+            Cache::forever(self::PURGED, $before);
         }
     }
 
     private function salt(string $date): string
     {
-        $read = fn (): ?string => DB::table('visitor_salts')->where('stat_date', $date)->value('salt');
-        if ($salt = $read()) {
+        $key = 'perysee.visitor-salt.'.$date;
+        if (SiteCache::enabled() && is_string($salt = Cache::get($key))) {
             return $salt;
         }
-        self::forgetClosedDays();
-        DB::table('visitor_salts')->insertOrIgnore(['stat_date' => $date, 'salt' => bin2hex(random_bytes(32))]);
-        Cache::forever(self::NEWEST, max($date, (string) Cache::get(self::NEWEST)));
+        $read = fn (): ?string => DB::table('visitor_salts')->where('stat_date', $date)->value('salt');
+        $salt = $read();
+        if (! $salt) {
+            DB::table('visitor_salts')->insertOrIgnore(['stat_date' => $date, 'salt' => bin2hex(random_bytes(32))]);
+            $salt = (string) $read();
+        }
+        if (SiteCache::enabled()) {
+            // Kept no longer than the salt itself: the day is over everywhere two days after it began in UTC.
+            DB::afterCommit(fn () => Cache::put($key, $salt, Carbon::parse($date, 'UTC')->addDays(2)));
+        }
 
-        return (string) $read();
+        return $salt;
     }
 }
