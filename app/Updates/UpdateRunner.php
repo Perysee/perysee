@@ -47,6 +47,7 @@ final class UpdateRunner
         private readonly CodeSwapper $swapper,
         private readonly UpdateStatus $status,
         private readonly FrameworkCaches $caches,
+        private readonly InstanceLock $lock,
     ) {}
 
     /**
@@ -55,7 +56,7 @@ final class UpdateRunner
      */
     public function run(UpdateOptions $options, Closure $log): string
     {
-        return $this->exclusive(fn (): string => $this->update($options, $log));
+        return $this->lock->run(fn (): string => $this->update($options, $log));
     }
 
     /**
@@ -307,35 +308,5 @@ final class UpdateRunner
             class_exists($class);
         }
         $this->caches->preload();
-    }
-
-    /**
-     * Only one update at a time, even if a person and the scheduler start one together.
-     *
-     * @template T
-     *
-     * @param  Closure(): T  $callback
-     * @return T
-     */
-    private function exclusive(Closure $callback): mixed
-    {
-        $directory = $this->backup->root();
-        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
-            throw new UpdateException('The update folder cannot be created.');
-        }
-        $handle = fopen($directory.'/update.lock', 'c');
-        if ($handle === false || ! flock($handle, LOCK_EX | LOCK_NB)) {
-            if (is_resource($handle)) {
-                fclose($handle);
-            }
-
-            throw new UpdateException('Another update is running.');
-        }
-        try {
-            return $callback();
-        } finally {
-            flock($handle, LOCK_UN);
-            fclose($handle);
-        }
     }
 }

@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Updates;
 
+use App\Installation\DatabaseVersion;
 use App\Installation\Diagnostics;
 use Illuminate\Support\Facades\DB;
 
@@ -53,7 +54,14 @@ final class Preflight
             $problems[] = 'The environment file is missing; this instance cannot be updated safely.';
         }
         try {
-            DB::connection()->getPdo();
+            if (in_array(DB::getDriverName(), ['mariadb', 'mysql'], true)) {
+                $problem = $this->databaseProblem($staged, (string) DB::selectOne('SELECT VERSION() AS version')->version);
+                if ($problem !== null) {
+                    $problems[] = $problem;
+                }
+            } else {
+                DB::connection()->getPdo();
+            }
         } catch (\Throwable) {
             $problems[] = 'The database cannot be reached.';
         }
@@ -62,6 +70,22 @@ final class Preflight
         }
 
         return array_merge($problems, $this->swapper->problems($staged, $live, $previous));
+    }
+
+    /**
+     * Why the release cannot run on this database server, or null. The supported series are read from the staged
+     * release, which may support fewer than the installed one; the installed list is used when it cannot be read.
+     */
+    public function databaseProblem(string $staged, string $serverVersion): ?string
+    {
+        $source = (string) @file_get_contents($staged.'/app/Installation/DatabaseVersion.php');
+        $series = preg_match('/const SERIES = \[([^\]]*)\]/', $source, $match) === 1 && preg_match_all('/\d+\.\d+/', $match[1], $found) > 0
+            ? $found[0]
+            : DatabaseVersion::SERIES;
+
+        return DatabaseVersion::supports($serverVersion, $series)
+            ? null
+            : "This server runs {$serverVersion}. ".DatabaseVersion::requirement($series).' Upgrade the database server before updating.';
     }
 
     /**

@@ -312,6 +312,34 @@ class UpdateBuildingBlocksTest extends TestCase
         $this->app->make(Backup::class)->create('0.1.1', 'native');
     }
 
+    public function test_a_dump_that_cannot_be_written_whole_is_an_error(): void
+    {
+        if (! file_exists('/dev/full')) {
+            $this->markTestSkipped('Needs /dev/full.');
+        }
+        $this->expectException(UpdateException::class);
+
+        (new PhpDump)->dump('/dev/full');
+    }
+
+    public function test_a_compressed_dump_that_cannot_be_written_keeps_the_plain_one(): void
+    {
+        if (! file_exists('/dev/full')) {
+            $this->markTestSkipped('Needs /dev/full.');
+        }
+        $folder = $this->installationDirectory.'/dump';
+        mkdir($folder, 0700);
+        symlink('/dev/full', $folder.'/database.sql.gz');
+
+        try {
+            $this->app->make(Backup::class)->dump($folder, 'php');
+            $this->fail('The backup should have failed.');
+        } catch (UpdateException $exception) {
+            $this->assertStringContainsString('compressed', $exception->getMessage());
+        }
+        $this->assertFileExists($folder.'/database.sql');
+    }
+
     public function test_only_the_newest_backups_are_kept(): void
     {
         $backup = $this->app->make(Backup::class);

@@ -4,6 +4,21 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Ajouté
+
+- `php artisan perysee:backup` écrit une archive unique avec la base, les tables des modules, les fichiers privés, les modules, le fichier d'environnement et la clé d'application, lisible par son seul propriétaire. Les tables d'une autre application partageant la base ne sont ni sauvegardées ni touchées.
+- `php artisan perysee:restore <archive>` remet cette archive en place, sur le même serveur ou un autre : les sommes de contrôle, la version, la série MariaDB et la clé d'application sont vérifiées d'abord, une archive d'un Perysee plus récent est refusée et une confirmation est demandée.
+
+### Modifié
+
+- `install.sh --mode docker --upgrade` enregistre la base dans `<dossier>/backups/` avant de reconstruire, et s'arrête si cela échoue.
+- Une mise à jour est refusée avant tout changement quand la nouvelle version ne prend pas en charge la version de MariaDB du serveur.
+- Perysee est testé sur chaque couple PHP 8.3 ou 8.4 avec MariaDB 10.11, 11.4 ou 11.8, et toujours sur PHP 8.5.
+
+### Corrigé
+
+- Le dump PHP de la base lit désormais toutes les tables au même instant et n'arrondit plus les nombres décimaux à 14 chiffres.
+
 ## [0.35.3] - 2027-01-02
 
 > Les écrans correspondent de nouveau à la maquette, et le tableau des campagnes tient sur un téléphone.
