@@ -60,6 +60,7 @@ final class CoreTasks
             // Storage: one size snapshot per table and day (400 days kept); once recorded, an hourly pass costs one read.
             new Task('storage-snapshot', 'perysee:storage-snapshot', '21 * * * *'),
             // Event values and properties: retention of the order identifiers and of the property statistics (ADR 008).
+            // Also destroys the visitor salts and fingerprints of the days that are over (ADR 022).
             new Task('prune-event-values', 'perysee:prune-event-values --limit=1000', '27 * * * *'),
             // Continuity log: 1095 days and 500 entries per site (ADR 009), kept out of the idle maintenance pass on purpose.
             new Task('prune-continuity-log', 'perysee:prune-continuity-log --limit=1000', '33 * * * *'),

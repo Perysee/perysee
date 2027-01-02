@@ -6,11 +6,17 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Added
 
+- The number of events one address may send per site can be set with `PERYSEE_COLLECT_RATE_LIMIT` (120 by default) and `PERYSEE_COLLECT_RATE_SECONDS` (60 by default).
+- The installation check says when requests are left out because they come from a robot.
 - `php artisan perysee:backup` writes one archive with the database, the module tables, the private files, the modules, the environment file and the application key, readable by its owner only. Tables of another application sharing the database are neither saved nor touched.
 - `php artisan perysee:restore <archive>` puts such an archive back, on the same server or another one: checksums, version, MariaDB series and application key are verified first, an archive of a newer Perysee is refused, and a confirmation is required.
 
 ### Changed
 
+- Robots, headless browsers and requests without a browser name are no longer counted by the collector and the Web Vitals, as pixels and daily visitors already did. Page view figures can go down. Cubot phones are counted. AI crawler counts are unchanged.
+- Tracker 1.7.0: automated browsers send nothing, and events are sent again after a 500, 502 or 504 answer.
+- A hit no longer reads the site or the day's visitor salt from the database when the cache is a file, Redis or Memcached cache. A change made directly in the database is seen within five minutes.
+- The salts and fingerprints of past days are now destroyed by the scheduler only: keep the cron running.
 - `install.sh --mode docker --upgrade` saves the database to `<folder>/backups/` before it rebuilds, and stops if that fails.
 - An update is refused before anything changes when the new release does not support the MariaDB version of the server.
 - Perysee is tested on every pair of PHP 8.3 and 8.4 with MariaDB 10.11, 11.4 and 11.8, and still on PHP 8.5.
@@ -18,6 +24,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Fixed
 
+- The same send arriving twice at the same moment is stored once.
+- An event sent late counts its visitor on the day it happened.
 - The PHP database dump now reads all tables as they were at the same instant, and no longer rounds decimal numbers to 14 digits.
 - Unusually long campaign parameters can no longer stop the statistics from being consolidated. An event the database refuses is set aside, and the others are counted.
 - Expired raw events are deleted as fast as they expire: a busy site is no longer limited to 1,000 events every five minutes.

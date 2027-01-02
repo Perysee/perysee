@@ -65,6 +65,15 @@ final class FakeApcuStore implements ApcuStore
         return true;
     }
 
+    public function delete(string $key): void
+    {
+        if ($this->memory !== null) {
+            unset($this->memory[$key]);
+        } else {
+            unset($this->local[$key]);
+        }
+    }
+
     public function increment(string $key, int $step): int|false
     {
         $entry = $this->entry($key);

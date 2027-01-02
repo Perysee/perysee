@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
- * Pins the cost of the collection hot path (COL-01): an accepted event is one short transaction around one
- * read of the site and one insert. Diagnostics must never add a query to it.
+ * Pins the cost of the collection hot path (COL-01): an accepted event is one short transaction around one insert,
+ * after one read of the site when it is not in the cache (CollectionSiteCacheTest). Diagnostics must never add a
+ * query to it.
  */
 class CollectionQueryBudgetTest extends TestCase
 {

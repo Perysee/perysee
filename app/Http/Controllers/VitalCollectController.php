@@ -13,11 +13,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\Ingestion\BotFilter;
 use App\Analytics\Ingestion\ReadingStats;
+use App\Analytics\Ingestion\RejectionCause;
+use App\Analytics\Ingestion\RejectionLog;
+use App\Analytics\Ingestion\SiteCache;
 use App\Analytics\Ingestion\VitalStats;
 use App\Analytics\Privacy\NormalizePath;
 use App\Installation\InstallationState;
-use App\Models\Website;
 use App\Support\Coordination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -44,8 +47,12 @@ class VitalCollectController extends Controller
         ])->validate();
         $grades = array_intersect_key($data, array_flip(VitalStats::METRICS));
         abort_if($grades === [] && ! isset($data['time']), 422);
-        $site = Website::where('public_id', $data['site'])->first();
+        $site = SiteCache::find($data['site']);
         abort_unless($site && ! $site->deleting_at, 404);
+        if (BotFilter::isBot((string) $request->userAgent())) {
+            app(RejectionLog::class)->write(RejectionCause::Bot, $site->id);
+            abort(403);
+        }
         $host = strtolower(parse_url($request->header('Origin', ''), PHP_URL_HOST) ?? '');
         $grades = $site?->track_vitals ? $grades : [];
         $read = isset($data['time']) && $site->track_reading;

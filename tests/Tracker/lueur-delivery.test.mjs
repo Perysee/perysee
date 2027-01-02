@@ -199,4 +199,38 @@ for (const file of sources) {
         page.advance(3000);
         assert.match(page.requests[0].data.b, /^[a-f0-9]{16}$/);
     });
+
+    for (const status of [500, 502, 504]) {
+        test(`${file}: a ${status} answer is sent again later, with a jittered pause that stays bounded`, async () => {
+            for (const [random, pause] of [[0, 30000], [0.999999, 60000]]) {
+                let answer = { status };
+                const page = browser(source, { required: false, random, respond: () => answer });
+                page.advance(3000);
+                await page.settle();
+                answer = { status: 204 };
+                page.advance(pause - 1000);
+                assert.equal(page.requests.length, 1, 'The pause holds.');
+                page.advance(1000);
+                assert.equal(page.requests.length, 2);
+                assert.equal(page.requests[1].data.b, page.requests[0].data.b, 'The same send, which the server can recognise.');
+            }
+        });
+    }
+
+    test(`${file}: a server that keeps failing stops receiving an event after fifteen minutes`, async () => {
+        const page = browser(source, { required: false, random: 0, respond: () => ({ status: 502 }) });
+        page.advance(3000);
+        for (let i = 0; i < 60; i++) {
+            await page.settle();
+            page.advance(60000);
+        }
+        assert.ok(page.requests.length > 1 && page.requests.length < 10, String(page.requests.length));
+    });
+
+    test(`${file}: an automated browser sends nothing`, () => {
+        const page = browser(source, { required: false, webdriver: true });
+        page.api.track('robot');
+        page.advance(3000);
+        assert.equal(page.requests.length, 0);
+    });
 }

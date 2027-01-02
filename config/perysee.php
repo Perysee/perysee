@@ -16,8 +16,9 @@ return [
     // Version of the tracker script (public/tracker/lueur.v1.js, built from resources/js/lueur.js), which has no version of
     // its own: raise it when a change of the script can move the figures. 1.0.0 counted pageviews and events; 1.1.0 added
     // the value, props and id of an event; 1.2.0 groups the sends, backs off and sends again what waited, with its `age`
-    // (ADR 015). FinalizeUpdate writes a continuity note when it changes (ADR 009).
-    'tracker_version' => '1.6.0',
+    // (ADR 015). 1.7.0 ignores automated browsers (navigator.webdriver) and sends again after a 500, 502 or 504.
+    // FinalizeUpdate writes a continuity note when it changes (ADR 009).
+    'tracker_version' => '1.7.0',
     // What the tracker does with its session cookie, as the configuration audit reads it. resources/js/lueur.js has the
     // same numbers written in its code and does not read this file; TrackerConstantsTest fails when they differ, so
     // change both together (and raise tracker_version, since the figures of a session depend on them).
@@ -83,9 +84,13 @@ return [
     'order_dedup_days' => (int) env('PERYSEE_ORDER_DEDUP_DAYS', 30),
     // A site that has received events but none for this many days is flagged as silent.
     'silent_site_days' => (int) env('PERYSEE_SILENT_SITE_DAYS', 3),
-    // The collector (/api/collect) accepts this many events from one address for one site in `decay_seconds`.
+    // The collector (/api/collect) accepts this many events from one address for one site in `decay_seconds`. Vitals and
+    // pixels have the same limit, counted apart. Raise it when many visitors share one address (an office, a school).
     'collect' => [
-        'rate_limit' => ['max_attempts' => 120, 'decay_seconds' => 60],
+        'rate_limit' => [
+            'max_attempts' => max(1, (int) env('PERYSEE_COLLECT_RATE_LIMIT', 120)),
+            'decay_seconds' => max(1, (int) env('PERYSEE_COLLECT_RATE_SECONDS', 60)),
+        ],
     ],
     // Short cache of the costly reports, made stale by every aggregation of the site (App\Analytics\Reporting\ReportCache).
     'report_cache' => ['enabled' => (bool) env('PERYSEE_REPORT_CACHE', true), 'ttl' => 900],
