@@ -436,6 +436,24 @@ class TrackingBatchTest extends TestCase
         $this->assertDatabaseCount('events', 2);
     }
 
+    public function test_a_replay_arriving_while_the_first_send_is_being_stored_is_not_stored_twice(): void
+    {
+        $site = Website::factory()->create();
+        $batch = [$this->item($site, ['b' => 'bbbbbbbbbbbbbbbb'])];
+        $status = null;
+        DB::connection()->beforeExecuting(function (string $query) use (&$status, $site, $batch): void {
+            if ($status === null && str_starts_with(strtolower(str_replace(['`', '"'], '', $query)), 'insert into events')) {
+                $status = 0;
+                $status = $this->send($site, $batch)->headers->get('X-Perysee-Duplicate');
+            }
+        });
+
+        $this->send($site, $batch)->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+
+        $this->assertSame('batch', $status);
+        $this->assertDatabaseCount('events', 1);
+    }
+
     public function test_twenty_invalid_elements_of_one_site_read_the_site_once(): void
     {
         $site = Website::factory()->create();

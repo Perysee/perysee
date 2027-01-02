@@ -18,7 +18,7 @@ namespace App\Support\Apcu;
 use App\Support\BatchThrottle;
 use App\Support\CacheCoordination;
 use App\Support\Coordination;
-use App\Support\ReplayMarks;
+use App\Support\ReplayClaims;
 use Throwable;
 
 /**
@@ -29,7 +29,7 @@ use Throwable;
  * The limit is the one of {@see CacheCoordination}: a window starts with the first attempt and lasts `$decaySeconds`,
  * a group is allowed or refused as a whole, and a refused group is not counted.
  */
-final class ApcuCoordination implements BatchThrottle, Coordination, ReplayMarks
+final class ApcuCoordination implements BatchThrottle, Coordination, ReplayClaims
 {
     private const PREFIX = 'perysee:';
 
@@ -94,6 +94,29 @@ final class ApcuCoordination implements BatchThrottle, Coordination, ReplayMarks
                 $this->apcu->store(self::PREFIX.'batch:'.$siteId.':'.$send, 1, $seconds);
             } catch (Throwable) {
                 // The events are stored; only the protection against a replay is lost.
+            }
+        }
+    }
+
+    public function claim(int $siteId, string $send, int $seconds): bool
+    {
+        try {
+            $key = self::PREFIX.'batch:'.$siteId.':'.$send;
+
+            // add() fails both when the key is there and when APCu is full: only the first is a replay.
+            return $this->apcu->add($key, 1, $seconds) || $this->apcu->fetch($key) === false;
+        } catch (Throwable) {
+            return true;
+        }
+    }
+
+    public function release(int $siteId, array $sends): void
+    {
+        foreach ($sends as $send) {
+            try {
+                $this->apcu->delete(self::PREFIX.'batch:'.$siteId.':'.$send);
+            } catch (Throwable) {
+                // The mark expires on its own.
             }
         }
     }

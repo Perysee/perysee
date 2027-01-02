@@ -136,6 +136,24 @@ class CollectionCacheWritesTest extends TestCase
         $this->assertSame(21, DB::table('events')->count());
     }
 
+    public function test_with_a_shared_apcu_a_send_that_was_not_stored_gives_its_mark_back(): void
+    {
+        $site = Website::factory()->create();
+        $this->sharedApcu();
+        $fail = true;
+        DB::connection()->beforeExecuting(function (string $query) use (&$fail): void {
+            if ($fail && str_starts_with(strtolower(str_replace(['`', '"'], '', $query)), 'insert into events')) {
+                throw new \RuntimeException('disk full');
+            }
+        });
+
+        $this->send($site, $this->batch($site, 'aaaaaaaaaaaaaaaa'))->assertStatus(503);
+        $fail = false;
+        $this->send($site, $this->batch($site, 'aaaaaaaaaaaaaaaa'))->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+
+        $this->assertSame(10, DB::table('events')->count());
+    }
+
     public function test_with_a_shared_apcu_the_limit_and_the_429_do_not_change(): void
     {
         config(['perysee.collect.rate_limit' => ['max_attempts' => 25, 'decay_seconds' => 60]]);

@@ -31,6 +31,7 @@ use App\Installation\InstallationState;
 use App\Models\Website;
 use App\Support\BatchThrottle;
 use App\Support\Coordination;
+use App\Support\ReplayClaims;
 use App\Support\ReplayMarks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -91,6 +92,8 @@ class TrackingController extends Controller
         $replayed = false;
         $siteId = null;
         $siteKey = null;
+        /** @var array<int, list<string>> $held the marks taken, given back unless the events are committed */
+        $held = [];
         try {
             CollectionRejected::if(strlen($request->getContent()) > 4096, RejectionCause::InvalidPayload, 413);
             $contentType = strtolower(explode(';', $request->header('Content-Type', ''))[0]);
@@ -106,7 +109,7 @@ class TrackingController extends Controller
                 }
             }
             $prepared = $values->prepare($extra, $data);
-            DB::transaction(function () use ($data, $request, $normalize, $values, $prepared, &$duplicate, &$replayed, &$siteId): void {
+            DB::transaction(function () use ($data, $request, $normalize, $values, $prepared, &$duplicate, &$replayed, &$siteId, &$held): void {
                 [$duplicate, $replayed, $siteId] = [false, false, null];
                 $site = Website::where('public_id', $data['site'])->sharedLock()->first();
                 CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
@@ -122,7 +125,7 @@ class TrackingController extends Controller
                 foreach ($site->excluded_paths ?? [] as $rule) {
                     CollectionRejected::if(str_ends_with($rule, '*') ? str_starts_with($path, substr($rule, 0, -1)) : $path === $rule, RejectionCause::PathExcluded, 403, $site);
                 }
-                if (isset($data['b']) && $this->replayed($site->id, $data['b'])) {
+                if (isset($data['b']) && ! $this->claim($site->id, $data['b'], $held)) {
                     $replayed = true;
 
                     return;
@@ -148,6 +151,7 @@ class TrackingController extends Controller
                     app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent());
                 }
             }, 3);
+            $held = [];
             if ($siteId !== null && isset($data['b'])) {
                 $this->markStored($siteId, [$data['b']]);
             }
@@ -166,6 +170,8 @@ class TrackingController extends Controller
             Log::warning('Tracking insert failed.', ['exception_type' => get_class($exception)]);
 
             return CollectorHeaders::apply(response('', 503));
+        } finally {
+            $this->release($held);
         }
 
         $headers = ['Access-Control-Allow-Origin' => '*', 'Vary' => 'Origin', 'Cache-Control' => 'no-store'];
@@ -237,6 +243,8 @@ class TrackingController extends Controller
         $sends = [];
         $siteId = null;
         $truncation = ['dropped' => 0, 'notes' => []];
+        /** @var array<int, list<string>> $held */
+        $held = [];
         try {
             $content = $request->getContent();
             CollectionRejected::if(strlen($content) > self::BATCH_BYTES, RejectionCause::InvalidPayload, 413);
@@ -262,7 +270,7 @@ class TrackingController extends Controller
             }
             $before = $refused;
             if ($accepted !== []) {
-                DB::transaction(function () use ($accepted, $siteKey, $request, $normalize, $values, $before, &$refused, &$stored, &$duplicate, &$replayed, &$sends, &$siteId, &$truncation): void {
+                DB::transaction(function () use ($accepted, $siteKey, $request, $normalize, $values, $before, &$refused, &$stored, &$duplicate, &$replayed, &$sends, &$siteId, &$truncation, &$held): void {
                     // A retried transaction starts again from what was known before it.
                     [$refused, $stored, $duplicate, $replayed, $sends, $siteId, $truncation] = [$before, 0, false, false, [], null, ['dropped' => 0, 'notes' => []]];
                     $site = Website::where('public_id', $siteKey)->sharedLock()->first();
@@ -289,9 +297,11 @@ class TrackingController extends Controller
                         }
                     }
                     // A replayed send (a retry after a network error or a refusal) is dropped when it was already stored:
-                    // one cache read per distinct identifier, usually one for the whole batch.
+                    // one cache operation per distinct identifier, usually one for the whole batch.
                     $sends = array_values(array_unique(array_filter(array_map(fn (array $element): ?string => $element[0]['b'] ?? null, $kept), 'is_string')));
-                    $known = array_values(array_filter($sends, fn (string $send): bool => $this->replayed($site->id, $send)));
+                    $known = array_values(array_filter($sends, function (string $send) use ($site, &$held): bool {
+                        return ! $this->claim($site->id, $send, $held);
+                    }));
                     if ($known !== []) {
                         $replayed = true;
                         $sends = array_values(array_diff($sends, $known));
@@ -335,6 +345,7 @@ class TrackingController extends Controller
                     }
                     $stored = count($rows);
                 }, 3);
+                $held = [];
                 if ($siteId !== null) {
                     $this->markStored($siteId, $sends);
                 }
@@ -352,6 +363,8 @@ class TrackingController extends Controller
             Log::warning('Tracking insert failed.', ['exception_type' => get_class($exception)]);
 
             return CollectorHeaders::apply(response('', 503));
+        } finally {
+            $this->release($held);
         }
         $first = $refused[0] ?? null;
         $file();
@@ -378,35 +391,68 @@ class TrackingController extends Controller
         return CollectorHeaders::apply(response('', 204, $headers));
     }
 
-    /** Whether a send (its `b` identifier) of this site was already stored. */
-    private function replayed(int $siteId, string $send): bool
+    /**
+     * Takes the mark of a send (its `b` identifier) before its events are stored, so that the same send arriving at
+     * the same moment is not stored twice. False when it is already taken: a replay. `$held` lists what this request
+     * holds, so that a retried transaction does not take its own marks for a replay. A Coordination that only knows
+     * ReplayMarks keeps the older, non-atomic protection.
+     *
+     * @param  array<int, list<string>>  $held
+     */
+    private function claim(int $siteId, string $send, array &$held): bool
     {
+        if (in_array($send, $held[$siteId] ?? [], true)) {
+            return true;
+        }
         $coordination = app(Coordination::class);
+        if ($coordination instanceof ReplayClaims) {
+            $claimed = $coordination->claim($siteId, $send, self::BATCH_MARK_SECONDS);
+        } elseif ($coordination instanceof ReplayMarks) {
+            return ! $coordination->stored($siteId, $send);
+        } else {
+            $claimed = Cache::add('collect:batch:'.$siteId.':'.$send, 1, self::BATCH_MARK_SECONDS);
+        }
+        if ($claimed) {
+            $held[$siteId][] = $send;
+        }
 
-        return $coordination instanceof ReplayMarks ? $coordination->stored($siteId, $send) : Cache::get('collect:batch:'.$siteId.':'.$send) !== null;
+        return $claimed;
     }
 
     /**
-     * Remembers the sends whose events were just committed, so that a replay is not stored again. Called only after
-     * the commit: a send that failed before it stays unmarked and its replay is stored. A failure of the cache here
-     * is swallowed, since the events are stored: at worst a later replay is stored twice.
+     * Gives back the marks of a request whose events were not stored, so that its replay is stored.
+     *
+     * @param  array<int, list<string>>  $held
+     */
+    private function release(array $held): void
+    {
+        $coordination = app(Coordination::class);
+        foreach ($held as $siteId => $sends) {
+            try {
+                if ($coordination instanceof ReplayClaims) {
+                    $coordination->release($siteId, $sends);
+                } else {
+                    foreach ($sends as $send) {
+                        Cache::forget('collect:batch:'.$siteId.':'.$send);
+                    }
+                }
+            } catch (Throwable) {
+                // The mark expires on its own.
+            }
+        }
+    }
+
+    /**
+     * Remembers the sends of a Coordination that cannot take their mark beforehand, once their events are committed.
+     * A failure of the cache here is swallowed: at worst a later replay is stored twice.
      *
      * @param  list<string>  $sends
      */
     private function markStored(int $siteId, array $sends): void
     {
         $coordination = app(Coordination::class);
-        if ($coordination instanceof ReplayMarks) {
+        if ($coordination instanceof ReplayMarks && ! $coordination instanceof ReplayClaims) {
             $coordination->markStored($siteId, $sends, self::BATCH_MARK_SECONDS);
-
-            return;
-        }
-        foreach ($sends as $send) {
-            try {
-                Cache::put('collect:batch:'.$siteId.':'.$send, 1, self::BATCH_MARK_SECONDS);
-            } catch (Throwable) {
-                // The events are stored; only the protection against a replay is lost.
-            }
         }
     }
 
