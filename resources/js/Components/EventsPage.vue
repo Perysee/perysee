@@ -39,7 +39,7 @@ const propertiesHref = computed(() => queryUrl(`${props.siteLinks.events}/proper
 const span = computed(() => `${props.days?.length ?? 0} days`);
 import ReportTable from "./ui/ReportTable.vue";
 const eventColumns = computed(() => [
-    { accessorKey: "value", header: "Event", td: "font-mono" },
+    { accessorKey: "value", header: "Event", td: "font-mono text-sm leading-[1.45]" },
     ...(rows.value[0]?.series ? [{ id: "spark", header: span.value, class: "max-[600px]:hidden" }] : []),
     { accessorKey: "count", header: "Count", num: true },
     { accessorKey: "change", header: "Change", num: true },
@@ -57,7 +57,7 @@ const eventColumns = computed(() => [
             <section class="sect is-last" aria-label="All events">
                 <SectionTitle title="All events" meta="click to see properties" />
                 <ReportTable  v-if="rows.length" :rows="rows" :columns="eventColumns">
-                    <template #value-cell="{ row }"><a :href="href(row.original)" class="hover:underline">{{ row.original.value }}</a></template>
+                    <template #value-cell="{ row }"><a :href="href(row.original)" class="text-sm leading-[1.45] hover:underline">{{ row.original.value }}</a></template>
                     <template #spark-cell="{ row }"><Sparkline v-if="row.original.series" :values="row.original.series" :max="peak" :width="150" :label="`${row.original.value}, day by day`" /></template>
                     <template #count-cell="{ row }">{{ count(row.original.count) }}</template>
                     <template #change-cell="{ row }"><Delta :value="row.original.change ?? null" /></template>

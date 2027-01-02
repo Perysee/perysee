@@ -15,7 +15,7 @@ import PeriodSwitch from "./PeriodSwitch.vue";
 defineProps({ title: { type: String, required: true }, subtitle: { type: String, default: "" }, period: { type: String, default: null }, periods: { type: Boolean, default: true } });
 defineEmits(["period"]);
 // The height, padding and wrapping of `.sheet-head` stay in charge.
-const ui = { root: "h-auto gap-2.5", left: "titles min-w-0", title: "text-sm shrink-0", right: "actions shrink" };
+const ui = { root: "h-auto justify-start gap-2.5", left: "titles min-w-0", title: "text-sm leading-[1.45] shrink-0", right: "actions shrink" };
 </script>
 <template>
     <UDashboardNavbar :title="title" :toggle="false" :as="{ root: 'header', title: 'h1' }" class="sheet-head" :ui="ui">
