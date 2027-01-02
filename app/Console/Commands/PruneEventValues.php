@@ -50,7 +50,7 @@ class PruneEventValues extends Command
         $days = 0;
         if (! DB::table('events')->whereNull('processed_at')->where('received_at', '<', $cutoff)->exists()) {
             // A missing page or an error is also an event with properties: its day is here too, so an idle run asks one table only.
-            foreach (DB::table('stats_event_property_daily')->where('stat_date', '<', $cutoff)->select('website_id', 'stat_date')->distinct()->orderBy('stat_date')->limit(max(1, intdiv($limit, 20)))->get() as $day) {
+            foreach (DB::table('stats_event_property_daily')->where('stat_date', '<', $cutoff)->select('website_id', 'stat_date')->groupBy('stat_date', 'website_id')->orderBy('stat_date')->orderBy('website_id')->limit(max(1, intdiv($limit, 20)))->get() as $day) {
                 foreach (['stats_broken_link_daily', 'stats_js_error_daily', 'stats_event_property_daily'] as $table) {
                     DB::table($table)->where('website_id', $day->website_id)->where('stat_date', $day->stat_date)->delete();
                 }
