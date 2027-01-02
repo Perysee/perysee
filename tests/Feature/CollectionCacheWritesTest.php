@@ -13,6 +13,7 @@
 
 namespace Tests\Feature;
 
+use App\Analytics\Ingestion\SiteCache;
 use App\Installation\InstallationState;
 use App\Models\Website;
 use App\Support\Apcu\ApcuCoordination;
@@ -66,6 +67,15 @@ class CollectionCacheWritesTest extends TestCase
         parent::tearDown();
     }
 
+    /** A site the collector has already read: its row is written to the cache once every five minutes, not per send. */
+    private function knownSite(): Website
+    {
+        $site = Website::factory()->create(['first_collected_at' => now('UTC')]);
+        SiteCache::find($site->public_id);
+
+        return $site;
+    }
+
     private function item(Website $site, array $extra = []): array
     {
         return array_merge(['v' => 1, 'site' => $site->public_id, 'type' => 'pageview', 'mode' => 'pageviews', 'host' => $site->domain, 'path' => '/', 'consent' => true], $extra);
@@ -103,7 +113,7 @@ class CollectionCacheWritesTest extends TestCase
 
     public function test_today_a_batch_writes_the_counter_and_the_mark_of_its_send(): void
     {
-        $site = Website::factory()->create();
+        $site = $this->knownSite();
         $this->assertInstanceOf(CacheCoordination::class, app(Coordination::class));
 
         // The first batch of a window creates the counter and its timer; every batch then rewrites the counter and marks its send.
@@ -119,7 +129,7 @@ class CollectionCacheWritesTest extends TestCase
 
     public function test_with_a_shared_apcu_a_batch_writes_nothing_to_the_disk(): void
     {
-        $site = Website::factory()->create();
+        $site = $this->knownSite();
         $this->sharedApcu();
         $this->assertInstanceOf(ApcuCoordination::class, app(Coordination::class));
 
@@ -134,6 +144,24 @@ class CollectionCacheWritesTest extends TestCase
         // The marks still stop a replay.
         $this->send($site, $this->batch($site, 'aaaaaaaaaaaaaaaa'))->assertNoContent()->assertHeader('X-Perysee-Duplicate', 'batch');
         $this->assertSame(21, DB::table('events')->count());
+    }
+
+    public function test_with_a_shared_apcu_a_send_that_was_not_stored_gives_its_mark_back(): void
+    {
+        $site = Website::factory()->create();
+        $this->sharedApcu();
+        $fail = true;
+        DB::connection()->beforeExecuting(function (string $query) use (&$fail): void {
+            if ($fail && str_starts_with(strtolower(str_replace(['`', '"'], '', $query)), 'insert into events')) {
+                throw new \RuntimeException('disk full');
+            }
+        });
+
+        $this->send($site, $this->batch($site, 'aaaaaaaaaaaaaaaa'))->assertStatus(503);
+        $fail = false;
+        $this->send($site, $this->batch($site, 'aaaaaaaaaaaaaaaa'))->assertNoContent()->assertHeaderMissing('X-Perysee-Duplicate');
+
+        $this->assertSame(10, DB::table('events')->count());
     }
 
     public function test_with_a_shared_apcu_the_limit_and_the_429_do_not_change(): void

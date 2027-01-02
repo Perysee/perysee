@@ -62,11 +62,25 @@ class DailyVisitorsTest extends TestCase
         $this->assertStringNotContainsString('203.0.113', json_encode([DB::table('visitor_seen')->get(), DB::table('events')->get()]));
     }
 
+    public function test_a_visit_sent_late_counts_on_the_day_it_happened(): void
+    {
+        $this->travelTo(now('UTC')->setDate(2026, 10, 25)->setTime(0, 5));
+        $late = ['v' => 1, 'site' => $this->site->public_id, 'type' => 'pageview', 'mode' => 'pageviews', 'host' => 'shop.example', 'path' => '/', 'consent' => true, 'age' => 900];
+        $this->withHeaders(['Origin' => 'https://shop.example', 'User-Agent' => 'Mozilla/5.0 Firefox/140.0']);
+
+        $this->postJson('/api/collect', [$late, ['age' => 0] + $late])->assertNoContent();
+
+        $this->assertSame(['2026-10-24', '2026-10-25'], DB::table('stats_visitor_daily')->orderBy('stat_date')->pluck('stat_date')->all());
+    }
+
     public function test_salts_and_fingerprints_of_closed_days_are_destroyed(): void
     {
         $this->visit();
         $this->travel(3)->days();
+        // A hit only counts: what is over is destroyed by the scheduled pass.
         $this->visit();
+        $this->assertSame(2, DB::table('visitor_salts')->count());
+        $this->artisan('perysee:prune-event-values')->assertSuccessful();
 
         $this->assertSame(['2026-10-27'], DB::table('visitor_salts')->pluck('stat_date')->all());
         $this->assertSame(1, DB::table('visitor_seen')->count());

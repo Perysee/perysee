@@ -13,6 +13,7 @@
 
 namespace App\Models;
 
+use App\Analytics\Ingestion\SiteCache;
 use Database\Factories\WebsiteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,6 +33,9 @@ class Website extends Model
         static::creating(function (Website $website): void {
             $website->public_id ??= (string) Str::uuid();
         });
+        // The collector keeps the site row between hits (SiteCache).
+        static::saved(fn () => SiteCache::flush());
+        static::deleted(fn () => SiteCache::flush());
     }
 
     protected $hidden = ['crawl_key_hash'];

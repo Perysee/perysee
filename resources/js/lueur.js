@@ -34,7 +34,7 @@
         if (choice === 'count') window.localStorage.removeItem('perysee_ignore');
         ignored = window.localStorage.getItem('perysee_ignore') === '1';
     } catch (_) { /* Without storage the choice cannot be kept. */ }
-    const blocked = () => ignored || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || window.peryseeExclude === true;
+    const blocked = () => ignored || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || window.peryseeExclude === true || navigator.webdriver === true;
     const normalize = value => {
         let path = String(value).split(/[?#]/)[0];
         try { path = decodeURIComponent(path); } catch (_) { /* Keep invalid escapes as literal text. */ }
@@ -92,7 +92,8 @@
     }
     // Delivery (ADR 015): events wait up to 3 s and leave together, as one object or a list, in sends of at most
     // 30000 bytes, each element marked with the identifier `b` of the send that first carried it. A refusal for load
-    // (429, 503, 508) or a network error pauses sending. The waiting events stay in memory, and in the tab's
+    // (429, 503, 508), a server or gateway error (500, 502, 504: pause drawn at random) or a network error pauses
+    // sending. The waiting events stay in memory, and in the tab's
     // sessionStorage (without the session identifier) only after an explicit consent or in sessions mode without
     // consent required, so that the next page can send them once the pause is over.
     let pending = [], timer = 0, until = 0, fails = 0, restored = false, saved = false;
@@ -128,10 +129,10 @@
             }
         } catch (_) { /* Unreadable storage: nothing to send again. */ }
     }
-    function back(batch, retry) {
+    function back(batch, retry, spread = 1) {
         if (until <= Date.now()) fails++;
         let wait = retry ? (/^\d+$/.test(retry) ? retry * 1000 : Date.parse(retry) - Date.now()) : NaN;
-        wait = wait === wait ? Math.min(Math.max(wait, 1e4), 36e5) : Math.min(6e4 * 2 ** (fails - 1), 9e5);
+        wait = wait === wait ? Math.min(Math.max(wait, 1e4), 36e5) : Math.min(6e4 * 2 ** (fails - 1), 9e5) * spread;
         until = Date.now() + wait;
         if (!allowed) return;
         pending = batch.concat(pending).slice(-20);
@@ -173,6 +174,8 @@
                 window.fetch(endpoint, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).then(response => {
                     const status = response && response.status, read = name => response.headers && response.headers.get(name);
                     if ([429, 503, 508].includes(status)) return back(batch, read('Retry-After'));
+                    // Behind a gateway every visitor fails at once: a random part of the pause keeps them from returning together.
+                    if ([500, 502, 504].includes(status)) return back(batch, read('Retry-After'), 0.5 + Math.random() / 2);
                     if (status < 300) fails = 0;
                     const cut = debug && read('X-Perysee-Truncated');
                     if (cut) warn('the server shortened the properties (' + cut + ')');
