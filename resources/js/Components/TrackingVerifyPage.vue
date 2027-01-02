@@ -44,6 +44,7 @@ const causeLabels = {
     quota: "Request limit reached",
     path_excluded: "Excluded page",
     referrer_blocked: "Blocked referrer",
+    bot: "Robot",
 };
 const when = (iso) =>
     iso

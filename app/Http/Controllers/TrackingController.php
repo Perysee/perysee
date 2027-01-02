@@ -14,7 +14,7 @@
 namespace App\Http\Controllers;
 
 use App\Analytics\Ingestion\BlockedReferrers;
-use App\Analytics\Ingestion\VisitorCounter;
+use App\Analytics\Ingestion\BotFilter;
 use App\Analytics\Ingestion\CollectionRejected;
 use App\Analytics\Ingestion\CollectorHeaders;
 use App\Analytics\Ingestion\Dimensions;
@@ -23,13 +23,16 @@ use App\Analytics\Ingestion\Geolocation;
 use App\Analytics\Ingestion\ProbeToken;
 use App\Analytics\Ingestion\RejectionCause;
 use App\Analytics\Ingestion\RejectionLog;
+use App\Analytics\Ingestion\SiteCache;
 use App\Analytics\Ingestion\TrackerAsset;
+use App\Analytics\Ingestion\VisitorCounter;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Privacy\NormalizePath;
 use App\Installation\InstallationState;
 use App\Models\Website;
 use App\Support\BatchThrottle;
 use App\Support\Coordination;
+use App\Support\ReplayClaims;
 use App\Support\ReplayMarks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -90,6 +93,8 @@ class TrackingController extends Controller
         $replayed = false;
         $siteId = null;
         $siteKey = null;
+        /** @var array<int, list<string>> $held the marks taken, given back unless the events are committed */
+        $held = [];
         try {
             CollectionRejected::if(strlen($request->getContent()) > 4096, RejectionCause::InvalidPayload, 413);
             $contentType = strtolower(explode(';', $request->header('Content-Type', ''))[0]);
@@ -105,10 +110,11 @@ class TrackingController extends Controller
                 }
             }
             $prepared = $values->prepare($extra, $data);
-            DB::transaction(function () use ($data, $request, $normalize, $values, $prepared, &$duplicate, &$replayed, &$siteId): void {
+            DB::transaction(function () use ($data, $request, $normalize, $values, $prepared, &$duplicate, &$replayed, &$siteId, &$held): void {
                 [$duplicate, $replayed, $siteId] = [false, false, null];
-                $site = Website::where('public_id', $data['site'])->sharedLock()->first();
+                $site = SiteCache::find($data['site']);
                 CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
+                CollectionRejected::if(BotFilter::isBot((string) $request->userAgent()), RejectionCause::Bot, 403, $site);
                 $origin = $request->header('Origin', '');
                 $host = strtolower(parse_url($origin, PHP_URL_HOST) ?? '');
                 CollectionRejected::unless(in_array(parse_url($origin, PHP_URL_SCHEME), ['http', 'https'], true) && $host === strtolower($data['host']) && in_array($host, $site->allowed_domains, true), RejectionCause::DomainNotAllowed, 403, $site, origin: $origin);
@@ -120,7 +126,7 @@ class TrackingController extends Controller
                 foreach ($site->excluded_paths ?? [] as $rule) {
                     CollectionRejected::if(str_ends_with($rule, '*') ? str_starts_with($path, substr($rule, 0, -1)) : $path === $rule, RejectionCause::PathExcluded, 403, $site);
                 }
-                if (isset($data['b']) && $this->replayed($site->id, $data['b'])) {
+                if (isset($data['b']) && ! $this->claim($site->id, $data['b'], $held)) {
                     $replayed = true;
 
                     return;
@@ -131,21 +137,23 @@ class TrackingController extends Controller
                 $received = now('UTC')->subSeconds($data['age'] ?? 0)->format('Y-m-d H:i:s.v');
                 if (! $site->first_collected_at) {
                     DB::table('websites')->where('id', $site->id)->whereNull('first_collected_at')->update(['first_collected_at' => $received]);
+                    SiteCache::flush();
                 }
                 if (! $values->claim($prepared, $site, $data['event_name'] ?? '', substr($received, 0, 19))) {
                     $duplicate = true;
 
                     return;
                 }
-                DB::table('events')->insert(array_merge([
+                $this->insertWhileCollecting([array_merge([
                     'website_id' => $site->id, 'received_at' => $received, 'event_type' => $data['type'] === 'event' ? 2 : 1,
                     'path' => $path, 'consent_given' => (bool) $data['consent'],
                     'session_key' => $site->tracking_mode === 'sessions' ? hash_hmac('sha256', $site->public_id.':'.$data['session'], config('app.key')) : null,
-                ], app(Dimensions::class)->values($data, $request, $site), app(Geolocation::class)->lookup($request->ip() ?? ''), $prepared['columns']));
+                ], app(Dimensions::class)->values($data, $request, $site), app(Geolocation::class)->lookup($request->ip() ?? ''), $prepared['columns'])], $request);
                 if ($site->track_visitors && $data['type'] !== 'event') {
-                    app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent());
+                    app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent(), $received);
                 }
             }, 3);
+            $held = [];
             if ($siteId !== null && isset($data['b'])) {
                 $this->markStored($siteId, [$data['b']]);
             }
@@ -164,6 +172,8 @@ class TrackingController extends Controller
             Log::warning('Tracking insert failed.', ['exception_type' => get_class($exception)]);
 
             return CollectorHeaders::apply(response('', 503));
+        } finally {
+            $this->release($held);
         }
 
         $headers = ['Access-Control-Allow-Origin' => '*', 'Vary' => 'Origin', 'Cache-Control' => 'no-store'];
@@ -177,6 +187,32 @@ class TrackingController extends Controller
         }
 
         return CollectorHeaders::apply(response('', 204, $headers));
+    }
+
+    /**
+     * Inserts the events of one site, only while that site stands: the statement reads its row with a shared lock,
+     * held until the commit, so a deletion waits and one already committed keeps the events out. The site may come
+     * from the cache, and an event without a site would stop the aggregation: this is what prevents it, in the insert
+     * itself, without a query of its own.
+     *
+     * @param  non-empty-list<array<string, mixed>>  $rows  all with the same columns
+     */
+    private function insertWhileCollecting(array $rows, Request $request): void
+    {
+        $columns = array_keys($rows[0]);
+        $source = null;
+        foreach ($rows as $position => $row) {
+            // The join does not keep the order of the send: the rank restores it, so that ids follow it.
+            $select = DB::query()->selectRaw('? as hit_order', [$position]);
+            foreach ($columns as $column) {
+                $select->selectRaw('? as '.DB::getQueryGrammar()->wrap($column), [$row[$column]]);
+            }
+            $source = $source === null ? $select : $source->unionAll($select);
+        }
+        $stored = DB::table('events')->insertUsing($columns, DB::query()->fromSub($source, 'hit')
+            ->join('websites', 'websites.id', '=', 'hit.website_id')->whereNull('websites.deleting_at')
+            ->select(array_map(fn (string $column): string => 'hit.'.$column, $columns))->orderBy('hit.hit_order')->sharedLock());
+        CollectionRejected::unless($stored === count($rows), RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
     }
 
     /**
@@ -235,6 +271,8 @@ class TrackingController extends Controller
         $sends = [];
         $siteId = null;
         $truncation = ['dropped' => 0, 'notes' => []];
+        /** @var array<int, list<string>> $held */
+        $held = [];
         try {
             $content = $request->getContent();
             CollectionRejected::if(strlen($content) > self::BATCH_BYTES, RejectionCause::InvalidPayload, 413);
@@ -260,11 +298,12 @@ class TrackingController extends Controller
             }
             $before = $refused;
             if ($accepted !== []) {
-                DB::transaction(function () use ($accepted, $siteKey, $request, $normalize, $values, $before, &$refused, &$stored, &$duplicate, &$replayed, &$sends, &$siteId, &$truncation): void {
+                DB::transaction(function () use ($accepted, $siteKey, $request, $normalize, $values, $before, &$refused, &$stored, &$duplicate, &$replayed, &$sends, &$siteId, &$truncation, &$held): void {
                     // A retried transaction starts again from what was known before it.
                     [$refused, $stored, $duplicate, $replayed, $sends, $siteId, $truncation] = [$before, 0, false, false, [], null, ['dropped' => 0, 'notes' => []]];
-                    $site = Website::where('public_id', $siteKey)->sharedLock()->first();
+                    $site = SiteCache::find($siteKey);
                     CollectionRejected::unless($site && ! $site->deleting_at, RejectionCause::UnknownSite, 404, origin: $request->header('Origin'));
+                    CollectionRejected::if(BotFilter::isBot((string) $request->userAgent()), RejectionCause::Bot, 403, $site);
                     $origin = $request->header('Origin', '');
                     $host = strtolower(parse_url($origin, PHP_URL_HOST) ?? '');
                     CollectionRejected::unless(in_array(parse_url($origin, PHP_URL_SCHEME), ['http', 'https'], true) && in_array($host, $site->allowed_domains, true), RejectionCause::DomainNotAllowed, 403, $site, origin: $origin);
@@ -286,9 +325,11 @@ class TrackingController extends Controller
                         }
                     }
                     // A replayed send (a retry after a network error or a refusal) is dropped when it was already stored:
-                    // one cache read per distinct identifier, usually one for the whole batch.
+                    // one cache operation per distinct identifier, usually one for the whole batch.
                     $sends = array_values(array_unique(array_filter(array_map(fn (array $element): ?string => $element[0]['b'] ?? null, $kept), 'is_string')));
-                    $known = array_values(array_filter($sends, fn (string $send): bool => $this->replayed($site->id, $send)));
+                    $known = array_values(array_filter($sends, function (string $send) use ($site, &$held): bool {
+                        return ! $this->claim($site->id, $send, $held);
+                    }));
                     if ($known !== []) {
                         $replayed = true;
                         $sends = array_values(array_diff($sends, $known));
@@ -303,6 +344,7 @@ class TrackingController extends Controller
                     $now = now('UTC');
                     if (! $site->first_collected_at) {
                         DB::table('websites')->where('id', $site->id)->whereNull('first_collected_at')->update(['first_collected_at' => $now->format('Y-m-d H:i:s.v')]);
+                        SiteCache::flush();
                     }
                     $geo = app(Geolocation::class)->lookup($request->ip() ?? '');
                     $dimensions = app(Dimensions::class);
@@ -325,13 +367,15 @@ class TrackingController extends Controller
                         ], $dimensions->values($data, $request, $site), $geo, $prepared['columns']);
                     }
                     if ($rows !== []) {
-                        DB::table('events')->insert($rows);
+                        $this->insertWhileCollecting($rows, $request);
                     }
-                    if ($site->track_visitors && in_array(1, array_column($rows, 'event_type'), true)) {
-                        app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent());
+                    $views = array_column(array_filter($rows, fn (array $row): bool => $row['event_type'] === 1), 'received_at');
+                    if ($site->track_visitors && $views !== []) {
+                        app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent(), ...$views);
                     }
                     $stored = count($rows);
                 }, 3);
+                $held = [];
                 if ($siteId !== null) {
                     $this->markStored($siteId, $sends);
                 }
@@ -349,6 +393,8 @@ class TrackingController extends Controller
             Log::warning('Tracking insert failed.', ['exception_type' => get_class($exception)]);
 
             return CollectorHeaders::apply(response('', 503));
+        } finally {
+            $this->release($held);
         }
         $first = $refused[0] ?? null;
         $file();
@@ -375,35 +421,68 @@ class TrackingController extends Controller
         return CollectorHeaders::apply(response('', 204, $headers));
     }
 
-    /** Whether a send (its `b` identifier) of this site was already stored. */
-    private function replayed(int $siteId, string $send): bool
+    /**
+     * Takes the mark of a send (its `b` identifier) before its events are stored, so that the same send arriving at
+     * the same moment is not stored twice. False when it is already taken: a replay. `$held` lists what this request
+     * holds, so that a retried transaction does not take its own marks for a replay. A Coordination that only knows
+     * ReplayMarks keeps the older, non-atomic protection.
+     *
+     * @param  array<int, list<string>>  $held
+     */
+    private function claim(int $siteId, string $send, array &$held): bool
     {
+        if (in_array($send, $held[$siteId] ?? [], true)) {
+            return true;
+        }
         $coordination = app(Coordination::class);
+        if ($coordination instanceof ReplayClaims) {
+            $claimed = $coordination->claim($siteId, $send, self::BATCH_MARK_SECONDS);
+        } elseif ($coordination instanceof ReplayMarks) {
+            return ! $coordination->stored($siteId, $send);
+        } else {
+            $claimed = Cache::add('collect:batch:'.$siteId.':'.$send, 1, self::BATCH_MARK_SECONDS);
+        }
+        if ($claimed) {
+            $held[$siteId][] = $send;
+        }
 
-        return $coordination instanceof ReplayMarks ? $coordination->stored($siteId, $send) : Cache::get('collect:batch:'.$siteId.':'.$send) !== null;
+        return $claimed;
     }
 
     /**
-     * Remembers the sends whose events were just committed, so that a replay is not stored again. Called only after
-     * the commit: a send that failed before it stays unmarked and its replay is stored. A failure of the cache here
-     * is swallowed, since the events are stored: at worst a later replay is stored twice.
+     * Gives back the marks of a request whose events were not stored, so that its replay is stored.
+     *
+     * @param  array<int, list<string>>  $held
+     */
+    private function release(array $held): void
+    {
+        $coordination = app(Coordination::class);
+        foreach ($held as $siteId => $sends) {
+            try {
+                if ($coordination instanceof ReplayClaims) {
+                    $coordination->release($siteId, $sends);
+                } else {
+                    foreach ($sends as $send) {
+                        Cache::forget('collect:batch:'.$siteId.':'.$send);
+                    }
+                }
+            } catch (Throwable) {
+                // The mark expires on its own.
+            }
+        }
+    }
+
+    /**
+     * Remembers the sends of a Coordination that cannot take their mark beforehand, once their events are committed.
+     * A failure of the cache here is swallowed: at worst a later replay is stored twice.
      *
      * @param  list<string>  $sends
      */
     private function markStored(int $siteId, array $sends): void
     {
         $coordination = app(Coordination::class);
-        if ($coordination instanceof ReplayMarks) {
+        if ($coordination instanceof ReplayMarks && ! $coordination instanceof ReplayClaims) {
             $coordination->markStored($siteId, $sends, self::BATCH_MARK_SECONDS);
-
-            return;
-        }
-        foreach ($sends as $send) {
-            try {
-                Cache::put('collect:batch:'.$siteId.':'.$send, 1, self::BATCH_MARK_SECONDS);
-            } catch (Throwable) {
-                // The events are stored; only the protection against a replay is lost.
-            }
         }
     }
 

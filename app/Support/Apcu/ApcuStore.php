@@ -35,6 +35,8 @@ interface ApcuStore
     public function store(string $key, mixed $value, int $ttl): bool;
 
     /** Adds `$step` to an integer and returns the new value, or false when the key does not exist. */
+    public function delete(string $key): void;
+
     public function increment(string $key, int $step): int|false;
 
     public function decrement(string $key, int $step): int|false;

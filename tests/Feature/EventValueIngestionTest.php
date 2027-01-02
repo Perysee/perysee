@@ -140,7 +140,7 @@ class EventValueIngestionTest extends TestCase
 
     public function test_the_collection_path_costs_the_same_number_of_queries_with_or_without_value(): void
     {
-        $site = Website::factory()->create();
+        $site = Website::factory()->create(['first_collected_at' => now('UTC')]);
         $this->event($site)->assertNoContent();
 
         $plain = $this->queriesDuring(fn () => $this->event($site)->assertNoContent());
@@ -153,12 +153,13 @@ class EventValueIngestionTest extends TestCase
 
     public function test_the_query_count_of_a_plain_event_is_the_one_measured_before_this_feature(): void
     {
-        $site = Website::factory()->create();
+        $site = Website::factory()->create(['first_collected_at' => now('UTC')]);
         $this->event($site)->assertNoContent();
 
         $plain = $this->queriesDuring(fn () => $this->event($site)->assertNoContent());
 
-        $this->assertCount(2, $plain, implode(' | ', $plain));
+        // The site comes from the cache: the insert alone.
+        $this->assertCount(1, $plain, implode(' | ', $plain));
     }
 
     public function test_a_valued_event_works_in_sessions_mode_too(): void

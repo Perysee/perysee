@@ -50,6 +50,7 @@ const causeLabels = {
     quota: "The request limit was reached. Wait a minute and try again.",
     referrer_blocked: "The page you came from is in the blocked referrers of this site.",
     path_excluded: "The page you opened is excluded in the site settings.",
+    bot: "The request came from a robot or an automated browser, which is not counted.",
 };
 const refused = computed(() => (status.value?.rejections ?? []).map((rejection) => causeLabels[rejection.cause]).filter(Boolean));
 

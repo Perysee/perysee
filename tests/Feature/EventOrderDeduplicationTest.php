@@ -88,7 +88,7 @@ class EventOrderDeduplicationTest extends TestCase
 
     public function test_only_an_event_that_carries_an_identifier_pays_for_the_extra_write(): void
     {
-        $site = Website::factory()->create();
+        $site = Website::factory()->create(['first_collected_at' => now('UTC')]);
         $this->event($site)->assertNoContent();
         $queries = [];
         DB::listen(function ($query) use (&$queries): void {

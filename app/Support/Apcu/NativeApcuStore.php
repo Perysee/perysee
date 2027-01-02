@@ -48,6 +48,13 @@ final class NativeApcuStore implements ApcuStore
         return $this->available() && apcu_store($key, $value, $ttl);
     }
 
+    public function delete(string $key): void
+    {
+        if ($this->available()) {
+            apcu_delete($key);
+        }
+    }
+
     public function increment(string $key, int $step): int|false
     {
         if (! $this->available()) {

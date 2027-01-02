@@ -32,7 +32,7 @@ export function storage({ throws = false } = {}) {
 export function browser(source, {
     mode = 'pageviews', required = true, jar = new Map(), signal = false, now = 100000000, queue = undefined, cookiesBlocked = false,
     debug = false, headers = {}, respond = () => ({ status: 204 }), beacon = undefined, session = storage(), clock = null, local = storage(),
-    attributes = {}, status = null, path = '/', present = [], referrer = undefined,
+    attributes = {}, webdriver = false, random = null, status = null, path = '/', present = [], referrer = undefined,
 } = {}) {
     let reads = 0, writes = 0;
     const time = clock ?? { now };
@@ -64,7 +64,7 @@ export function browser(source, {
         requests.push(request);
         return request;
     };
-    const navigator = { globalPrivacyControl: signal };
+    const navigator = { globalPrivacyControl: signal, webdriver };
     if (beacon !== undefined) navigator.sendBeacon = (url, blob) => { if (!beacon) return false; record('beacon', url, blob.text, { type: blob.type }); return true; };
     class Blob { constructor(parts, options = {}) { this.text = parts.join(''); this.type = options.type; this.size = Buffer.byteLength(this.text); } }
     const context = { document, location, history, navigator, URL, Uint8Array, Blob, Date: class extends Date { static now() { return time.now; } } };
@@ -89,6 +89,8 @@ export function browser(source, {
     // PerformanceObserver as far as lueur.js reads it: entries are given by page.perf(type, entries).
     const observers = {};
     context.window.PerformanceObserver = class { constructor(callback) { this.callback = callback; } observe({ type }) { observers[type] = this.callback; } };
+    // A fixed draw makes the jittered pauses exact.
+    if (random !== null) context.Math = Object.assign(Object.create(Math), { random: () => random });
     runInNewContext(source, context);
     const page = {
         context, document, history, jar, requests, warnings, timers, storage: session,
