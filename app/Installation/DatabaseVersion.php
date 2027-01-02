@@ -24,22 +24,25 @@ final class DatabaseVersion
 {
     public const SERIES = ['10.11', '11.4', '11.8'];
 
-    /** @param string $version the result of SELECT VERSION(), for example 11.4.8-MariaDB-ubu2404 */
-    public static function supports(string $version): bool
+    /**
+     * @param  string  $version  the result of SELECT VERSION(), for example 11.4.8-MariaDB-ubu2404
+     * @param  list<string>  $series
+     */
+    public static function supports(string $version, array $series = self::SERIES): bool
     {
         $version = preg_replace('/^5\.5\.5-/', '', $version) ?? $version;
         if (preg_match('/^(\d+\.\d+)\.\d+.*MariaDB/i', $version, $match) !== 1) {
             return false;
         }
 
-        return in_array($match[1], self::SERIES, true);
+        return in_array($match[1], $series, true);
     }
 
-    public static function requirement(): string
+    /** @param  list<string>  $series */
+    public static function requirement(array $series = self::SERIES): string
     {
-        $series = self::SERIES;
         $last = array_pop($series);
 
-        return 'This release supports MariaDB '.implode(', ', $series).' and '.$last.'.';
+        return 'This release supports MariaDB '.($series === [] ? '' : implode(', ', $series).' and ').$last.'.';
     }
 }
