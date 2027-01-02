@@ -4,6 +4,23 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Added
+
+- The number of events one address may send per site can be set with `PERYSEE_COLLECT_RATE_LIMIT` (120 by default) and `PERYSEE_COLLECT_RATE_SECONDS` (60 by default).
+- The installation check says when requests are left out because they come from a robot.
+
+### Changed
+
+- Robots, headless browsers and requests without a browser name are no longer counted by the collector and the Web Vitals, as pixels and daily visitors already did. Page view figures can go down. Cubot phones are counted. AI crawler counts are unchanged.
+- Tracker 1.7.0: automated browsers send nothing, and events are sent again after a 500, 502 or 504 answer.
+- A hit no longer reads the site or the day's visitor salt from the database when the cache is a file, APCu or Redis cache. A change made directly in the database is seen within five minutes.
+- The salts and fingerprints of past days are now destroyed by the scheduler only: keep the cron running.
+
+### Fixed
+
+- The same send arriving twice at the same moment is stored once.
+- An event sent late counts its visitor on the day it happened.
+
 ## [0.35.3] - 2027-01-02
 
 > The screens match the design again, and the campaigns table fits a phone.
