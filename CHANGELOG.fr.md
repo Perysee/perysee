@@ -17,6 +17,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Corrigé
 
+- Une invitation à un site n'est désormais acceptée que tant que la personne qui l'a envoyée peut encore gérer les membres du site. Retirer ou rétrograder un membre, ou son départ, révoque les invitations qu'il a envoyées ; renvoyer une invitation en fait celle de la personne qui la renvoie.
 - Le dump PHP de la base lit désormais toutes les tables au même instant et n'arrondit plus les nombres décimaux à 14 chiffres.
 
 ## [0.35.3] - 2027-01-02

@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 #[Fillable(['website_id', 'email', 'role', 'token_hash', 'invited_by', 'expires_at', 'last_sent_at'])]
 class SiteInvitation extends Model
@@ -54,6 +55,15 @@ class SiteInvitation extends Model
         return $this->accepted_at === null && $this->revoked_at === null && $this->expires_at->isFuture();
     }
 
+    /**
+     * Whether the issuer may still manage the members of the site, and so grant the invited role. An instance
+     * administrator has no implicit right (ADR 017), and an invitation whose issuer account is gone is refused.
+     */
+    public function isBackedByInviter(Website $website): bool
+    {
+        return $this->inviter !== null && Gate::forUser($this->inviter)->allows('manageMembers', $website);
+    }
+
     /** The pending invitation for a raw token, looked up by the unique hash index. */
     public static function findPending(string $token): ?self
     {
@@ -73,7 +83,9 @@ class SiteInvitation extends Model
         return DB::transaction(function () use ($website, $email, $role, $by): array {
             Website::whereKey($website->id)->lockForUpdate()->firstOrFail();
             $invitation = static::pending()->where('website_id', $website->id)->where('email', $email)->first()
-                ?? new static(['website_id' => $website->id, 'email' => $email, 'invited_by' => $by?->id]);
+                ?? new static(['website_id' => $website->id, 'email' => $email]);
+            // A renewal is a new decision: it belongs to whoever takes it.
+            $invitation->invited_by = $by?->id;
             $invitation->role = $role;
             $token = $invitation->rotate(save: false);
             $invitation->save();
