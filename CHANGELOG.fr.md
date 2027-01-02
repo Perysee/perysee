@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.35.4] - 2027-01-02
+
 > Sauvegarde et restauration complètes, collecte et rapports plus fiables.
 
 ### Ajouté
