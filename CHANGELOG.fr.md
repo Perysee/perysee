@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.35.3] - 2027-01-02
+
 > Les écrans correspondent de nouveau à la maquette, et le tableau des campagnes tient sur un téléphone.
 
 ### Corrigé

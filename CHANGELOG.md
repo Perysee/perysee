@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.35.3] - 2027-01-02
+
 > The screens match the design again, and the campaigns table fits a phone.
 
 ### Fixed
