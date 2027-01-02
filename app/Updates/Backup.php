@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Updates;
 
+use App\Updates\Dump\CompleteDump;
 use App\Updates\Dump\DumpMethod;
 use App\Updates\Dump\NativeDump;
 use App\Updates\Dump\PhpDump;
@@ -80,14 +81,18 @@ final class Backup
      * Writes the database into $directory, compressed when zlib is there.
      *
      * @param  string  $method  "auto", "native" or "php"
+     * @param  ?list<string>  $tables  the tables to dump; the whole database when null
      * @return array{file: string, method: string, sha256: string} the file name inside $directory
      */
-    public function dump(string $directory, string $method): array
+    public function dump(string $directory, string $method, ?array $tables = null): array
     {
         $chosen = $this->choose($method);
         $plain = $directory.'/database.sql';
         try {
-            $chosen->dump($plain);
+            $chosen->dump($plain, $tables);
+            if (! CompleteDump::ends($plain)) {
+                throw new UpdateException('The database dump is incomplete: check the free disk space.');
+            }
         } catch (\Throwable $failure) {
             @unlink($plain);
 
@@ -110,6 +115,7 @@ final class Backup
         throw new UpdateException($method === 'auto' ? 'No database dump method is available on this server. Dump the database yourself and pass --dump=external --dump-file=PATH.' : "The \"{$method}\" dump method is not available on this server.");
     }
 
+    /** Compresses the dump; the plain one is only removed once the compressed one reads back identical. */
     private function compress(string $plain): string
     {
         if (! function_exists('gzopen')) {
@@ -117,25 +123,50 @@ final class Backup
         }
         $target = $plain.'.gz';
         $input = fopen($plain, 'rb');
-        $output = gzopen($target, 'wb6');
+        $output = @gzopen($target, 'wb6');
         if ($input === false || $output === false) {
             return $plain;
         }
-        while (! feof($input)) {
-            gzwrite($output, (string) fread($input, 1048576));
+        $written = true;
+        while ($written && ! feof($input)) {
+            $chunk = (string) fread($input, 1048576);
+            $written = @gzwrite($output, $chunk) === strlen($chunk);
         }
         fclose($input);
-        gzclose($output);
+        if (! @gzclose($output) || ! $written || ! $this->sameContent($plain, $target)) {
+            @unlink($target);
+
+            throw new UpdateException('The compressed dump cannot be written whole: check the free disk space.');
+        }
         unlink($plain);
 
         return $target;
+    }
+
+    private function sameContent(string $plain, string $compressed): bool
+    {
+        clearstatcache();
+        // Never a device or a pipe, which could be read forever.
+        $stream = is_file($compressed) ? @gzopen($compressed, 'rb') : false;
+        if ($stream === false) {
+            return false;
+        }
+        $hash = hash_init('sha256');
+        while (! gzeof($stream) && ($chunk = gzread($stream, 1048576)) !== false && $chunk !== '') {
+            hash_update($hash, $chunk);
+        }
+        gzclose($stream);
+
+        return hash_final($hash) === hash_file('sha256', $plain);
     }
 
     private function files(string $path): void
     {
         $environment = config('perysee.environment_path');
         if (is_file($environment)) {
-            copy($environment, $path.'/env');
+            if (! copy($environment, $path.'/env')) {
+                throw new UpdateException('The environment file cannot be copied into the backup.');
+            }
             chmod($path.'/env', 0600);
         }
         $private = storage_path('app/private');
@@ -161,7 +192,9 @@ final class Backup
             if (is_dir($source)) {
                 $this->copyTree($source, $to.'/'.$name);
             } else {
-                copy($source, $to.'/'.$name);
+                if (! copy($source, $to.'/'.$name)) {
+                    throw new UpdateException("{$source} cannot be copied into the backup.");
+                }
                 chmod($to.'/'.$name, 0600);
             }
         }

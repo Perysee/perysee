@@ -18,12 +18,12 @@ php artisan tinker --execute="DB::table('analytics_state')->insert(['name' => 'm
 
 for method in native php; do
     php artisan perysee:backup --dump="$method" --output="$workspace/$method.zip"
-    php artisan tinker --execute="DB::table('analytics_state')->delete(); Schema::create('left_over_$method', fn (\$table) => \$table->id());"
+    php artisan tinker --execute="DB::table('analytics_state')->delete(); Schema::create('foreign_$method', fn (\$table) => \$table->id());"
     php artisan perysee:restore "$workspace/$method.zip" --yes --no-interaction
-    result="$(value "json_encode([DB::table('analytics_state')->where('name', 'marker')->count(), Schema::hasTable('left_over_$method'), app()->isDownForMaintenance()])")"
-    if [[ "$result" != *'[1,false,false]'* ]]; then
+    result="$(value "json_encode([DB::table('analytics_state')->where('name', 'marker')->count(), Schema::hasTable('foreign_$method'), app()->isDownForMaintenance()])")"
+    if [[ "$result" != *'[1,true,false]'* ]]; then
         echo "The $method round trip did not bring the database back: $result" >&2
         exit 1
     fi
-    echo "Round trip with the $method dump: identical."
+    echo "Round trip with the $method dump: the data is back, a table of another application is untouched."
 done

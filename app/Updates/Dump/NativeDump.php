@@ -57,7 +57,7 @@ final class NativeDump implements DumpMethod
         return null;
     }
 
-    public function dump(string $path): void
+    public function dump(string $path, ?array $tables = null): void
     {
         $binary = $this->binary();
         if ($binary === null || ! $this->available()) {
@@ -71,7 +71,9 @@ final class NativeDump implements DumpMethod
         chmod($options, 0600);
         try {
             file_put_contents($options, $this->optionFile($config));
-            $command = [$binary, '--defaults-extra-file='.$options, '--single-transaction', '--quick', '--routines', '--triggers', '--default-character-set=utf8mb4', ...$this->compatibilityOptions($binary), '--result-file='.$path, (string) $config['database']];
+            $command = [$binary, '--defaults-extra-file='.$options, '--single-transaction', '--quick', '--comments', '--triggers', '--default-character-set=utf8mb4', ...$this->compatibilityOptions($binary), '--result-file='.$path, (string) $config['database']];
+            // Routines belong to the database, not to tables: they are left out of a dump of chosen tables.
+            $command = $tables === null ? [...$command, '--routines'] : [...$command, ...$tables];
             $process = new Process($command);
             $process->setTimeout(1800);
             $process->run();

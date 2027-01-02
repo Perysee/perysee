@@ -21,6 +21,7 @@ use App\Support\FrameworkCaches;
 use App\Support\ProcessEnvironment;
 use App\Updates\Backup;
 use App\Updates\CodeSwapper;
+use App\Updates\Dump\CompleteDump;
 use App\Updates\InstanceLock;
 use App\Updates\Version;
 use Closure;
@@ -61,10 +62,11 @@ final class ArchiveRestore
             try {
                 $log('Verifying the archive');
                 $manifest = $this->verify($archive, $work);
+                $plan = $this->plan($manifest, $work);
                 if (! $confirm($manifest)) {
                     return false;
                 }
-                $this->apply($manifest, $work, $log);
+                $this->apply($manifest, $plan, $work, (string) realpath($archive), $log);
 
                 return true;
             } finally {
@@ -83,7 +85,7 @@ final class ArchiveRestore
         try {
             $manifest = json_decode((string) $zip->getFromName(BackupArchive::MANIFEST), true);
             if (! is_array($manifest) || ($manifest['product'] ?? null) !== 'perysee' || ! is_array($manifest['files'] ?? null)
-                || ! is_array($manifest['migrations'] ?? null) || ! isset($manifest['version'], $manifest['created_at'], $manifest['database']['file'], $manifest['files']['application-key'], $manifest['files'][$manifest['database']['file']])) {
+                || ! is_array($manifest['migrations'] ?? null) || ! is_array($manifest['tables'] ?? null) || ! is_array($manifest['orphan_migrations'] ?? null) || ! isset($manifest['version'], $manifest['created_at'], $manifest['database']['file'], $manifest['files']['application-key'], $manifest['files'][$manifest['database']['file']])) {
                 throw new BackupException('This file is not a Perysee backup.');
             }
             if (($manifest['format'] ?? null) !== BackupArchive::FORMAT || Version::isNewer((string) $manifest['version'], (string) config('perysee.version'))) {
@@ -109,6 +111,9 @@ final class ArchiveRestore
             $zip->close();
         }
         $this->assertKeyCanFollow((string) file_get_contents($work.'/application-key'));
+        if (! CompleteDump::ends($work.'/'.$manifest['database']['file'])) {
+            throw new BackupException('The database dump of the archive is incomplete; nothing was changed.');
+        }
 
         return $manifest;
     }
@@ -135,7 +140,7 @@ final class ArchiveRestore
     /** @param  array<string, mixed>  $manifest */
     private function assertKnownSchema(array $manifest): void
     {
-        $known = array_map(fn (string $file): string => basename($file, '.php'), glob(database_path('migrations').'/*.php') ?: []);
+        $known = [...PeryseeTables::coreMigrations(), ...$manifest['orphan_migrations']];
         foreach (array_keys($manifest['files']) as $name) {
             if (preg_match('#^files/modules/[^/]+/database/migrations/([^/]+)\.php$#D', (string) $name, $match) === 1) {
                 $known[] = $match[1];
@@ -145,6 +150,44 @@ final class ArchiveRestore
         if ($unknown !== []) {
             throw new BackupException('The archive has a newer schema than this instance (unknown migrations: '.implode(', ', $unknown).'). Update it first.');
         }
+    }
+
+    /**
+     * Which tables the restore may drop: those this instance created, as its recorded migrations and the module
+     * code (its own and the archive's) say. Another application may share the database: its tables stay, and a
+     * name the archive needs and this instance did not create stops the restore.
+     *
+     * @param  array<string, mixed>  $manifest
+     * @return array{drop: list<string>, own: list<string>, recorded: list<string>}
+     */
+    private function plan(array $manifest, string $work): array
+    {
+        $recorded = Schema::hasTable('migrations') && Schema::hasColumn('migrations', 'migration') ? DB::table('migrations')->pluck('migration')->all() : [];
+        // Left by a restore that failed after it began: what it was replacing is still this instance's.
+        $pending = is_file($this->journal()) ? (array) json_decode((string) file_get_contents($this->journal()), true) : [];
+        $recorded = array_values(array_unique([...$recorded, ...($pending['recorded'] ?? [])]));
+        $modules = PeryseeTables::ofModules($work.'/files/modules');
+        foreach (PeryseeTables::ofModules((string) config('perysee.modules_path')) as $migration => $tables) {
+            $modules[$migration] = array_values(array_unique([...($modules[$migration] ?? []), ...$tables]));
+        }
+        $owned = [
+            ...(in_array(PeryseeTables::MARKER, $recorded, true) ? PeryseeTables::CORE : []),
+            ...PeryseeTables::recorded($modules, $recorded),
+            ...($pending['tables'] ?? []),
+        ];
+        $existing = array_column(Schema::getTables(Schema::getCurrentSchemaName()), 'name');
+        $taken = array_diff(array_intersect($manifest['tables'], $existing), $owned);
+        if ($taken !== []) {
+            throw new BackupException('This database holds tables that this instance did not create and that the archive would overwrite: '.implode(', ', $taken).'. Nothing was changed.');
+        }
+        $drop = array_values(array_intersect($existing, $owned));
+
+        return ['drop' => $drop, 'own' => array_values(array_unique([...$drop, ...$manifest['tables']])), 'recorded' => $recorded];
+    }
+
+    private function journal(): string
+    {
+        return $this->backup->root().'/restore-pending.json';
     }
 
     /** @param  array<string, mixed>  $manifest */
@@ -175,9 +218,11 @@ final class ArchiveRestore
 
     /**
      * @param  array<string, mixed>  $manifest
+     * @param  array{drop: list<string>, own: list<string>, recorded: list<string>}  $plan
+     * @param  string  $archive  never removed, wherever it is
      * @param  Closure(string): void  $log
      */
-    private function apply(array $manifest, string $work, Closure $log): void
+    private function apply(array $manifest, array $plan, string $work, string $archive, Closure $log): void
     {
         $wasDown = app()->isDownForMaintenance();
         if (! $wasDown) {
@@ -185,14 +230,22 @@ final class ArchiveRestore
         }
         $mask = umask(0022);
         try {
-            $log('Removing the current tables');
-            Schema::dropAllViews();
-            Schema::dropAllTables();
+            $log('Removing the tables of this instance');
+            if (file_put_contents($this->journal(), json_encode(['tables' => $plan['own'], 'recorded' => $plan['recorded']], JSON_THROW_ON_ERROR)) === false) {
+                throw new BackupException('The restore cannot write its journal.');
+            }
+            Schema::disableForeignKeyConstraints();
+            foreach ($plan['drop'] as $table) {
+                Schema::drop($table);
+            }
+            Schema::enableForeignKeyConstraints();
             $log('Importing the database');
             $this->import($work.'/'.$manifest['database']['file']);
+            // A module removed by hand left these rows. Where its tables are not, forget them, so it installs again.
+            DB::table('migrations')->whereIn('migration', array_diff($manifest['orphan_migrations'], $plan['recorded']))->delete();
             $log('Restoring the private files and the modules');
-            $this->replace(storage_path('app/private'), $work.'/files/private', $manifest['files'], 'files/private/', 0700, ['updates', '.gitignore']);
-            $this->replace(rtrim((string) config('perysee.modules_path'), '/'), $work.'/files/modules', $manifest['files'], 'files/modules/', 0755, ['.gitignore']);
+            $this->replace(storage_path('app/private'), $work.'/files/private', $manifest['files'], 'files/private/', 0700, ['updates', '.gitignore'], $archive);
+            $this->replace(rtrim((string) config('perysee.modules_path'), '/'), $work.'/files/modules', $manifest['files'], 'files/modules/', 0755, ['.gitignore'], $archive);
             $this->adoptKey((string) file_get_contents($work.'/application-key'), $log);
             $log('Applying migrations');
             if (Artisan::call('migrate', ['--force' => true]) !== 0) {
@@ -200,6 +253,7 @@ final class ArchiveRestore
             }
             Artisan::call('optimize:clear');
             $this->caches->warm($log);
+            @unlink($this->journal());
         } catch (Throwable $failure) {
             report($failure instanceof BackupException ? $failure : new BackupException('Restore failed: '.$failure::class));
             $reason = $failure instanceof BackupException ? $failure->getMessage() : 'Unexpected error: '.$failure->getMessage();
@@ -243,15 +297,16 @@ final class ArchiveRestore
      *
      * @param  array<string, array{sha256: string, mode: int}>  $files
      * @param  list<string>  $kept  entries of the folder that stay as they are
+     * @param  string  $archive  the archive being restored, left in place
      */
-    private function replace(string $folder, string $source, array $files, string $prefix, int $directoryMode, array $kept): void
+    private function replace(string $folder, string $source, array $files, string $prefix, int $directoryMode, array $kept, string $archive): void
     {
         if (! is_dir($folder) && ! mkdir($folder, $directoryMode, true)) {
             throw new BackupException("{$folder} cannot be created.");
         }
-        $remover = new CodeSwapper;
+        $folder = (string) realpath($folder);
         foreach (array_diff(scandir($folder) ?: [], ['.', '..'], $kept) as $name) {
-            $remover->remove($folder.'/'.$name);
+            $this->removeExcept($folder.'/'.$name, $archive);
         }
         foreach ($files as $name => $file) {
             if (! str_starts_with($name, $prefix)) {
@@ -262,6 +317,9 @@ final class ArchiveRestore
                 continue;
             }
             $target = $folder.'/'.$relative;
+            if ($target === $archive) {
+                continue;
+            }
             if (! is_dir(dirname($target))) {
                 mkdir(dirname($target), $directoryMode, true);
             }
@@ -270,6 +328,21 @@ final class ArchiveRestore
             }
             chmod($target, ((int) ($file['mode'] ?? 0600) & 0777) | 0600);
         }
+    }
+
+    private function removeExcept(string $path, string $kept): void
+    {
+        if ($path === $kept) {
+            return;
+        }
+        if (is_dir($path) && ! is_link($path) && str_starts_with($kept, $path.'/')) {
+            foreach (array_diff(scandir($path) ?: [], ['.', '..']) as $name) {
+                $this->removeExcept($path.'/'.$name, $kept);
+            }
+
+            return;
+        }
+        (new CodeSwapper)->remove($path);
     }
 
     /** What was encrypted or signed on the source instance is only readable with its key. */

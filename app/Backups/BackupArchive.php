@@ -20,6 +20,7 @@ use App\Updates\CodeSwapper;
 use App\Updates\InstanceLock;
 use FilesystemIterator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;
@@ -39,13 +40,13 @@ final class BackupArchive
 
     /**
      * @param  ?string  $output  where to write the archive; under storage/app/private/updates/archives/ when null
-     * @return string the path of the archive
+     * @return array{path: string, left_out: list<string>} the archive, and the tables of the database that are not Perysee's
      */
-    public function create(?string $output, string $dump = 'auto'): string
+    public function create(?string $output, string $dump = 'auto'): array
     {
         $mask = umask(0077);
         try {
-            return $this->lock->run(fn (): string => $this->write($this->destination($output), $dump));
+            return $this->lock->run(fn (): array => $this->write($this->destination($output), $dump));
         } finally {
             umask($mask);
         }
@@ -70,6 +71,10 @@ final class BackupArchive
                 throw new BackupException('The archive holds secrets: it is never written where the web server serves files.');
             }
         }
+        $private = realpath(storage_path('app/private'));
+        if ($private !== false && str_starts_with($directory.'/', $private.'/') && ! str_starts_with($directory.'/', $private.'/updates/')) {
+            throw new BackupException('storage/app/private is part of what is backed up: write the archive elsewhere, or in storage/app/private/updates/.');
+        }
         $path = $directory.'/'.basename($output);
         if (file_exists($path) || is_link($path)) {
             throw new BackupException("{$path} already exists: choose another name.");
@@ -78,7 +83,7 @@ final class BackupArchive
         return $path;
     }
 
-    private function write(string $output, string $dump): string
+    private function write(string $output, string $dump): array
     {
         $work = $this->backup->root().'/work-'.bin2hex(random_bytes(4));
         $partial = $output.'.partial';
@@ -88,11 +93,19 @@ final class BackupArchive
             }
             // The migrations are read with the dump, so both describe the same schema.
             $migrations = DB::table('migrations')->orderBy('migration')->pluck('migration')->all();
-            $database = $this->backup->dump($work, $dump);
-            file_put_contents($work.'/application-key', (string) config('app.key'));
+            $modules = PeryseeTables::ofModules((string) config('perysee.modules_path'));
+            $existing = array_column(Schema::getTables(Schema::getCurrentSchemaName()), 'name');
+            $tables = array_values(array_intersect($existing, [...PeryseeTables::CORE, ...PeryseeTables::recorded($modules, $migrations)]));
+            $database = $this->backup->dump($work, $dump, $tables);
+            $key = (string) config('app.key');
+            if (file_put_contents($work.'/application-key', $key) !== strlen($key)) {
+                throw new BackupException('The application key cannot be written: check the free disk space.');
+            }
             $environment = (string) config('perysee.environment_path');
             if (is_file($environment)) {
-                copy($environment, $work.'/env');
+                if (! copy($environment, $work.'/env')) {
+                    throw new BackupException('The environment file cannot be copied.');
+                }
             }
             $modes = $this->collect($work.'/files');
             $files = [];
@@ -103,7 +116,10 @@ final class BackupArchive
                 'product' => 'perysee', 'format' => self::FORMAT, 'version' => (string) config('perysee.version'),
                 'created_at' => now('UTC')->toIso8601String(),
                 'database' => ['driver' => DB::getDriverName(), 'method' => $database['method'], 'file' => $database['file']],
-                'migrations' => $migrations, 'files' => $files,
+                'migrations' => $migrations, 'tables' => $tables,
+                // Left by a module whose folder was removed by hand: no code says what they created.
+                'orphan_migrations' => array_values(array_diff($migrations, PeryseeTables::coreMigrations(), array_keys($modules))),
+                'files' => $files,
             ];
             $this->zip($partial, $work, $manifest);
             chmod($partial, 0600);
@@ -111,7 +127,7 @@ final class BackupArchive
                 throw new BackupException('The archive cannot be written.');
             }
 
-            return $output;
+            return ['path' => $output, 'left_out' => array_values(array_diff($existing, $tables))];
         } finally {
             @unlink($partial);
             (new CodeSwapper)->remove($work);

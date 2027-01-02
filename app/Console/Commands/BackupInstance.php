@@ -37,13 +37,16 @@ class BackupInstance extends Command
             return self::FAILURE;
         }
         try {
-            $path = $archive->create($this->option('output') ?: null, $dump);
+            ['path' => $path, 'left_out' => $leftOut] = $archive->create($this->option('output') ?: null, $dump);
         } catch (BackupException|UpdateException $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
         $this->line("Backup written to {$path}");
+        if ($leftOut !== []) {
+            $this->warn('Tables left out, as neither Perysee nor an installed module created them: '.implode(', ', $leftOut));
+        }
         $this->warn('It holds the application key, the database password and all the data: copy it off this server and keep it private.');
 
         return self::SUCCESS;

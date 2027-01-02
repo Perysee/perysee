@@ -13,6 +13,7 @@
 
 namespace Tests\Feature;
 
+use App\Backups\PeryseeTables;
 use App\Models\User;
 use App\Models\Website;
 use App\Support\ProcessEnvironment;
@@ -62,11 +63,14 @@ class BackupRestoreTest extends TestCase
         parent::tearDown();
     }
 
+    private string $backupOutput = '';
+
     private function archive(string $dump = 'php'): string
     {
         $path = $this->installationDirectory.'/backup-'.bin2hex(random_bytes(3)).'.zip';
         $code = Artisan::call('perysee:backup', ['--output' => $path, '--dump' => $dump]);
-        $this->assertSame(0, $code, Artisan::output());
+        $this->backupOutput = Artisan::output();
+        $this->assertSame(0, $code, $this->backupOutput);
 
         return $path;
     }
@@ -79,11 +83,11 @@ class BackupRestoreTest extends TestCase
     }
 
     /** A module with its files and its own table, as an installed module has. */
-    private function installModule(): void
+    private function installModule(string $id = 'notes'): void
     {
-        $path = config('perysee.modules_path').'/notes/database/migrations';
+        $path = config('perysee.modules_path')."/{$id}/database/migrations";
         mkdir($path, 0755, true);
-        file_put_contents($path.'/2026_01_01_000000_notes_create_table.php', <<<'PHP'
+        file_put_contents($path."/2026_01_01_000000_{$id}_create_table.php", str_replace('module_notes', "module_{$id}", <<<'PHP'
         <?php
 
         use Illuminate\Database\Migrations\Migration;
@@ -100,9 +104,20 @@ class BackupRestoreTest extends TestCase
                 });
             }
         };
-        PHP);
+        PHP));
         app('migrator')->run([$path]);
-        DB::table('module_notes')->insert(['body' => "a note; with 'quotes' \\ and\nlines"]);
+        DB::table("module_{$id}")->insert(['body' => "a note; with 'quotes' \\ and\nlines"]);
+    }
+
+    /** A table another application keeps in the same database. */
+    private function foreignTable(string $name = 'wp_posts'): void
+    {
+        Schema::dropIfExists($name);
+        Schema::create($name, function ($table): void {
+            $table->id();
+            $table->string('title');
+        });
+        DB::table($name)->insert(['title' => 'not ours']);
     }
 
     /** @return array<string, mixed> */
@@ -149,7 +164,8 @@ class BackupRestoreTest extends TestCase
         $migrated = $this->snapshot()['migrations'];
         DB::table('websites')->delete();
         DB::table('module_notes')->insert(['body' => 'written after the backup']);
-        Schema::create('left_over', fn ($table) => $table->id());
+        $this->installModule('later');
+        DB::table('stats_visitor_daily')->insert(['website_id' => Website::factory()->create()->id, 'stat_date' => '2027-01-01', 'visitors' => 3]);
         file_put_contents(storage_path('app/private/reports/r.csv'), 'changed');
         file_put_contents(storage_path('app/private/after.txt'), 'after');
         File::deleteDirectory(config('perysee.modules_path').'/notes');
@@ -159,7 +175,8 @@ class BackupRestoreTest extends TestCase
         $this->assertSame(0, $code, $output);
         $restored = $this->snapshot();
         $this->assertSame($migrated, $restored['migrations']);
-        $this->assertArrayNotHasKey('left_over', $restored);
+        $this->assertArrayNotHasKey('module_later', $restored);
+        $this->assertSame([], $restored['stats_visitor_daily']);
         $this->assertSame("Quote's \"site\"; \\ end", Website::query()->sole()->name);
         $this->assertSame($older['module_notes'], $restored['module_notes']);
         $this->assertSame($older['users'], $restored['users']);
@@ -169,6 +186,124 @@ class BackupRestoreTest extends TestCase
         $this->assertFileDoesNotExist(storage_path('app/private/after.txt'));
         $this->assertFileExists(config('perysee.modules_path').'/notes/database/migrations/2026_01_01_000000_notes_create_table.php');
         $this->assertFalse($this->app->isDownForMaintenance());
+    }
+
+    #[DataProvider('dumpMethods')]
+    public function test_the_tables_of_another_application_are_neither_saved_nor_touched(string $dump): void
+    {
+        if ($dump === 'native' && ! (new NativeDump)->available()) {
+            $this->markTestSkipped('No MariaDB client tool on this machine, or not a MariaDB connection.');
+        }
+        $this->foreignTable();
+
+        $archive = $this->archive($dump);
+
+        $this->assertStringContainsString('wp_posts', $this->backupOutput);
+        $zip = new ZipArchive;
+        $zip->open($archive, ZipArchive::RDONLY);
+        $manifest = json_decode((string) $zip->getFromName('manifest.json'), true);
+        $this->assertNotContains('wp_posts', $manifest['tables']);
+        $this->assertStringNotContainsString('wp_posts', (string) gzdecode((string) $zip->getFromName($manifest['database']['file'])));
+        DB::table('wp_posts')->update(['title' => 'written since']);
+
+        [$code, $output] = $this->restore($archive);
+
+        $this->assertSame(0, $code, $output);
+        $this->assertSame('written since', DB::table('wp_posts')->value('title'));
+        Schema::drop('wp_posts');
+    }
+
+    public function test_the_list_of_core_tables_is_the_one_the_migrations_create(): void
+    {
+        $tables = array_column(Schema::getTables(Schema::getCurrentSchemaName()), 'name');
+
+        $this->assertEqualsCanonicalizing($tables, PeryseeTables::CORE);
+    }
+
+    public function test_a_table_of_the_same_name_that_perysee_did_not_create_stops_the_restore(): void
+    {
+        $this->installModule();
+        $archive = $this->archive();
+        // A database where the module was never installed, but where something else uses the name.
+        $this->artisan('migrate:fresh')->assertSuccessful();
+        File::deleteDirectory(config('perysee.modules_path').'/notes');
+        $this->foreignTable('module_notes');
+
+        [$code, $output] = $this->restore($archive);
+
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('module_notes', $output);
+        $this->assertSame('not ours', DB::table('module_notes')->value('title'));
+        $this->assertFalse($this->app->isDownForMaintenance());
+        Schema::drop('module_notes');
+    }
+
+    public function test_the_archive_being_restored_is_never_deleted(): void
+    {
+        $archive = $this->archive();
+        mkdir(storage_path('app/private/uploads'), 0700);
+        $inside = storage_path('app/private/uploads/backup.zip');
+        rename($archive, $inside);
+
+        [$code, $output] = $this->restore($inside);
+
+        $this->assertSame(0, $code, $output);
+        $this->assertFileExists($inside);
+    }
+
+    public function test_an_archive_is_not_written_among_the_files_it_saves(): void
+    {
+        $this->artisan('perysee:backup', ['--dump' => 'php', '--output' => storage_path('app/private/backup.zip')])->assertFailed();
+        $this->assertFileDoesNotExist(storage_path('app/private/backup.zip'));
+    }
+
+    #[DataProvider('dumpMethods')]
+    public function test_a_truncated_dump_is_refused_before_anything_is_dropped(string $dump): void
+    {
+        if ($dump === 'native' && ! (new NativeDump)->available()) {
+            $this->markTestSkipped('No MariaDB client tool on this machine, or not a MariaDB connection.');
+        }
+        Website::factory()->create();
+        $archive = $this->archive($dump);
+        $this->rewrite($archive, function (ZipArchive $zip): void {
+            $name = 'database.sql.gz';
+            $sql = (string) gzdecode((string) $zip->getFromName($name));
+            // Cut after a whole statement, as a full disk can.
+            $cut = (string) gzencode(substr($sql, 0, strpos($sql, ";\n", intdiv(strlen($sql), 2)) + 2));
+            $zip->addFromString($name, $cut);
+            $this->manifest($zip, function (array $manifest) use ($name, $cut): array {
+                $manifest['files'][$name]['sha256'] = hash('sha256', $cut);
+
+                return $manifest;
+            });
+        });
+
+        [$code, $output] = $this->restore($archive);
+
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('incomplete', $output);
+        $this->assertSame(1, Website::query()->count());
+        $this->assertFalse($this->app->isDownForMaintenance());
+    }
+
+    public function test_a_module_removed_by_hand_does_not_make_the_archive_look_newer(): void
+    {
+        $this->installModule();
+        File::deleteDirectory(config('perysee.modules_path').'/notes');
+        $archive = $this->archive();
+
+        [$code, $output] = $this->restore($archive);
+
+        $this->assertSame(0, $code, $output);
+        // Its table stays where it was, and stays recorded as migrated.
+        $this->assertTrue(Schema::hasTable('module_notes'));
+        $this->assertTrue(DB::table('migrations')->where('migration', '2026_01_01_000000_notes_create_table')->exists());
+
+        // On a server without that table, the module can be installed again.
+        $this->artisan('migrate:fresh')->assertSuccessful();
+        [$code, $output] = $this->restore($archive);
+        $this->assertSame(0, $code, $output);
+        $this->assertFalse(DB::table('migrations')->where('migration', '2026_01_01_000000_notes_create_table')->exists());
     }
 
     public function test_the_php_dump_reads_every_table_at_the_same_instant_and_keeps_every_digit(): void
@@ -209,9 +344,9 @@ class BackupRestoreTest extends TestCase
             $this->assertSame($file['sha256'], hash('sha256', (string) $zip->getFromName($name)), $name);
         }
         $this->assertSame($zip->numFiles, count($manifest['files']) + 1);
-        $output = Artisan::output();
-        $this->assertStringNotContainsString(self::KEY, $output);
-        $this->assertStringNotContainsString('kept-on-this-server', $output);
+        $this->assertStringContainsString('Backup written to', $this->backupOutput);
+        $this->assertStringNotContainsString(self::KEY, $this->backupOutput);
+        $this->assertStringNotContainsString('kept-on-this-server', $this->backupOutput);
         $this->assertSame([], glob(storage_path('app/private/updates/work-*')) ?: []);
     }
 
@@ -361,10 +496,11 @@ class BackupRestoreTest extends TestCase
 
     public function test_a_dump_that_cannot_be_imported_leaves_the_instance_in_maintenance(): void
     {
+        $good = $this->archive();
         $archive = $this->archive();
         $this->rewrite($archive, function (ZipArchive $zip): void {
             $name = 'database.sql.gz';
-            $broken = (string) gzencode("THIS IS NOT SQL 'private value';\n");
+            $broken = (string) gzencode("THIS IS NOT SQL 'private value';\n-- Dump completed on 2027-01-02\n");
             $zip->addFromString($name, $broken);
             $this->manifest($zip, function (array $manifest) use ($name, $broken): array {
                 $manifest['files'][$name]['sha256'] = hash('sha256', $broken);
@@ -379,7 +515,10 @@ class BackupRestoreTest extends TestCase
         $this->assertStringContainsString('maintenance', $output);
         $this->assertStringNotContainsString('private value', $output);
         $this->assertTrue($this->app->isDownForMaintenance());
+
+        // The tables the failed restore was replacing are still its own: a good archive goes through.
         Artisan::call('up');
-        $this->artisan('migrate:fresh')->assertSuccessful();
+        [$code, $output] = $this->restore($good);
+        $this->assertSame(0, $code, $output);
     }
 }

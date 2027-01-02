@@ -6,7 +6,7 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ### Ajouté
 
-- `php artisan perysee:backup` écrit une archive unique avec la base, les tables des modules, les fichiers privés, les modules, le fichier d'environnement et la clé d'application, lisible par son seul propriétaire.
+- `php artisan perysee:backup` écrit une archive unique avec la base, les tables des modules, les fichiers privés, les modules, le fichier d'environnement et la clé d'application, lisible par son seul propriétaire. Les tables d'une autre application partageant la base ne sont ni sauvegardées ni touchées.
 - `php artisan perysee:restore <archive>` remet cette archive en place, sur le même serveur ou un autre : les sommes de contrôle, la version, la série MariaDB et la clé d'application sont vérifiées d'abord, une archive d'un Perysee plus récent est refusée et une confirmation est demandée.
 
 ### Modifié
