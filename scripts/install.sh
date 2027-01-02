@@ -125,7 +125,7 @@ docker_dump() {
     # shellcheck disable=SC2016 # the variables are expanded by the shell of the container
     if ! (umask 077 && docker compose --project-directory "$target" exec -T mariadb sh -c \
         'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb-dump --user="$MARIADB_USER" --single-transaction --quick --routines --triggers --default-character-set=utf8mb4 "$MARIADB_DATABASE"' \
-        | gzip >"$file") || ! gzip -dc "$file" | tail -n 1 | grep -q '^-- Dump completed'; then
+        | gzip >"$file") || [[ "$(gzip -dc "$file" | tail -n 1)" != '-- Dump completed'* ]]; then
         rm -f -- "$file"
         fail 'The database dump failed. Nothing was upgraded.'
     fi
