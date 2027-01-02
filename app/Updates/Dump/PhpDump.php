@@ -58,12 +58,15 @@ final class PhpDump implements DumpMethod
             }
             fwrite($output, '-- Perysee database dump, '.now('UTC')->toIso8601String()."\n");
             fwrite($output, $maria ? "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n" : "PRAGMA foreign_keys=OFF;\n\n");
-            foreach ($this->tables($maria) as $table) {
-                $quoted = $this->identifier($table);
-                fwrite($output, "DROP TABLE IF EXISTS {$quoted};\n".$this->create($table, $maria).";\n");
-                $this->rows($output, $table, $quoted, $pdo);
-                fwrite($output, "\n");
-            }
+            // One transaction, so every table is read as it was at the same instant while the instance collects.
+            DB::transaction(function () use ($output, $maria, $pdo): void {
+                foreach ($this->tables($maria) as $table) {
+                    $quoted = $this->identifier($table);
+                    fwrite($output, "DROP TABLE IF EXISTS {$quoted};\n".$this->create($table, $maria).";\n");
+                    $this->rows($output, $table, $quoted, $pdo);
+                    fwrite($output, "\n");
+                }
+            });
             fwrite($output, $maria ? "SET FOREIGN_KEY_CHECKS=1;\n" : "PRAGMA foreign_keys=ON;\n");
         } finally {
             fclose($output);
@@ -127,8 +130,12 @@ final class PhpDump implements DumpMethod
         if ($value === null) {
             return 'NULL';
         }
-        if (is_int($value) || is_float($value)) {
+        if (is_int($value)) {
             return (string) $value;
+        }
+        if (is_float($value)) {
+            // Every digit: a cast to string would keep 14 of them only.
+            return var_export($value, true);
         }
         $value = (string) $value;
         // Bytes that are not text (hashes, packed values) are written in hexadecimal so no encoding can alter them.

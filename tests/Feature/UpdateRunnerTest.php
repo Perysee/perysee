@@ -356,7 +356,7 @@ class UpdateRunnerTest extends TestCase
             $this->runUpdate(new UpdateOptions);
             $this->fail('The update should have been refused.');
         } catch (UpdateException $exception) {
-            $this->assertSame('Another update is running.', $exception->getMessage());
+            $this->assertSame('Another update, backup or restore is running.', $exception->getMessage());
         } finally {
             fclose($held);
         }

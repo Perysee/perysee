@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Backups;
+
+use App\Updates\Backup;
+use App\Updates\CodeSwapper;
+use App\Updates\InstanceLock;
+use FilesystemIterator;
+use Illuminate\Support\Facades\DB;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ZipArchive;
+
+/**
+ * Writes the whole instance into one versioned ZIP (ADR 023): the database with the tables of the modules, the
+ * private files, the modules, the application key and the environment file. The archive is as sensitive as the
+ * instance itself: only its owner can read it, and it is never written where the web server serves files.
+ */
+final class BackupArchive
+{
+    public const FORMAT = 1;
+
+    public const MANIFEST = 'manifest.json';
+
+    public function __construct(private readonly Backup $backup, private readonly InstanceLock $lock) {}
+
+    /**
+     * @param  ?string  $output  where to write the archive; under storage/app/private/updates/archives/ when null
+     * @return string the path of the archive
+     */
+    public function create(?string $output, string $dump = 'auto'): string
+    {
+        $mask = umask(0077);
+        try {
+            return $this->lock->run(fn (): string => $this->write($this->destination($output), $dump));
+        } finally {
+            umask($mask);
+        }
+    }
+
+    private function destination(?string $output): string
+    {
+        if ($output === null) {
+            $directory = $this->backup->root().'/archives';
+            if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+                throw new BackupException('The folder of the archives cannot be created.');
+            }
+            $output = $directory.'/perysee-backup-'.now('UTC')->format('Ymd-His').'-v'.config('perysee.version').'.zip';
+        }
+        $directory = realpath(dirname($output));
+        if ($directory === false || ! is_writable($directory)) {
+            throw new BackupException('The folder of the archive does not exist or is not writable.');
+        }
+        foreach ([public_path(), storage_path('app/public')] as $served) {
+            $served = realpath($served);
+            if ($served !== false && str_starts_with($directory.'/', $served.'/')) {
+                throw new BackupException('The archive holds secrets: it is never written where the web server serves files.');
+            }
+        }
+        $path = $directory.'/'.basename($output);
+        if (file_exists($path) || is_link($path)) {
+            throw new BackupException("{$path} already exists: choose another name.");
+        }
+
+        return $path;
+    }
+
+    private function write(string $output, string $dump): string
+    {
+        $work = $this->backup->root().'/work-'.bin2hex(random_bytes(4));
+        $partial = $output.'.partial';
+        try {
+            if (! mkdir($work.'/files', 0700, true)) {
+                throw new BackupException('The working folder cannot be created.');
+            }
+            // The migrations are read with the dump, so both describe the same schema.
+            $migrations = DB::table('migrations')->orderBy('migration')->pluck('migration')->all();
+            $database = $this->backup->dump($work, $dump);
+            file_put_contents($work.'/application-key', (string) config('app.key'));
+            $environment = (string) config('perysee.environment_path');
+            if (is_file($environment)) {
+                copy($environment, $work.'/env');
+            }
+            $modes = $this->collect($work.'/files');
+            $files = [];
+            foreach ($this->staged($work) as $name => $path) {
+                $files[$name] = ['sha256' => (string) hash_file('sha256', $path), 'mode' => $modes[$name] ?? 0600];
+            }
+            $manifest = [
+                'product' => 'perysee', 'format' => self::FORMAT, 'version' => (string) config('perysee.version'),
+                'created_at' => now('UTC')->toIso8601String(),
+                'database' => ['driver' => DB::getDriverName(), 'method' => $database['method'], 'file' => $database['file']],
+                'migrations' => $migrations, 'files' => $files,
+            ];
+            $this->zip($partial, $work, $manifest);
+            chmod($partial, 0600);
+            if (! rename($partial, $output)) {
+                throw new BackupException('The archive cannot be written.');
+            }
+
+            return $output;
+        } finally {
+            @unlink($partial);
+            (new CodeSwapper)->remove($work);
+        }
+    }
+
+    /**
+     * Copies the private files and the modules into the working folder.
+     *
+     * @return array<string, int> the permissions of each copied file, by its name in the archive
+     */
+    private function collect(string $target): array
+    {
+        $modes = [];
+        $trees = ['private' => [storage_path('app/private'), ['updates']]];
+        // A module folder may be a link to a checkout: its files are what the instance runs.
+        foreach (glob(rtrim((string) config('perysee.modules_path'), '/').'/*', GLOB_ONLYDIR) ?: [] as $module) {
+            $trees['modules/'.basename($module)] = [(string) realpath($module), []];
+        }
+        foreach ($trees as $prefix => [$source, $excluded]) {
+            if (! is_dir($source)) {
+                continue;
+            }
+            $this->backup->copyTree($source, $target.'/'.$prefix, $excluded);
+            foreach ($this->staged($target.'/'.$prefix) as $name => $copy) {
+                $modes['files/'.$prefix.'/'.$name] = fileperms($source.'/'.$name) & 0777;
+            }
+        }
+
+        return $modes;
+    }
+
+    /** @return array<string, string> every file under a folder: relative name => path */
+    private function staged(string $folder): array
+    {
+        $files = [];
+        if (is_dir($folder)) {
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS)) as $file) {
+                $files[substr($file->getPathname(), strlen($folder) + 1)] = $file->getPathname();
+            }
+        }
+        ksort($files);
+
+        return $files;
+    }
+
+    /** @param  array{files: array<string, array{sha256: string, mode: int}>}&array<string, mixed>  $manifest */
+    private function zip(string $path, string $work, array $manifest): void
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
+            throw new BackupException('The archive cannot be written.');
+        }
+        $zip->addFromString(self::MANIFEST, json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+        foreach (array_keys($manifest['files']) as $name) {
+            $zip->addFile($work.'/'.$name, $name);
+            if (str_ends_with($name, '.gz')) {
+                $zip->setCompressionName($name, ZipArchive::CM_STORE);
+            }
+        }
+        if (! $zip->close()) {
+            throw new BackupException('The archive cannot be written: check the free disk space.');
+        }
+    }
+}

@@ -57,7 +57,7 @@ final class Backup
         if (! is_dir($path) && ! mkdir($path, 0700, true) && ! is_dir($path)) {
             throw new UpdateException('The backup folder cannot be created.');
         }
-        $database = $this->database($path, $method, $externalDump);
+        $database = $method === 'external' ? $this->external($externalDump) : $this->dump($path, $method);
         $this->files($path);
         $record = ['path' => $path, 'method' => $database['method'], 'database' => $database['file'], 'sha256' => $database['sha256']];
         file_put_contents($path.'/backup.json', json_encode(['from' => $fromVersion, 'created_at' => now('UTC')->toIso8601String(), 'database_driver' => config('database.default'), 'method' => $database['method'], 'database' => $database['file'], 'sha256' => $database['sha256']], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
@@ -66,21 +66,26 @@ final class Backup
         return $record;
     }
 
-    /**
-     * @return array{file: string, method: string, sha256: string}
-     */
-    private function database(string $path, string $method, ?string $externalDump): array
+    /** @return array{file: string, method: string, sha256: string} */
+    private function external(?string $externalDump): array
     {
-        if ($method === 'external') {
-            if ($externalDump === null || ! is_file($externalDump) || filesize($externalDump) === 0) {
-                throw new UpdateException('The database dump you named does not exist or is empty.');
-            }
-            $hash = hash_file('sha256', $externalDump);
-
-            return ['file' => $externalDump, 'method' => 'external', 'sha256' => (string) $hash];
+        if ($externalDump === null || ! is_file($externalDump) || filesize($externalDump) === 0) {
+            throw new UpdateException('The database dump you named does not exist or is empty.');
         }
+
+        return ['file' => $externalDump, 'method' => 'external', 'sha256' => (string) hash_file('sha256', $externalDump)];
+    }
+
+    /**
+     * Writes the database into $directory, compressed when zlib is there.
+     *
+     * @param  string  $method  "auto", "native" or "php"
+     * @return array{file: string, method: string, sha256: string} the file name inside $directory
+     */
+    public function dump(string $directory, string $method): array
+    {
         $chosen = $this->choose($method);
-        $plain = $path.'/database.sql';
+        $plain = $directory.'/database.sql';
         try {
             $chosen->dump($plain);
         } catch (\Throwable $failure) {
@@ -135,21 +140,26 @@ final class Backup
         }
         $private = storage_path('app/private');
         if (is_dir($private)) {
-            $this->copyTree($private, $path.'/private-files', $private);
+            // Except the backups themselves, which would copy each other forever.
+            $this->copyTree($private, $path.'/private-files', ['updates']);
         }
     }
 
-    /** Private files except the backups themselves, which would copy each other forever. */
-    private function copyTree(string $from, string $to, string $base): void
+    /**
+     * Copies a folder, readable by its owner only; links are not followed.
+     *
+     * @param  list<string>  $excluded  names left out at the top of the folder
+     */
+    public function copyTree(string $from, string $to, array $excluded = []): void
     {
         File::ensureDirectoryExists($to, 0700);
         foreach (scandir($from) ?: [] as $name) {
             $source = $from.'/'.$name;
-            if ($name === '.' || $name === '..' || $source === $base.'/updates' || is_link($source)) {
+            if ($name === '.' || $name === '..' || in_array($name, $excluded, true) || is_link($source)) {
                 continue;
             }
             if (is_dir($source)) {
-                $this->copyTree($source, $to.'/'.$name, $base);
+                $this->copyTree($source, $to.'/'.$name);
             } else {
                 copy($source, $to.'/'.$name);
                 chmod($to.'/'.$name, 0600);
