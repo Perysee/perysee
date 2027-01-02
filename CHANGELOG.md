@@ -24,6 +24,7 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ### Fixed
 
+- A site invitation is now accepted only while the person who sent it may still manage the members of the site. Removing or demoting a member, or their leaving, revokes the invitations they sent; sending one again makes it the sender's.
 - The same send arriving twice at the same moment is stored once.
 - An event sent late counts its visitor on the day it happened.
 - The PHP database dump now reads all tables as they were at the same instant, and no longer rounds decimal numbers to 14 digits.

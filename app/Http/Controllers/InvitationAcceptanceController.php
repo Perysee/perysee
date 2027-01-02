@@ -39,7 +39,7 @@ class InvitationAcceptanceController extends Controller
     public function show(Request $request, string $token): Response
     {
         $invitation = SiteInvitation::findPending($token);
-        if (! $invitation || $invitation->website->deleting_at) {
+        if (! $invitation || $invitation->website->deleting_at || ! $invitation->isBackedByInviter($invitation->website)) {
             // Whoever follows an old invitation reads why, as for a shared report; every cause gives the same page.
             return response()->view('share-unavailable', [], 404);
         }
@@ -57,11 +57,15 @@ class InvitationAcceptanceController extends Controller
     public function accept(AcceptInvitationRequest $request, string $token): RedirectResponse
     {
         $joined = null;
-        $outcome = DB::transaction(function () use ($request, $token, &$joined): Website|RedirectResponse {
-            $invitation = SiteInvitation::pending()->where('token_hash', SiteInvitation::hashToken($token))->lockForUpdate()->first();
-            abort_if(! $invitation, 404);
-            $website = Website::whereKey($invitation->website_id)->lockForUpdate()->first();
+        // Read outside the transaction: its first read must be the locking one, or the rights below could be stale.
+        $websiteId = SiteInvitation::findPending($token)?->website_id;
+        abort_if($websiteId === null, 404);
+        $outcome = DB::transaction(function () use ($request, $token, $websiteId, &$joined): Website|RedirectResponse {
+            // The site first, then the invitation: the order of SiteTeam and of SiteInvitation::issue.
+            $website = Website::whereKey($websiteId)->lockForUpdate()->first();
             abort_if(! $website || $website->deleting_at, 404);
+            $invitation = SiteInvitation::pending()->where('token_hash', SiteInvitation::hashToken($token))->lockForUpdate()->first();
+            abort_if(! $invitation || ! $invitation->isBackedByInviter($website), 404);
 
             // After five failures the invitation is closed to everyone, the invited person included: it has to be sent again.
             $failures = 'invitation-fail:'.$invitation->id;
