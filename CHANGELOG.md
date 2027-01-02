@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> Full backup and restore, more reliable collection and reports.
+
 ### Added
 
 - The number of events one address may send per site can be set with `PERYSEE_COLLECT_RATE_LIMIT` (120 by default) and `PERYSEE_COLLECT_RATE_SECONDS` (60 by default).
