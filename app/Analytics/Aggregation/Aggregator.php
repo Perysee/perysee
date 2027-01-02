@@ -152,7 +152,7 @@ class Aggregator
         }
         $this->batchHead = (int) $events->first()->id;
         $sites = DB::table('websites')->whereIn('id', $events->pluck('website_id')->unique())->get()->keyBy('id');
-        $daily = $hourly = $sessionDeltas = $orphans = [];
+        $daily = $hourly = $sessionDeltas = [];
         $dimensions = new DimensionCounters;
         $segments = app(Segments::class);
         $measured = $this->measuredSessions($events);
@@ -171,10 +171,7 @@ class Aggregator
         foreach ($events as $event) {
             $site = $sites->get($event->website_id);
             if (! $site) {
-                // Left behind by a deleted site: set aside, it must not hold back the other sites.
-                $orphans[] = (int) $event->id;
-
-                continue;
+                throw new RuntimeException('An event has no matching website; repair before aggregation.');
             }
             try {
                 if ($site->deleting_at) {
@@ -292,9 +289,6 @@ class Aggregator
         // The cached reports of these sites are read again once the batch is committed.
         app(ReportCache::class)->bump($sites->keys());
         DB::table('events')->whereIn('id', $events->pluck('id'))->update(['processed_at' => now('UTC')->format('Y-m-d H:i:s.v')]);
-        foreach ($orphans as $orphan) {
-            app(Quarantine::class)->add($orphan);
-        }
 
         return $events->count();
     }

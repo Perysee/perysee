@@ -134,16 +134,4 @@ class AggregationDataErrorTest extends TestCase
         $this->assertSame(0, DB::table('events')->whereNull('processed_at')->count());
         $this->assertSame(1, (int) DB::table('stats_daily')->where('website_id', $other->id)->sum('pageviews'));
     }
-
-    public function test_an_event_without_its_site_is_set_aside_and_other_sites_are_counted(): void
-    {
-        $other = Website::factory()->create();
-        $orphan = $this->event($other, ['website_id' => $other->id + 1000]);
-        $this->event($other);
-
-        $this->assertSame(2, app(Aggregator::class)->run());
-
-        $this->assertSame([$orphan], DB::table('events')->where('processed_at', Quarantine::MARK)->pluck('id')->all());
-        $this->assertSame(0, DB::table('events')->whereNull('processed_at')->count());
-    }
 }
