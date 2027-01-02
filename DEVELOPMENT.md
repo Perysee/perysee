@@ -434,6 +434,8 @@ gunzip -c ~/perysee-avant-maj.sql.gz | mariadb -h 127.0.0.1 -P 3306 -u perysee -
 php artisan up
 ```
 
+Cette restauration à la main recrée les tables du dump mais laisse celles des migrations plus récentes : les supprimer (ou repartir d'une base vide) avant de réimporter.
+
 Sans terminal : cPanel > phpMyAdmin > Exporter (méthode personnalisée, SQL, avec DROP TABLE) ou l'outil « Sauvegarde » de cPanel, puis `--dump=external` ; la restauration passe par phpMyAdmin > Importer (limite d'envoi de l'hébergeur : le gz du dump `php` se décompresse d'abord).
 
 ### Sans terminal
@@ -449,6 +451,52 @@ Le bouton de la page Santé (mot de passe demandé) n'agit que si le cron de l'i
 - **Notifications** (`UpdateNotifier`, état `update_notices`) : une nouvelle version du Core ou d'un module est annoncée une fois ; le résultat d'une mise à jour du Core (réussie, échouée, à surveiller) l'est une fois s'il date de moins de 24 h ; chaque mise à jour automatique de module aussi. Envoi par `core.mail` à chaque administrateur (si l'e-mail est configuré) et aux canaux choisis dans le réglage (`NotificationChannels::send`, qui ne lève jamais). Badge « Update available » de la barre : prop partagée `adminUpdates` (`AvailableUpdates::summary()`, administrateurs seulement).
 
 La mise à jour assistée est validée localement (tests PHP sur un arbre temporaire, sans toucher au dépôt) ; elle n'est pas qualifiée sur cPanel/Apache/LiteSpeed réels.
+
+## Sauvegarde complète et restauration (ADR 023)
+
+```sh
+php artisan perysee:backup                      # storage/app/private/updates/archives/perysee-backup-AAAAMMJJ-HHMMSS-vX.Y.Z.zip
+php artisan perysee:backup --output=/chemin/hors-du-web/sauvegarde.zip --dump=php
+php artisan perysee:restore sauvegarde.zip      # demande confirmation ; --yes sans terminal
+```
+
+L'archive contient la base (tables des modules comprises), `storage/app/private` (hors `updates/`), les modules, le `.env` (`env`) et la clé d'application (`application-key`), avec un manifeste (version, migrations, SHA-256). **Elle vaut les accès à toute l'instance** : droits 0600, jamais sous `public/`, à copier hors du serveur et à garder privée. Les trois sauvegardes prises par les mises à jour sont indépendantes de ces archives.
+
+La restauration vérifie tout avant de toucher quoi que ce soit (sommes, version et schéma pas plus récents, série MariaDB, clé), passe en maintenance, supprime toutes les tables, importe le dump, remplace les fichiers privés et les modules, applique les migrations et rouvre. En cas d'échec après le début des changements, le site reste en maintenance : corriger, relancer la restauration, puis `php artisan up`. Elle ne sauvegarde pas l'état qu'elle remplace : lancer `perysee:backup` avant si l'instance a des données à garder. Ne restaurer que ses propres archives (elles contiennent du code de modules).
+
+**`.env`** : seule `APP_KEY` est reprise (les accès à la base du serveur de destination sont conservés). Pour reprendre d'autres réglages (`MAIL_*`, `PERYSEE_*`), comparer avec `unzip -p sauvegarde.zip env`, puis `php artisan config:cache`.
+
+### Sur un autre serveur (installation native)
+
+1. Installer Perysee à la même version ou plus récente, avec sa base.
+2. Copier l'archive hors de `public/`, puis `php artisan perysee:restore /chemin/sauvegarde.zip`.
+3. Vérifier `APP_URL` et le cron, puis se connecter avec les comptes de l'ancienne instance.
+
+### Docker
+
+Les commandes s'exécutent dans le conteneur, en `www-data` :
+
+```sh
+docker compose exec --user www-data app php artisan perysee:backup
+docker compose cp app:/var/www/perysee/storage/app/private/updates/archives/NOM.zip .
+# Restaurer :
+docker compose cp sauvegarde.zip app:/var/www/perysee/storage/app/private/updates/restaurer.zip
+docker compose exec app chown www-data:www-data storage/app/private/updates/restaurer.zip
+docker compose exec --user www-data app php artisan perysee:restore storage/app/private/updates/restaurer.zip
+```
+
+Sur un nouveau serveur, la clé vient du `.env` placé à côté de `compose.yaml` : la restauration s'arrête avant tout changement si elle diffère. Y mettre `APP_KEY=` suivi du contenu de `unzip -p sauvegarde.zip application-key`, lancer `docker compose up -d`, puis restaurer à nouveau.
+
+### Revenir en arrière après une mise à jour Docker
+
+`install.sh --upgrade` enregistre la base dans `<dossier>/backups/` (rien ne les supprime : retirer les anciennes à la main) avant de reconstruire. Pour revenir à la version précédente :
+
+```sh
+docker compose stop app scheduler
+docker compose exec -T mariadb sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot -e "DROP DATABASE \`$MARIADB_DATABASE\`; CREATE DATABASE \`$MARIADB_DATABASE\`"'
+gunzip -c backups/perysee-AAAAMMJJ-HHMMSS.sql.gz | docker compose exec -T mariadb sh -c 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb -u"$MARIADB_USER" "$MARIADB_DATABASE"'
+curl -fsSL https://get.perysee.com/releases/vX.Y.Z/install.sh | bash -s -- --mode docker --upgrade --target "$PWD"
+```
 
 ## Batch attribution, carte et démonstrations
 
