@@ -4,6 +4,18 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+### Corrigé
+
+- Des paramètres de campagne anormalement longs ne peuvent plus arrêter la consolidation des statistiques. Un événement que la base refuse est mis de côté, et les autres sont comptés.
+- Les événements bruts expirés sont supprimés au rythme où ils expirent : un site fréquenté n'est plus limité à 1 000 événements toutes les cinq minutes.
+- La suppression d'un gros site ne suspend plus le reste de la rétention pendant qu'elle se déroule, et ne peut plus laisser derrière elle des événements du site supprimé.
+- Les chiffres de performances web, de lecture, des robots d'IA et de visiteurs quotidiens expirent désormais avec la rétention des statistiques, même pour un site qui ne reçoit plus rien, et `perysee:purge stats` les inclut.
+- La consolidation, les purges, les rapports filtrés, le calcul des tunnels et la reconstruction des statistiques croisées lisent beaucoup moins la base, ce qui compte à mesure que l'historique grandit.
+
+### Modifié
+
+- La mise à jour ajoute des index à la base. Sur une grosse installation, elle prend plus de temps que d’habitude.
+
 ## [0.35.3] - 2027-01-02
 
 > Les écrans correspondent de nouveau à la maquette, et le tableau des campagnes tient sur un téléphone.

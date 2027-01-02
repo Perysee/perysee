@@ -4,6 +4,18 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+### Fixed
+
+- Unusually long campaign parameters can no longer stop the statistics from being consolidated. An event the database refuses is set aside, and the others are counted.
+- Expired raw events are deleted as fast as they expire: a busy site is no longer limited to 1,000 events every five minutes.
+- Deleting a large site no longer pauses the other data retention while it is in progress, and can no longer leave some of the deleted site's events behind.
+- Web vitals, reading, AI crawler and daily visitor figures now expire with the statistics retention even for a site that receives nothing any more, and `perysee:purge stats` includes them.
+- Consolidation, purges, filtered reports, funnel calculations and the reconstruction of cross-filter statistics read much less of the database, which matters as history grows.
+
+### Changed
+
+- The update adds database indexes. On a large installation it takes longer than usual.
+
 ## [0.35.3] - 2027-01-02
 
 > The screens match the design again, and the campaigns table fits a phone.
