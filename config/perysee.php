@@ -84,9 +84,13 @@ return [
     'order_dedup_days' => (int) env('PERYSEE_ORDER_DEDUP_DAYS', 30),
     // A site that has received events but none for this many days is flagged as silent.
     'silent_site_days' => (int) env('PERYSEE_SILENT_SITE_DAYS', 3),
-    // The collector (/api/collect) accepts this many events from one address for one site in `decay_seconds`.
+    // The collector (/api/collect) accepts this many events from one address for one site in `decay_seconds`. Vitals and
+    // pixels have the same limit, counted apart. Raise it when many visitors share one address (an office, a school).
     'collect' => [
-        'rate_limit' => ['max_attempts' => 120, 'decay_seconds' => 60],
+        'rate_limit' => [
+            'max_attempts' => max(1, (int) env('PERYSEE_COLLECT_RATE_LIMIT', 120)),
+            'decay_seconds' => max(1, (int) env('PERYSEE_COLLECT_RATE_SECONDS', 60)),
+        ],
     ],
     // Short cache of the costly reports, made stale by every aggregation of the site (App\Analytics\Reporting\ReportCache).
     'report_cache' => ['enabled' => (bool) env('PERYSEE_REPORT_CACHE', true), 'ttl' => 900],
