@@ -190,4 +190,27 @@ class CollectionSiteCacheTest extends TestCase
 
         $this->assertNull(Cache::get('perysee.visitor-salt.2026-10-24'));
     }
+
+    public function test_an_empty_salt_in_the_cache_is_not_used(): void
+    {
+        $this->site->update(['track_visitors' => true]);
+        Cache::put('perysee.visitor-salt.'.now($this->site->timezone)->toDateString(), '', 3600);
+
+        $this->collect()->assertNoContent();
+
+        $this->assertSame(64, strlen((string) Cache::get('perysee.visitor-salt.'.now($this->site->timezone)->toDateString())));
+    }
+
+    public function test_a_hit_fails_rather_than_hash_with_an_empty_salt(): void
+    {
+        $this->site->update(['track_visitors' => true]);
+        $date = now($this->site->timezone)->toDateString();
+        DB::table('visitor_salts')->insert(['stat_date' => $date, 'salt' => '']);
+
+        $this->collect()->assertStatus(503);
+
+        $this->assertNull(Cache::get('perysee.visitor-salt.'.$date));
+        $this->assertDatabaseCount('visitor_seen', 0);
+        $this->assertDatabaseCount('events', 0);
+    }
 }
