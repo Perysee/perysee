@@ -28,6 +28,8 @@ The administrator is created with a password you type (hidden prompt) or a gener
 
 **Without a terminal**: download `https://get.perysee.com/perysee.zip`, extract `perysee/` outside the web root, point the domain at `perysee/public/` and open `/install`. The secret is in `storage/app/private/installation/secret`.
 
+**Backup and restore**: `php artisan perysee:backup` writes one archive with the database, the modules, the private files, the environment file and the application key; keep it private, off the server. `php artisan perysee:restore <archive>` replaces an instance with it, on the same server or another one, after verifying it (in Docker, run both with `docker compose exec --user www-data app …`). A Docker upgrade saves the database to `<folder>/backups/` first. The steps are in [DEVELOPMENT.md](DEVELOPMENT.md#sauvegarde-complète-et-restauration-adr-023).
+
 **Hosting**: HTTPS, the domain root on `public/`, the application folder, `storage/` and `bootstrap/cache/` writable (never `0777`), and the cron `* * * * * cd FOLDER && php artisan schedule:run`. No Node, no Composer, no Redis, no permanent worker.
 
 ## Features
