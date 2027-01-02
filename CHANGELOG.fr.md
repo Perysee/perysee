@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Les écrans correspondent de nouveau à la maquette, et le tableau des campagnes tient sur un téléphone.
+
 ### Corrigé
 
 - Sur téléphone, le tableau des campagnes tient de nouveau dans l'écran : les colonnes d'objectif et d'évolution étaient coupées.

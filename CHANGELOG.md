@@ -4,6 +4,8 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+> The screens match the design again, and the campaigns table fits a phone.
+
 ### Fixed
 
 - On a phone, the campaigns table fits the screen again: the goal and change columns were cut off.
