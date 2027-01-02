@@ -34,6 +34,9 @@ class SiteTeam
             }
             $website->members()->updateExistingPivot($member->id, ['role' => $role]);
             $website->forgetRoles();
+            if (! SiteRole::from($role)->can('manageMembers')) {
+                $this->revokeInvitationsOf($website, $member);
+            }
         });
     }
 
@@ -53,6 +56,13 @@ class SiteTeam
         $this->ensureAnotherOwner($website, $member);
         $website->members()->detach($member->id);
         $website->forgetRoles();
+        $this->revokeInvitationsOf($website, $member);
+    }
+
+    /** The invitations a member sent do not outlive their right to invite. */
+    private function revokeInvitationsOf(Website $website, User $member): void
+    {
+        $website->invitations()->pending()->where('invited_by', $member->id)->update(['revoked_at' => now('UTC')]);
     }
 
     private function locked(Website $website, ?User $actor, User $member, \Closure $change): void

@@ -43,7 +43,7 @@ final class PhpDump implements DumpMethod
         return in_array(DB::getDriverName(), ['mariadb', 'mysql', 'sqlite'], true);
     }
 
-    public function dump(string $path): void
+    public function dump(string $path, ?array $tables = null): void
     {
         $output = fopen($path, 'wb');
         if ($output === false) {
@@ -56,20 +56,35 @@ final class PhpDump implements DumpMethod
             if ($maria) {
                 $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
             }
-            fwrite($output, '-- Perysee database dump, '.now('UTC')->toIso8601String()."\n");
-            fwrite($output, $maria ? "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n" : "PRAGMA foreign_keys=OFF;\n\n");
-            foreach ($this->tables($maria) as $table) {
-                $quoted = $this->identifier($table);
-                fwrite($output, "DROP TABLE IF EXISTS {$quoted};\n".$this->create($table, $maria).";\n");
-                $this->rows($output, $table, $quoted, $pdo);
-                fwrite($output, "\n");
+            $this->write($output, '-- Perysee database dump, '.now('UTC')->toIso8601String()."\n");
+            $this->write($output, $maria ? "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n" : "PRAGMA foreign_keys=OFF;\n\n");
+            // One transaction, so every table is read as it was at the same instant while the instance collects.
+            DB::transaction(function () use ($output, $maria, $pdo, $tables): void {
+                foreach ($tables === null ? $this->tables($maria) : array_intersect($this->tables($maria), $tables) as $table) {
+                    $quoted = $this->identifier($table);
+                    $this->write($output, "DROP TABLE IF EXISTS {$quoted};\n".$this->create($table, $maria).";\n");
+                    $this->rows($output, $table, $quoted, $pdo);
+                    $this->write($output, "\n");
+                }
+            });
+            $this->write($output, $maria ? "SET FOREIGN_KEY_CHECKS=1;\n" : "PRAGMA foreign_keys=ON;\n");
+            $this->write($output, CompleteDump::MARKER.' on '.now('UTC')->toDateTimeString()."\n");
+            if (! fflush($output)) {
+                throw new UpdateException('Could not write the database dump: check the free disk space.');
             }
-            fwrite($output, $maria ? "SET FOREIGN_KEY_CHECKS=1;\n" : "PRAGMA foreign_keys=ON;\n");
         } finally {
             fclose($output);
             if ($maria) {
                 $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
             }
+        }
+    }
+
+    /** @param  resource  $output */
+    private function write($output, string $text): void
+    {
+        if (@fwrite($output, $text) !== strlen($text)) {
+            throw new UpdateException('Could not write the database dump: check the free disk space.');
         }
     }
 
@@ -108,12 +123,12 @@ final class PhpDump implements DumpMethod
             $columns ??= implode(', ', array_map($this->identifier(...), array_keys($row)));
             $group[] = '('.implode(', ', array_map(fn (mixed $value): string => $this->literal($value, $pdo), array_values($row))).')';
             if (count($group) === self::ROWS_PER_INSERT) {
-                fwrite($output, "INSERT INTO {$quoted} ({$columns}) VALUES\n".implode(",\n", $group).";\n");
+                $this->write($output, "INSERT INTO {$quoted} ({$columns}) VALUES\n".implode(",\n", $group).";\n");
                 $group = [];
             }
         }
         if ($group !== []) {
-            fwrite($output, "INSERT INTO {$quoted} ({$columns}) VALUES\n".implode(",\n", $group).";\n");
+            $this->write($output, "INSERT INTO {$quoted} ({$columns}) VALUES\n".implode(",\n", $group).";\n");
         }
     }
 
@@ -127,8 +142,12 @@ final class PhpDump implements DumpMethod
         if ($value === null) {
             return 'NULL';
         }
-        if (is_int($value) || is_float($value)) {
+        if (is_int($value)) {
             return (string) $value;
+        }
+        if (is_float($value)) {
+            // Every digit: a cast to string would keep 14 of them only.
+            return var_export($value, true);
         }
         $value = (string) $value;
         // Bytes that are not text (hashes, packed values) are written in hexadecimal so no encoding can alter them.

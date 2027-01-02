@@ -21,7 +21,6 @@ use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 class Segments
 {
@@ -190,11 +189,10 @@ class Segments
             }
             DB::table($table)->insertOrIgnore($identity + $dimensions + ['stat_date' => $local->toDateString(), 'dimensions' => $json]);
             $query = DB::table($table)->where($identity)->where('dimensions', $json);
-            if ($delta < 0 && (int) (clone $query)->value($metric) < -$delta) {
-                throw new RuntimeException('Segment session attribution cannot move outside retained statistics.');
-            }
-            if ($query->increment($metric, $delta) !== 1) {
-                throw new RuntimeException('Segment identity collision.');
+            // Nothing to take back from a counter that is gone (see flushCounters).
+            $change = $delta < 0 ? max($delta, -(int) (clone $query)->value($metric)) : $delta;
+            if ($change !== 0 && $query->increment($metric, $change) !== 1) {
+                throw new RefusedCounters('Segment identity collision.');
             }
         }
     }
@@ -206,8 +204,11 @@ class Segments
     {
         $existing = [];
         $sites = array_values(array_unique(array_column(array_column($rows, 'identity'), 'website_id')));
+        $buckets = array_values(array_unique(array_column(array_column($rows, 'identity'), 'bucket_start')));
         foreach (array_chunk(array_values(array_unique(array_column(array_column($rows, 'identity'), 'segment_hash'))), 500) as $hashes) {
-            foreach (DB::table($table)->whereIn('website_id', $sites)->whereIn('segment_hash', $hashes)->get() as $row) {
+            // The whole primary key: without the buckets, every batch would read the site's entire history.
+            foreach (DB::table($table)->whereIn('website_id', $sites)->whereIn('bucket_start', $buckets)->whereIn('segment_hash', $hashes)
+                ->get(['website_id', 'bucket_start', 'segment_hash', 'dimensions', ...self::METRICS]) as $row) {
                 $existing[implode('|', [$row->website_id, $row->bucket_start, $row->segment_hash])] = $row;
             }
         }
@@ -215,17 +216,22 @@ class Segments
         foreach ($rows as $key => $row) {
             $current = $existing[$key] ?? null;
             if ($current && $current->dimensions !== $row['json']) {
-                throw new RuntimeException('Segment identity collision.');
+                throw new RefusedCounters('Segment identity collision.');
+            }
+            // A start can only be taken back from a counter that is still there: one that expired, or that was counted
+            // under another value, is left alone rather than stopping the consolidation, the purge or the rebuild.
+            foreach ($row['metrics'] as $metric => $delta) {
+                if ($delta < 0) {
+                    $row['metrics'][$metric] = max($delta, -(int) ($current->{$metric} ?? 0));
+                }
+            }
+            if (array_filter($row['metrics']) === []) {
+                continue;
             }
             if (min($row['metrics']) >= 0) {
                 $additions[] = $row['insert'] + $row['metrics'];
 
                 continue;
-            }
-            foreach ($row['metrics'] as $metric => $delta) {
-                if ($delta < 0 && (int) ($current->{$metric} ?? 0) < -$delta) {
-                    throw new RuntimeException('Segment session attribution cannot move outside retained statistics.');
-                }
             }
             DB::table($table)->insertOrIgnore($row['insert']);
             DB::table($table)->where($row['identity'])->incrementEach(array_filter($row['metrics']));
@@ -237,15 +243,16 @@ class Segments
     }
 
     /**
-     * Rebuilds the segments of processed events that were never ingested. Once a run leaves nothing pending, the
-     * highest event id it covered is remembered: the aggregator ingests every later event itself, so a scan
-     * is only repeated when newer events exist, and then only over them.
+     * Rebuilds the segments of processed events that were never ingested, in id order. Each run remembers the highest
+     * event id it covered and the next one starts after it, so that a long rebuild reads each event once: the
+     * aggregator ingests every later event itself, and the earlier ones it had not processed yet.
      */
     public function rebuild(int $limit = 500): int
     {
         $state = app(InstanceHealth::class)->get('segments_rebuild');
-        $through = ($state['pending'] ?? null) === 0 ? (int) ($state['through'] ?? 0) : 0;
-        if ($through > 0 && (int) DB::table('events')->max('id') <= $through) {
+        $previous = (int) ($state['pending'] ?? 0);
+        $through = (int) ($state['through'] ?? 0);
+        if (($state['pending'] ?? null) === 0 && $through > 0 && (int) DB::table('events')->max('id') <= $through) {
             return 0;
         }
         $maria = in_array(DB::getDriverName(), ['mariadb', 'mysql'], true);
@@ -254,10 +261,10 @@ class Segments
             return 0;
         }
         try {
-            return DB::transaction(function () use ($limit, $through): int {
+            return DB::transaction(function () use ($limit, $through, $previous): int {
                 $latest = (int) DB::table('events')->max('id');
-                $missing = fn () => DB::table('events')->where('id', '>', $through)->where('processed_at', '>', Quarantine::MARK)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'));
-                $rows = $missing()->orderBy('id')->limit($limit)->get();
+                $missing = fn (int $after) => DB::table('events')->where('id', '>', $after)->where('processed_at', '>', Quarantine::MARK)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('segment_events')->whereColumn('event_id', 'events.id'));
+                $rows = $missing($through)->orderBy('id')->limit($limit)->get();
                 $sites = DB::table('websites')->whereIn('id', $rows->pluck('website_id')->unique())->whereNull('deleting_at')->get()->keyBy('id');
                 app(ReportCache::class)->bump($sites->keys());
                 $this->begin($rows);
@@ -267,9 +274,15 @@ class Segments
                     }
                 }
                 $this->flush();
-                $pending = $rows->count() < $limit ? 0 : $missing()->count();
-                app(InstanceHealth::class)->put('segments_rebuild', ['at' => now('UTC')->toIso8601String(), 'processed' => $rows->count(), 'pending' => $pending, 'through' => $pending === 0 ? $latest : 0]);
-                if ($pending === 0 && $rows->isNotEmpty()) {
+                $covered = $rows->count() < $limit ? $latest : (int) $rows->last()->id;
+                // Counted once, then counted down: counting what is left at every run would read it all again.
+                $pending = match (true) {
+                    $rows->count() < $limit => 0,
+                    $previous > $rows->count() => $previous - $rows->count(),
+                    default => $missing($covered)->count(),
+                };
+                app(InstanceHealth::class)->put('segments_rebuild', ['at' => now('UTC')->toIso8601String(), 'processed' => $rows->count(), 'pending' => $pending, 'through' => $pending === 0 ? $latest : $covered]);
+                if ($pending === 0 && ($rows->isNotEmpty() || $previous > 0)) {
                     // The rebuild is over: counters of past events now exist that did not before (in the transaction, so a replay leaves one entry).
                     app(ContinuityLog::class)->record('rebuild', null, ContinuityLog::NOTE, 'segments', ['target' => 'segments', 'through' => $latest], now('UTC')->toDateString());
                 }

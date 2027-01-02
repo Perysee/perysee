@@ -105,6 +105,10 @@ class EventValuePurgeTest extends TestCase
 
         $this->artisan('perysee:prune-event-values')->assertSuccessful();
 
+        // The first run of a day also destroys the visitor salts and fingerprints that are over.
+        $this->assertLessThanOrEqual(6, count($queries), implode(' | ', $queries));
+        $queries = [];
+        $this->artisan('perysee:prune-event-values')->assertSuccessful();
         $this->assertLessThanOrEqual(4, count($queries), implode(' | ', $queries));
         $queries = [];
         $this->artisan('perysee:maintenance')->assertSuccessful();

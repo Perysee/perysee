@@ -4,6 +4,40 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+## [0.35.4] - 2027-01-02
+
+> Sauvegarde et restauration complètes, collecte et rapports plus fiables.
+
+### Ajouté
+
+- Le nombre d'événements qu'une adresse peut envoyer par site se règle avec `PERYSEE_COLLECT_RATE_LIMIT` (120 par défaut) et `PERYSEE_COLLECT_RATE_SECONDS` (60 par défaut).
+- La vérification de l'installation indique quand des requêtes sont écartées parce qu'elles viennent d'un robot.
+- `php artisan perysee:backup` écrit une archive unique avec la base, les tables des modules, les fichiers privés, les modules, le fichier d'environnement et la clé d'application, lisible par son seul propriétaire. Les tables d'une autre application partageant la base ne sont ni sauvegardées ni touchées.
+- `php artisan perysee:restore <archive>` remet cette archive en place, sur le même serveur ou un autre : les sommes de contrôle, la version, la série MariaDB et la clé d'application sont vérifiées d'abord, une archive d'un Perysee plus récent est refusée et une confirmation est demandée.
+
+### Modifié
+
+- Les robots, les navigateurs sans interface et les requêtes sans nom de navigateur ne sont plus comptés par le collecteur ni par les Web Vitals, comme c'était déjà le cas pour les pixels et les visiteurs du jour. Le nombre de pages vues peut baisser. Les téléphones Cubot sont comptés. Les compteurs des robots d'IA ne changent pas.
+- Traceur 1.7.0 : les navigateurs automatisés n'envoient rien, et les événements sont renvoyés après une réponse 500, 502 ou 504.
+- Un appel ne relit plus le site ni le sel du jour dans la base quand le cache est un cache fichier, Redis ou Memcached. Une modification faite directement dans la base est prise en compte en cinq minutes au plus.
+- Les sels et empreintes des jours passés ne sont plus détruits que par le planificateur : gardez la tâche cron active.
+- `install.sh --mode docker --upgrade` enregistre la base dans `<dossier>/backups/` avant de reconstruire, et s'arrête si cela échoue.
+- Une mise à jour est refusée avant tout changement quand la nouvelle version ne prend pas en charge la version de MariaDB du serveur.
+- Perysee est testé sur chaque couple PHP 8.3 ou 8.4 avec MariaDB 10.11, 11.4 ou 11.8, et toujours sur PHP 8.5.
+- La mise à jour ajoute des index à la base. Sur une grosse installation, elle prend plus de temps que d’habitude.
+
+### Corrigé
+
+- Une invitation à un site n'est désormais acceptée que tant que la personne qui l'a envoyée peut encore gérer les membres du site. Retirer ou rétrograder un membre, ou son départ, révoque les invitations qu'il a envoyées ; renvoyer une invitation en fait celle de la personne qui la renvoie.
+- Un même envoi qui arrive deux fois au même instant n'est enregistré qu'une fois.
+- Un événement envoyé en retard compte son visiteur le jour où il a eu lieu.
+- Le dump PHP de la base lit désormais toutes les tables au même instant et n'arrondit plus les nombres décimaux à 14 chiffres.
+- Des paramètres de campagne anormalement longs ne peuvent plus arrêter la consolidation des statistiques. Un événement que la base refuse est mis de côté, et les autres sont comptés.
+- Les événements bruts expirés sont supprimés au rythme où ils expirent : un site fréquenté n'est plus limité à 1 000 événements toutes les cinq minutes.
+- La suppression d'un gros site ne suspend plus le reste de la rétention pendant qu'elle se déroule, et ne peut plus laisser derrière elle des événements du site supprimé.
+- Les chiffres de performances web, de lecture, des robots d'IA et de visiteurs quotidiens expirent désormais avec la rétention des statistiques, même pour un site qui ne reçoit plus rien, et `perysee:purge stats` les inclut.
+- La consolidation, les purges, les rapports filtrés, le calcul des tunnels et la reconstruction des statistiques croisées lisent beaucoup moins la base, ce qui compte à mesure que l'historique grandit.
+
 ## [0.35.3] - 2027-01-02
 
 > Les écrans correspondent de nouveau à la maquette, et le tableau des campagnes tient sur un téléphone.

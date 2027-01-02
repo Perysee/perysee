@@ -4,6 +4,40 @@ All notable changes to Perysee Core, written for the people who run it. Each rel
 
 ## [Unreleased]
 
+## [0.35.4] - 2027-01-02
+
+> Full backup and restore, more reliable collection and reports.
+
+### Added
+
+- The number of events one address may send per site can be set with `PERYSEE_COLLECT_RATE_LIMIT` (120 by default) and `PERYSEE_COLLECT_RATE_SECONDS` (60 by default).
+- The installation check says when requests are left out because they come from a robot.
+- `php artisan perysee:backup` writes one archive with the database, the module tables, the private files, the modules, the environment file and the application key, readable by its owner only. Tables of another application sharing the database are neither saved nor touched.
+- `php artisan perysee:restore <archive>` puts such an archive back, on the same server or another one: checksums, version, MariaDB series and application key are verified first, an archive of a newer Perysee is refused, and a confirmation is required.
+
+### Changed
+
+- Robots, headless browsers and requests without a browser name are no longer counted by the collector and the Web Vitals, as pixels and daily visitors already did. Page view figures can go down. Cubot phones are counted. AI crawler counts are unchanged.
+- Tracker 1.7.0: automated browsers send nothing, and events are sent again after a 500, 502 or 504 answer.
+- A hit no longer reads the site or the day's visitor salt from the database when the cache is a file, Redis or Memcached cache. A change made directly in the database is seen within five minutes.
+- The salts and fingerprints of past days are now destroyed by the scheduler only: keep the cron running.
+- `install.sh --mode docker --upgrade` saves the database to `<folder>/backups/` before it rebuilds, and stops if that fails.
+- An update is refused before anything changes when the new release does not support the MariaDB version of the server.
+- Perysee is tested on every pair of PHP 8.3 and 8.4 with MariaDB 10.11, 11.4 and 11.8, and still on PHP 8.5.
+- The update adds database indexes. On a large installation it takes longer than usual.
+
+### Fixed
+
+- A site invitation is now accepted only while the person who sent it may still manage the members of the site. Removing or demoting a member, or their leaving, revokes the invitations they sent; sending one again makes it the sender's.
+- The same send arriving twice at the same moment is stored once.
+- An event sent late counts its visitor on the day it happened.
+- The PHP database dump now reads all tables as they were at the same instant, and no longer rounds decimal numbers to 14 digits.
+- Unusually long campaign parameters can no longer stop the statistics from being consolidated. An event the database refuses is set aside, and the others are counted.
+- Expired raw events are deleted as fast as they expire: a busy site is no longer limited to 1,000 events every five minutes.
+- Deleting a large site no longer pauses the other data retention while it is in progress, and can no longer leave some of the deleted site's events behind.
+- Web vitals, reading, AI crawler and daily visitor figures now expire with the statistics retention even for a site that receives nothing any more, and `perysee:purge stats` includes them.
+- Consolidation, purges, filtered reports, funnel calculations and the reconstruction of cross-filter statistics read much less of the database, which matters as history grows.
+
 ## [0.35.3] - 2027-01-02
 
 > The screens match the design again, and the campaigns table fits a phone.

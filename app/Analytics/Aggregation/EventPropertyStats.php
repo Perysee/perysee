@@ -14,7 +14,6 @@
 namespace App\Analytics\Aggregation;
 
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 /**
  * Counts the properties of named events per day, with the number of distinct names, keys and values bounded so
@@ -131,7 +130,7 @@ class EventPropertyStats
             }
             $identity = $slot.'|'.$hash;
             if (isset($stored[$identity]) && $stored[$identity] !== $value) {
-                throw new RuntimeException('Property identity collision.');
+                throw new RefusedCounters('Property identity collision.');
             }
             $rows[$identity] ??= ['website_id' => $site, 'stat_date' => $date, 'event_name' => $name, 'prop_key' => $key, 'value_hash' => $hash, 'prop_value' => $value, 'metric_count' => 0, 'value_sum' => 0, 'valued_count' => 0];
             $rows[$identity]['metric_count']++;

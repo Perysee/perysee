@@ -53,6 +53,9 @@ class SiteInvitationController extends Controller
         abort_if(RateLimiter::tooManyAttempts($key, 1), 429, 'This invitation was just sent. Try again in a minute.');
         RateLimiter::hit($key, 60);
 
+        // Whoever sends it again now answers for it.
+        $invitation->invited_by = $request->user()->id;
+
         return $this->delivered($website, $invitation, $invitation->rotate());
     }
 

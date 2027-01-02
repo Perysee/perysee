@@ -48,6 +48,8 @@ class MaintainAnalytics extends Command
             $site = DB::table('websites')->whereNotNull('deleting_at')->orderBy('id')->first();
             if ($site) {
                 $remaining = $limit;
+                // Whether rows of the site may be left: the purges below run either way.
+                $left = false;
                 foreach (SiteTables::KEYS as $table => $keys) {
                     $query = DB::table($table)->where('website_id', $site->id);
                     foreach ($keys as $key) {
@@ -58,17 +60,22 @@ class MaintainAnalytics extends Command
                         continue;
                     }
                     if ($remaining === 0) {
-                        return self::SUCCESS;
+                        $left = true;
+                        break;
                     }
                     KeyedDelete::rows($table, $keys, $rows, $site->id);
+                    // A batch that filled the limit may have left rows of this table behind.
+                    $left = $left || $rows->count() >= $remaining;
                     $remaining -= $rows->count();
                 }
-                DB::transaction(function () use ($site): void {
-                    DB::table('websites')->where('id', $site->id)->lockForUpdate()->first();
-                    DB::table('site_members')->where('website_id', $site->id)->delete();
-                    DB::table('analytics_state')->whereIn('name', ['aggregate_site:'.$site->id, 'platform:'.$site->id])->delete();
-                    DB::table('websites')->where('id', $site->id)->delete();
-                });
+                if (! $left) {
+                    DB::transaction(function () use ($site): void {
+                        DB::table('websites')->where('id', $site->id)->lockForUpdate()->first();
+                        DB::table('site_members')->where('website_id', $site->id)->delete();
+                        DB::table('analytics_state')->whereIn('name', ['aggregate_site:'.$site->id, 'platform:'.$site->id])->delete();
+                        DB::table('websites')->where('id', $site->id)->delete();
+                    });
+                }
             }
             // Conservative UTC cutoff keeps every site's current local retention day intact; pending work can still move
             // session counters in historical buckets, so the purge waits for it (RetentionPurge).

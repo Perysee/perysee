@@ -13,9 +13,11 @@
 
 namespace App\Analytics\Aggregation;
 
+use App\Analytics\Ingestion\Dimensions;
 use App\Analytics\InstanceHealth;
 use App\Analytics\Reporting\ReportCache;
 use App\Modules\Events\PassEvents;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +37,9 @@ class Aggregator
     /** @var list<array{site: int, goal: int, version: int, count: int}> Conversions of the batch being written; only a committed batch is announced to modules. */
     private array $batchConversions = [];
 
+    /** The oldest event of the batch being written. */
+    private ?int $batchHead = null;
+
     public function run(int $batch = 500, int $budgetSeconds = 15, ?array $siteIds = null): int
     {
         if ($batch < 1 || $batch > 1000 || $budgetSeconds < 1 || $budgetSeconds > 300) {
@@ -52,10 +57,31 @@ class Aggregator
         $pass = new PassEvents;
         $completed = false;
         $setAside = 0;
+        // Reduced while looking for the event whose counters the database refuses.
+        $size = $batch;
         try {
             do {
                 try {
-                    $processed = DB::transaction(fn (): int => $this->batch($batch), 3);
+                    $processed = DB::transaction(fn (): int => $this->batch($size), 3);
+                } catch (QueryException|RefusedCounters $exception) {
+                    // The grouped writes come after the events are read one by one, so a refused value names no event:
+                    // the batch is halved until it holds one, and that one is set aside.
+                    if (($exception instanceof QueryException && ! $this->refusedData($exception)) || $this->batchHead === null) {
+                        throw $exception;
+                    }
+                    if ($size > 1) {
+                        $size = intdiv($size, 2);
+                    } else {
+                        if (++$setAside > self::QUARANTINE_PER_PASS) {
+                            throw $exception;
+                        }
+                        app(Quarantine::class)->add($this->batchHead);
+                        report($exception);
+                        $size = $batch;
+                    }
+                    $processed = -1;
+
+                    continue;
                 } catch (UnreadableEvent $exception) {
                     if (++$setAside > self::QUARANTINE_PER_PASS) {
                         throw $exception->getPrevious();
@@ -69,7 +95,8 @@ class Aggregator
                 }
                 $count += $processed;
                 $pass->committed($this->batchConversions);
-            } while ($processed !== 0 && hrtime(true) < $deadline);
+                // A search under way is finished even past the budget: the next pass would start it again.
+            } while ($processed !== 0 && (hrtime(true) < $deadline || $size < $batch));
             app(InstanceHealth::class)->put('aggregate_success', now('UTC')->toIso8601String());
             app(InstanceHealth::class)->put('aggregate_error', null);
             $completed = true;
@@ -99,9 +126,18 @@ class Aggregator
         }
     }
 
+    /** Whether the database refused a value itself (too long, out of range, not valid text), not the statement. */
+    private function refusedData(QueryException $exception): bool
+    {
+        [$state, $code] = [(string) ($exception->errorInfo[0] ?? ''), (int) ($exception->errorInfo[1] ?? 0)];
+
+        return str_starts_with($state, '22') || ($state === 'HY000' && $code === 1366);
+    }
+
     private function batch(int $limit): int
     {
         $this->batchConversions = [];
+        $this->batchHead = null;
         if ($this->lock && (int) DB::selectOne('SELECT IS_USED_LOCK(?) = CONNECTION_ID() AS owned', [$this->lock])->owned !== 1) {
             throw new RuntimeException('Aggregation database lock was lost.');
         }
@@ -114,6 +150,7 @@ class Aggregator
         if ($events->isEmpty()) {
             return 0;
         }
+        $this->batchHead = (int) $events->first()->id;
         $sites = DB::table('websites')->whereIn('id', $events->pluck('website_id')->unique())->get()->keyBy('id');
         $daily = $hourly = $sessionDeltas = [];
         $dimensions = new DimensionCounters;
@@ -168,8 +205,8 @@ class Aggregator
                     }
                     if ($event->dimensions_available) {
                         $values += ['source' => $event->source_value ?? ($event->referrer_host ?: 'Direct'), 'device' => $event->device_type ?: 'unknown'];
-                        if ($event->utm_campaign || $event->utm_source || $event->utm_medium) {
-                            $values['campaign'] = json_encode(['source' => $event->utm_source, 'medium' => $event->utm_medium, 'campaign' => $event->utm_campaign], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                        if (($campaign = Dimensions::campaign($event->utm_source, $event->utm_medium, $event->utm_campaign)) !== null) {
+                            $values['campaign'] = $campaign;
                         }
                     }
                 } else {
@@ -239,7 +276,7 @@ class Aggregator
             foreach (['stats_daily' => ['stat_date', $delta['date']], 'stats_hourly' => ['bucket_start', $delta['hour']]] as $table => [$column, $bucket]) {
                 $query = DB::table($table)->where('website_id', $delta['site'])->where($column, $bucket);
                 if ($delta['count'] < 0 && (int) (clone $query)->value('sessions') < -$delta['count']) {
-                    throw new RuntimeException('Cannot reposition a session outside the retained statistics.');
+                    throw new RefusedCounters('Cannot reposition a session outside the retained statistics.');
                 }
                 $query->increment('sessions', $delta['count']);
             }

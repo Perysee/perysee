@@ -39,7 +39,7 @@ final class RetentionPurge
     /** The tables of each target, in the order they are emptied. */
     public const TARGETS = [
         'events' => ['events', 'goal_sessions'],
-        'stats' => ['stats_daily', 'stats_hourly', 'stats_dimension_daily', 'stats_goal_daily', 'pixel_daily'],
+        'stats' => ['stats_daily', 'stats_hourly', 'stats_dimension_daily', 'stats_goal_daily', 'pixel_daily', 'stats_vital_daily', 'stats_reading_daily', 'stats_crawler_daily', 'stats_visitor_daily'],
         'segments' => ['stats_segment_daily', 'stats_segment_hourly'],
         'sessions' => ['measured_sessions', 'segment_sessions'],
         'share-links' => ['share_links'],
@@ -70,13 +70,26 @@ final class RetentionPurge
      */
     public function pending(string|array $target, Carbon $cutoff): bool
     {
+        return $this->due(self::tables($target), $cutoff) !== [];
+    }
+
+    /**
+     * The tables that have at least one row older than the cutoff, in one read.
+     *
+     * @param  list<string>  $tables
+     * @return list<string> In the order given.
+     */
+    private function due(array $tables, Carbon $cutoff): array
+    {
         $union = null;
-        foreach (self::tables($target) as $table) {
-            $query = $this->expired($table, $cutoff)->selectRaw('1 AS found')->limit(1);
+        foreach ($tables as $table) {
+            // The name is one of self::TARGETS, never an input.
+            $query = $this->expired($table, $cutoff)->selectRaw("'{$table}' AS name")->limit(1);
             $union = $union === null ? $query : $union->unionAll($query);
         }
+        $found = $union === null ? [] : DB::query()->fromSub($union, 'due')->pluck('name')->all();
 
-        return $union !== null && DB::query()->fromSub($union, 'due')->exists();
+        return array_values(array_intersect($tables, $found));
     }
 
     /**
@@ -120,21 +133,24 @@ final class RetentionPurge
      * Deletes what is older than the cutoff, at most $maxBatches batches of $limit rows per table.
      *
      * @param  string|list<string>  $target
+     * @param  ?float  $deadline  When set, no further batch starts once microtime(true) has passed it; each table gets at least one.
      * @param  bool  $noteExpiry  Leave a note in the continuity log when rows were deleted (the automatic purges; an operator's purge writes its own entry)
      * @return array<string, int> Rows deleted by table; empty when the guard holds the target back.
      */
-    public function purge(string|array $target, Carbon $cutoff, int $limit, int $maxBatches, bool $noteExpiry = false): array
+    public function purge(string|array $target, Carbon $cutoff, int $limit, int $maxBatches, bool $noteExpiry = false, ?float $deadline = null): array
     {
         if ($this->blocked($target, $cutoff)) {
             return [];
         }
-        $deleted = [];
-        foreach (self::tables($target) as $table) {
-            $deleted[$table] = 0;
+        $tables = array_values(self::tables($target));
+        $deleted = array_fill_keys($tables, 0);
+        // One read for the usual case of nothing to delete, instead of one per table.
+        foreach (count($tables) > 1 ? $this->due($tables, $cutoff) : $tables as $table) {
             for ($batch = 0; $batch < $maxBatches; $batch++) {
                 $removed = $table === 'events' ? $this->eventsBatch($cutoff, $limit) : $this->tableBatch($table, $cutoff, $limit);
                 $deleted[$table] += $removed;
-                if ($removed === 0) {
+                // A short batch was the last one.
+                if ($removed < $limit || ($deadline !== null && microtime(true) >= $deadline)) {
                     break;
                 }
             }

@@ -13,6 +13,7 @@
 
 namespace App\Analytics\Reporting;
 
+use App\Analytics\Ingestion\Dimensions;
 use App\Analytics\Ingestion\Sources;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -62,7 +63,7 @@ class Filters
 
         return ['path' => $event->path, 'country' => $event->geo_available ? ($event->country_code ?: 'Unknown') : null,
             'source' => $source, 'provider' => $provider,
-            'campaign' => $event->dimensions_available && ($event->utm_campaign || $event->utm_source || $event->utm_medium) ? json_encode(['source' => $event->utm_source, 'medium' => $event->utm_medium, 'campaign' => $event->utm_campaign], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null,
+            'campaign' => $event->dimensions_available ? Dimensions::campaign($event->utm_source, $event->utm_medium, $event->utm_campaign) : null,
             'device' => $event->dimensions_available ? ($event->device_type ?: 'unknown') : null,
             'device_brand' => $event->device_brand, 'browser' => $event->browser_name,
             'event' => $event->event_type === 2 ? ($event->event_name ?: 'unknown') : null];
