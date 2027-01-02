@@ -148,7 +148,7 @@ class TrackingController extends Controller
                     'session_key' => $site->tracking_mode === 'sessions' ? hash_hmac('sha256', $site->public_id.':'.$data['session'], config('app.key')) : null,
                 ], app(Dimensions::class)->values($data, $request, $site), app(Geolocation::class)->lookup($request->ip() ?? ''), $prepared['columns']));
                 if ($site->track_visitors && $data['type'] !== 'event') {
-                    app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent());
+                    app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent(), $received);
                 }
             }, 3);
             $held = [];
@@ -340,8 +340,9 @@ class TrackingController extends Controller
                     if ($rows !== []) {
                         DB::table('events')->insert($rows);
                     }
-                    if ($site->track_visitors && in_array(1, array_column($rows, 'event_type'), true)) {
-                        app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent());
+                    $views = array_column(array_filter($rows, fn (array $row): bool => $row['event_type'] === 1), 'received_at');
+                    if ($site->track_visitors && $views !== []) {
+                        app(VisitorCounter::class)->record($site, $request->ip() ?? '', (string) $request->userAgent(), ...$views);
                     }
                     $stored = count($rows);
                 }, 3);

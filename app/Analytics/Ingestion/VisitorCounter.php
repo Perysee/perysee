@@ -16,6 +16,7 @@ namespace App\Analytics\Ingestion;
 use App\Analytics\Aggregation\UpsertIncrement;
 use App\Analytics\InstanceHealth;
 use App\Models\Website;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -31,12 +32,25 @@ class VisitorCounter
 
     public function __construct(private readonly InstanceHealth $health) {}
 
-    public function record(Website $site, string $address, string $agent): void
+    /**
+     * Counts the visitor on each day, in the time zone of the site, of the views just stored: a view sent late belongs
+     * to the day it happened.
+     *
+     * @param  string  ...$received  the reception times (UTC) of those views
+     */
+    public function record(Website $site, string $address, string $agent, string ...$received): void
     {
         if (BotFilter::isBot($agent)) {
             return;
         }
-        $date = now($site->timezone)->toDateString();
+        $dates = array_unique(array_map(fn (string $at): string => Carbon::parse($at, 'UTC')->setTimezone($site->timezone)->toDateString(), $received));
+        foreach ($dates as $date) {
+            $this->count($site, $address, $agent, $date);
+        }
+    }
+
+    private function count(Website $site, string $address, string $agent, string $date): void
+    {
         $seen = ['website_id' => $site->id, 'stat_date' => $date, 'visitor_hash' => hash_hmac('sha256', $site->id.'|'.$address.'|'.substr($agent, 0, 512), $this->salt($date))];
         if (DB::table('visitor_seen')->insertOrIgnore($seen) === 0) {
             return;
