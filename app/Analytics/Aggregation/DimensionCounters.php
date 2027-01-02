@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace App\Analytics\Aggregation;
 
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 /**
  * Daily dimension counters (stats_dimension_daily), gathered in memory and written once per batch by the aggregator
@@ -45,14 +44,18 @@ final class DimensionCounters
         }
         $existing = [];
         $sites = array_values(array_unique(array_column($rows, 'website_id')));
+        $dates = array_values(array_unique(array_column($rows, 'stat_date')));
+        $types = array_values(array_unique(array_column($rows, 'dimension_type')));
         foreach (array_chunk(array_values(array_unique(array_column($rows, 'dimension_hash'))), 500) as $hashes) {
-            foreach (DB::table('stats_dimension_daily')->whereIn('website_id', $sites)->whereIn('dimension_hash', $hashes)->get() as $row) {
+            // The whole primary key: without the days and types, every batch would read the site's entire history.
+            foreach (DB::table('stats_dimension_daily')->whereIn('website_id', $sites)->whereIn('stat_date', $dates)->whereIn('dimension_type', $types)->whereIn('dimension_hash', $hashes)
+                ->get(['website_id', 'stat_date', 'dimension_type', 'dimension_hash', 'dimension_value']) as $row) {
                 $existing[implode('|', [$row->website_id, $row->stat_date, $row->dimension_type, $row->dimension_hash])] = $row->dimension_value;
             }
         }
         foreach ($rows as $key => $row) {
             if (isset($existing[$key]) && $existing[$key] !== $row['dimension_value']) {
-                throw new RuntimeException('Dimension identity collision.');
+                throw new RefusedCounters('Dimension identity collision.');
             }
         }
         // MariaDB checks an inserted value against the unsigned column even when the key exists: decrements are updates.
@@ -64,7 +67,7 @@ final class DimensionCounters
             $updated = DB::table('stats_dimension_daily')->where('website_id', $row['website_id'])->where('stat_date', $row['stat_date'])->where('dimension_type', $row['dimension_type'])
                 ->where('dimension_hash', $row['dimension_hash'])->where('metric_count', '>=', -$row['metric_count'])->decrement('metric_count', -$row['metric_count']);
             if ($updated !== 1) {
-                throw new RuntimeException('Cannot move a dimension count outside the retained statistics.');
+                throw new RefusedCounters('Cannot move a dimension count outside the retained statistics.');
             }
         }
     }
