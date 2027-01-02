@@ -4,6 +4,8 @@ Les changements notables de Perysee Core, écrits pour celles et ceux qui l’ut
 
 ## [Unreleased]
 
+> Sauvegarde et restauration complètes, collecte et rapports plus fiables.
+
 ### Ajouté
 
 - Le nombre d'événements qu'une adresse peut envoyer par site se règle avec `PERYSEE_COLLECT_RATE_LIMIT` (120 par défaut) et `PERYSEE_COLLECT_RATE_SECONDS` (60 par défaut).
